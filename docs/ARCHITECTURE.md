@@ -6,7 +6,7 @@ This document describes the active V3 sources, retained infrastructure, and the 
 
 | Layer | Configuration | Evidence boundary |
 | --- | --- | --- |
-| Web client | Next.js 15 / React 19; project mercery; public URL https://mercery.vercel.app | Wallet connection, quote and order workspaces, responsive layouts, and user-authorized EVM calls. The current local production build passes. Final production deployment must be tied to the pushed main commit and then checked for the V3 kernel address. |
+| Web client | Next.js 15 / React 19; project mercery; public URL https://mercery.vercel.app | Wallet connection, quote and order workspaces, responsive layouts, and user-authorized EVM calls. The production build from main is READY and the public origin returns HTTP 200. The public Worker evidence route returns the V3 kernel address on chain 44005. A real user-wallet purchase in the browser remains unverified. |
 | API | Cloudflare Worker mercery-api at https://mercery-api.delealufejoel.workers.dev | Wallet sessions, signed quotes, idempotent jobs, supplier workflows, artifact recovery, canonical receipt reconciliation, owner approvals, and signed financial records. Worker targets the V3 kernel. |
 | Database | Existing Cloudflare D1 database mercery, ID 5375e789-0ce8-49b3-8c04-1adbe15bef06 | Additive migrations define tenants, sessions, idempotency, jobs and leases, artifacts, chain events/transactions, approvals, decision records, journals, and exceptions. D1 is workflow state; the chain is authoritative for balances and contract state. |
 | Financial network | QDay Aevum testnet, chain ID 44005 | Customer escrow, enterprise vaults, supplier obligations, immediate reservations, and atomic net settlement in tUSD8. |

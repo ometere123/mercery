@@ -1,6 +1,6 @@
 # MERCERY evidence ledger
 
-Last checked 2026-12-09 22:55 UTC. Amounts in this document are tUSD8 base units unless a six-decimal token amount is stated. A receipt demonstrates the activity in that transaction; only the verifier-backed evidence supports the recorded contract, event, token-transfer, balance, liability, or clearing claims.
+Last checked 2026-12-09 23:12 UTC. Amounts in this document are tUSD8 base units unless a six-decimal token amount is stated. A receipt demonstrates the activity in that transaction; only the verifier-backed evidence supports the recorded contract, event, token-transfer, balance, liability, or clearing claims.
 
 ## Active Aevum configuration and V3 contracts
 
@@ -87,7 +87,7 @@ The superseded V2 deployment and receipts are retained in deployments/aevum-4400
 
 ## Infrastructure and test evidence
 
-The existing Cloudflare Worker mercery-api and D1 database mercery are preserved. The Worker is configured for the active V3 kernel and existing D1 migrations. The source is in apps/api and migrations. The existing Vercel project mercery is retained; the exact final main commit and production deployment must be confirmed before this record can state a final public release.
+The existing Cloudflare Worker mercery-api and D1 database mercery are preserved. The Worker is configured for the active V3 kernel and existing D1 migrations. Its public health and evidence routes report chain 44005, the canonical token and active V3 kernel; the services route lists all three services and allows the production origin. The existing Vercel project mercery is retained. The public site https://mercery.vercel.app returned HTTP 200 after a READY production build sourced from main. The deployment was checked against the main release commit, and the public Worker evidence route returned the same V3 configuration. The public browser-wallet purchase itself is still unverified.
 
 Most recent local verification:
 - Foundry: 32 passed, 0 failed, 0 skipped. This includes 22 kernel regressions, 9 adversarial clearing tests, and one Aevum token fork test. The fuzz tests each ran 256 cases.

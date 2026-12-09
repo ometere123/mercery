@@ -1,6 +1,6 @@
 # MERCERY implementation progress
 
-Updated 2026-12-09 22:55 UTC. This file reports observed evidence and remaining acceptance work. It does not mark the complete product or submission gate as passed.
+Updated 2026-12-09 23:12 UTC. This file reports observed evidence and remaining acceptance work. It does not mark the complete product or submission gate as passed.
 
 ## Evidence-backed status
 
@@ -13,13 +13,13 @@ Updated 2026-12-09 22:55 UTC. This file reports observed evidence and remaining 
 | Live customer work | A faucet-funded user funded a payer-specific 0.120000 tUSD8 quote, received an analytics deliverable, accepted a 0.020000 tUSD8 milestone at its immutable C-vault recipient, and released the remaining 0.100000 tUSD8 to A. | Execute and inspect that lifecycle from the public browser using a faucet-funded wallet; local browser tests currently mock wallet/provider behavior. |
 | Commercial services | Normalization, analytics, and assurance services each produced saved artifacts. Three real supplier purchases were accepted and linked to canonical deliveries and artifacts. | Public browser completion and owner-initiated enterprise workflows need live browser evidence. |
 | Clearing | Three accepted obligations totaled 0.085000 tUSD8. The prescribed A-vault residual-liquidity batch executed with 0.030000 tUSD8; B and C began with zero available cash. Three individual settlement simulations reverted with LimitExceeded at the pre-execution block. Restricted customer escrow stayed at 0.120000 tUSD8 through clearing. | The live clearing scenario is evidenced; continue treating each new batch as a separate exact-snapshot verification. |
-| Payment recovery | Replaying the same authenticated purchase request returned the same order, job, digest, and artifact bytes; no additional funding transaction appeared and customer balance stayed unchanged. | Exercise interrupted payment recovery through the deployed browser after final deployment. |
+| Payment recovery | Replaying the same authenticated purchase request returned the same order, job, digest, and artifact bytes; no additional funding transaction appeared and customer balance stayed unchanged. | Exercise interrupted payment recovery through a real wallet in the deployed browser. |
 | Refund | The V1 historical fixture refund completed: 10,000 base units = 0.010000 tUSD8, with matching receipt, token transfer, customer balance delta, refunded order state, and zero legacy escrow. | No V1 contract is used by V3. Keep this refund evidence clearly labeled as historical. |
 | Signed finance | Ten owner-signed, hash-chained records across businesses A/B/C bind to on-chain event identities; all three reports balance. An operator requested approval above its 200,000-unit purchase cap; the registered owner approved the request. No spend followed that approval. | The approval request is a durable API record and owner signature; it is not represented as an executed on-chain purchase or a substitute for contract policy. |
-| API and D1 | Existing Worker and D1 are reused. API tests passed 16/16, including authenticated tenant isolation, request-digest idempotency, concurrent request protection, durable leases, recovery, protected artifacts, signed journals, and policy approvals. | Verify the final deployment from main against the production browser once Vercel publishes it. |
+| API and D1 | Existing Worker and D1 are reused. API tests passed 16/16, including authenticated tenant isolation, request-digest idempotency, concurrent request protection, durable leases, recovery, protected artifacts, signed journals, and policy approvals. The public health, evidence and service routes respond successfully with production-origin CORS. | Verify the public purchase and recovery path through a real wallet in the production browser. |
 | Responsive application | Next.js production build passed. Playwright workspace suite passed its mock-backed flows at 320, 390, 768, 1024, and 1440 px. | The browser suite does not yet prove a real user wallet completing a paid order on Aevum. |
 | Contract testing | Foundry passed 32 tests: 22 CommerceKernel tests, 9 adversarial clearing tests, and 1 real Aevum token fork test. Two fuzz suites and the randomized clearing graph each ran 256 cases. | Run the final combined suite again after any later contract change. |
-| Infrastructure | The existing Cloudflare Worker, D1 database and migrations are retained; Vercel project mercery is retained. Worker release targets V3. | Push the validated source to main and confirm the production Vercel deployment and public configuration match that exact commit. |
+| Infrastructure | Existing Cloudflare Worker, D1 and Vercel project mercery are retained. The public production domain responds successfully. The Worker and frontend release configuration use V3 on chain 44005. | Finish public browser testing with a real user's wallet; the HTTP and bundle checks do not establish an end-to-end wallet transaction. |
 
 ## Public evidence files
 
@@ -37,4 +37,4 @@ Run the active-chain verifier with pnpm live:verify. Verify signed records and t
 
 ## Release status
 
-The smart-contract and public testnet financial evidence is materially complete for the recorded scenarios. The whole MERCERY product is not yet declared complete: the final main commit and Vercel production deployment must still be confirmed, and a real wallet-driven public-browser lifecycle remains unverified. No full-product acceptance gate is marked passed.
+The smart-contract and public testnet financial evidence is materially complete for the recorded scenarios. The whole MERCERY product is not yet declared complete: a real wallet-driven public-browser lifecycle, including a paid purchase and interrupted-purchase recovery, remains unverified. No full-product acceptance gate is marked passed.
