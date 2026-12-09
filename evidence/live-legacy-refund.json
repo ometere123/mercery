@@ -1,0 +1,34 @@
+{
+  "network": "QDay Aevum testnet",
+  "chainId": 44005,
+  "kernel": "0x93464de433e85db3e0cee486e1a7e72293fcda1f",
+  "token": "0x456569838f1d43009a91eba4263147afd7233483",
+  "tokenDecimals": 6,
+  "orderId": "0xbcf0951f6e9cad8c0a76d3c22ad21b91439d4c62eda7b2b88c8f08c47603a9b6",
+  "amountBaseUnits": "10000",
+  "amountTUSD8": "0.010000",
+  "transactionHash": "0x53feb4af6a0fb83facc8aad391a5862ca823c1cd3e885831f9582cb694743927",
+  "blockNumber": 5316176,
+  "logIndex": 1,
+  "receiptStatus": "0x1",
+  "gasUsed": "105398",
+  "effectiveGasPriceWei": "1200000000",
+  "sender": "0x9ee56b65c32bfefc6276e4a4a54de9d2b08a6db0",
+  "recipient": "0x93464de433e85db3e0cee486e1a7e72293fcda1f",
+  "tokenTransfer": {
+    "from": "0x93464de433e85db3e0cee486e1a7e72293fcda1f",
+    "to": "0x9ee56b65c32bfefc6276e4a4a54de9d2b08a6db0",
+    "amountBaseUnits": "10000"
+  },
+  "refundEvent": {
+    "signature": "OrderRefunded(bytes32,uint256)",
+    "orderId": "0xbcf0951f6e9cad8c0a76d3c22ad21b91439d4c62eda7b2b88c8f08c47603a9b6",
+    "amountBaseUnits": "10000"
+  },
+  "orderStateAfter": {
+    "status": "Refunded",
+    "refundedBaseUnits": "10000",
+    "legacyTotalEscrowBaseUnits": "0"
+  },
+  "scopeNote": "This is a V1 historical refund. The order and contract are preserved as superseded deployment evidence and are not the active V3 order or kernel."
+}

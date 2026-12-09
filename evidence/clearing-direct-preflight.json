@@ -1,0 +1,12 @@
+{
+  "chainId": 44005,
+  "kernel": "0x1cea44fb36058316f5c72f460c269d053ac16583",
+  "snapshotBlock": 5316158,
+  "scenario": "Immediately before the atomic batch execution, A has exactly 30000 base units of free cash; B and C have zero. Each direct full settlement is eth_call simulated from its debtor owner at the same block.",
+  "result": "All three direct settlements reverted with LimitExceeded (0x3261c792).",
+  "calls": [
+    { "businessId": 3, "purchaseId": "0x62f33c5766a57c85eb129973ebbe8da4830b03233a2d2b9672d3d4fc03dc595b", "amountUnits": "15000", "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42", "reverted": true, "revertSelector": "0x3261c792" },
+    { "businessId": 1, "purchaseId": "0x766a1c3134e4d457162e68ef0d7f1acdee7b0b68e0f38cf5221cb41e2a921b1b", "amountUnits": "45000", "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8", "reverted": true, "revertSelector": "0x3261c792" },
+    { "businessId": 2, "purchaseId": "0x90e6d118a73a37292ad5543d020e8ffaf16dca17229f9bee7bf37a8e0e1fc737", "amountUnits": "25000", "from": "0x2876ac3b9b8a2b87c77c5f435d61c0427a020273", "reverted": true, "revertSelector": "0x3261c792" }
+  ]
+}

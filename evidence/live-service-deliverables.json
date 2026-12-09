@@ -1,0 +1,310 @@
+[
+  {
+    "purchaseId": "0x766a1c3134e4d457162e68ef0d7f1acdee7b0b68e0f38cf5221cb41e2a921b1b",
+    "jobId": "a8eaa9d7-48f9-4203-9b76-f3caf2b477ee",
+    "serviceId": "normalize-csv",
+    "service": "normalize-csv",
+    "sourceInputDigest": "0xcd97ca527f4bde5fc27f79c69c773c6a505450f783aa3803ddbb8d628d65893c",
+    "outputDigest": "e4489a68cfb4e7d8c9f1951239271da3b9f26a56f2f700bdaa93e211cc99e73e",
+    "artifactId": "a8eaa9d7-48f9-4203-9b76-f3caf2b477ee:result",
+    "artifactDigest": "ddb5da2c07f2caeced28335dc529f1294a5450cf9faad6254911c04d47ebc2d9",
+    "contentType": "application/json",
+    "sizeBytes": 2770,
+    "content": {
+      "purchaseId": "0x766a1c3134e4d457162e68ef0d7f1acdee7b0b68e0f38cf5221cb41e2a921b1b",
+      "serviceId": "normalize-csv",
+      "serviceVersion": "normalization-1.0.0",
+      "inputDigest": "6f3df1d7cb6e44aceaa8a694bf8b653406ac8746e7959479f61cf67202456013",
+      "outputDigest": "e4489a68cfb4e7d8c9f1951239271da3b9f26a56f2f700bdaa93e211cc99e73e",
+      "result": {
+        "inputDigest": "6f3df1d7cb6e44aceaa8a694bf8b653406ac8746e7959479f61cf67202456013",
+        "outputDigest": "e4489a68cfb4e7d8c9f1951239271da3b9f26a56f2f700bdaa93e211cc99e73e",
+        "service": {
+          "id": "normalization",
+          "version": "normalization-1.0.0",
+          "inputDigest": "6f3df1d7cb6e44aceaa8a694bf8b653406ac8746e7959479f61cf67202456013",
+          "outputDigest": "e4489a68cfb4e7d8c9f1951239271da3b9f26a56f2f700bdaa93e211cc99e73e"
+        },
+        "artifacts": [
+          {
+            "name": "normalized-ledger.csv",
+            "mediaType": "text/csv; charset=utf-8",
+            "content": "date,category,description,amount_cents\n2026-12-09,commercial-activity,Customer order 0x356999515820d3ccbbe1ae95d776d2e654e22e694292c3d4a2ab6dc2c8fa2c93 funded 120000 base units,12\n",
+            "sha256": "fa68fb58ade74b009f0d7cc3b48447f7ab075c3b7ea46f3feb78a7ee1beb9e82"
+          },
+          {
+            "name": "normalization.json",
+            "mediaType": "application/json",
+            "content": "{\n  \"rowCount\": 1,\n  \"duplicateRowsRemoved\": 0,\n  \"rows\": [\n    {\n      \"date\": \"2026-12-09\",\n      \"category\": \"commercial-activity\",\n      \"description\": \"Customer order 0x356999515820d3ccbbe1ae95d776d2e654e22e694292c3d4a2ab6dc2c8fa2c93 funded 120000 base units\",\n      \"amountCents\": 12\n    }\n  ],\n  \"outputCsv\": \"date,category,description,amount_cents\\n2026-12-09,commercial-activity,Customer order 0x356999515820d3ccbbe1ae95d776d2e654e22e694292c3d4a2ab6dc2c8fa2c93 funded 120000 base units,12\\n\"\n}\n",
+            "sha256": "d08c761aef1dd1823e218379acb1b6f74c4d78995fca628e461207fc1913b082"
+          }
+        ],
+        "rowCount": 1,
+        "duplicateRowsRemoved": 0,
+        "rows": [
+          {
+            "date": "2026-12-09",
+            "category": "commercial-activity",
+            "description": "Customer order 0x356999515820d3ccbbe1ae95d776d2e654e22e694292c3d4a2ab6dc2c8fa2c93 funded 120000 base units",
+            "amountCents": 12
+          }
+        ],
+        "outputCsv": "date,category,description,amount_cents\n2026-12-09,commercial-activity,Customer order 0x356999515820d3ccbbe1ae95d776d2e654e22e694292c3d4a2ab6dc2c8fa2c93 funded 120000 base units,12\n",
+        "version": "normalization-1.0.0"
+      },
+      "artifacts": [
+        {
+          "id": "a8eaa9d7-48f9-4203-9b76-f3caf2b477ee:0",
+          "name": "normalized-ledger.csv",
+          "contentType": "text/csv; charset=utf-8",
+          "digest": "fa68fb58ade74b009f0d7cc3b48447f7ab075c3b7ea46f3feb78a7ee1beb9e82",
+          "artifactUrl": "/v1/artifacts/a8eaa9d7-48f9-4203-9b76-f3caf2b477ee%3A0"
+        },
+        {
+          "id": "a8eaa9d7-48f9-4203-9b76-f3caf2b477ee:1",
+          "name": "normalization.json",
+          "contentType": "application/json",
+          "digest": "d08c761aef1dd1823e218379acb1b6f74c4d78995fca628e461207fc1913b082",
+          "artifactUrl": "/v1/artifacts/a8eaa9d7-48f9-4203-9b76-f3caf2b477ee%3A1"
+        }
+      ]
+    },
+    "delivery": {
+      "tx": "0x49307889a45cc6da1b90a094c6db2387710a8c121512c0643a9144a75b145811",
+      "hash": "0xe4489a68cfb4e7d8c9f1951239271da3b9f26a56f2f700bdaa93e211cc99e73e",
+      "canonicalReceiptVerified": true,
+      "logIndex": 0,
+      "purchaseStatus": 6
+    }
+  },
+  {
+    "purchaseId": "0x90e6d118a73a37292ad5543d020e8ffaf16dca17229f9bee7bf37a8e0e1fc737",
+    "jobId": "3b601d72-512c-4f53-89e5-3a4d1efdece1",
+    "serviceId": "assurance-check",
+    "service": "assurance-check",
+    "sourceInputDigest": "0x3f78c9ef4c4e77c6a288f169dc1483f1b7efd9d5983e22029ebfb532b863e8b7",
+    "outputDigest": "362adedffe8e0943540f82bc30c130ab8b7513d02fe3aedbaa359b180ab70776",
+    "artifactId": "3b601d72-512c-4f53-89e5-3a4d1efdece1:result",
+    "artifactDigest": "89fcc584386147d6863b3bb0741db92fe0f34ecb3d60f3fc25e65b1981c38eb4",
+    "contentType": "application/json",
+    "sizeBytes": 3393,
+    "content": {
+      "purchaseId": "0x90e6d118a73a37292ad5543d020e8ffaf16dca17229f9bee7bf37a8e0e1fc737",
+      "serviceId": "assurance-check",
+      "serviceVersion": "assurance-1.0.0",
+      "inputDigest": "19daa035812c094f37e37b0d8160489e9e5cdda3beb1d493250e47ad56d503cf",
+      "outputDigest": "362adedffe8e0943540f82bc30c130ab8b7513d02fe3aedbaa359b180ab70776",
+      "result": {
+        "inputDigest": "19daa035812c094f37e37b0d8160489e9e5cdda3beb1d493250e47ad56d503cf",
+        "outputDigest": "362adedffe8e0943540f82bc30c130ab8b7513d02fe3aedbaa359b180ab70776",
+        "service": {
+          "id": "assurance",
+          "version": "assurance-1.0.0",
+          "inputDigest": "19daa035812c094f37e37b0d8160489e9e5cdda3beb1d493250e47ad56d503cf",
+          "outputDigest": "362adedffe8e0943540f82bc30c130ab8b7513d02fe3aedbaa359b180ab70776"
+        },
+        "artifacts": [
+          {
+            "name": "assurance-findings.csv",
+            "mediaType": "text/csv; charset=utf-8",
+            "content": "code,transaction_id,detail\n",
+            "sha256": "caaa5282fbca0bbd8ee2dbe7437abfffcb99f5f1b31b4ea54f7b45c4eb4c4592"
+          },
+          {
+            "name": "assurance-report.html",
+            "mediaType": "text/html; charset=utf-8",
+            "content": "<!doctype html><meta charset=\"utf-8\"><title>MERCERY assurance report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.status{padding:12px;background:#e6f5ed;border-radius:8px}</style><h1>Financial evidence assurance</h1><p class=\"status\">PASS · 0 findings</p><p>Checked 1 transactions, 1 token events, 2 journal entries and 1 balance effects.</p><table><tr><th>Code</th><th>Transaction</th><th>Finding</th></tr></table><p>This deterministic adapter checks only the evidence supplied in the request; it does not query an RPC or independently prove chain canonicality.</p>",
+            "sha256": "2261e261352619d6b7b278c191f6a5c16f7fdced4540ee5d545edf599b6a5a23"
+          },
+          {
+            "name": "assurance-report.json",
+            "mediaType": "application/json",
+            "content": "{\n  \"verdict\": \"pass\",\n  \"transactionCount\": 1,\n  \"checkedTransferCount\": 1,\n  \"checkedJournalCount\": 2,\n  \"checkedBalanceEffectCount\": 1,\n  \"findings\": [],\n  \"summary\": {\n    \"successfulReceiptCount\": 1,\n    \"tokenEventMatchedCount\": 1,\n    \"balancedJournalCount\": 1,\n    \"matchedBalanceEffectCount\": 1\n  }\n}\n",
+            "sha256": "ed2b28fa70e83b624077258b7c3b9cb1b94c0da311c9e159f1909bf421fa3c15"
+          }
+        ],
+        "verdict": "pass",
+        "transactionCount": 1,
+        "checkedTransferCount": 1,
+        "checkedJournalCount": 2,
+        "checkedBalanceEffectCount": 1,
+        "findings": [],
+        "summary": {
+          "successfulReceiptCount": 1,
+          "tokenEventMatchedCount": 1,
+          "balancedJournalCount": 1,
+          "matchedBalanceEffectCount": 1
+        },
+        "version": "assurance-1.0.0"
+      },
+      "artifacts": [
+        {
+          "id": "3b601d72-512c-4f53-89e5-3a4d1efdece1:0",
+          "name": "assurance-findings.csv",
+          "contentType": "text/csv; charset=utf-8",
+          "digest": "caaa5282fbca0bbd8ee2dbe7437abfffcb99f5f1b31b4ea54f7b45c4eb4c4592",
+          "artifactUrl": "/v1/artifacts/3b601d72-512c-4f53-89e5-3a4d1efdece1%3A0"
+        },
+        {
+          "id": "3b601d72-512c-4f53-89e5-3a4d1efdece1:1",
+          "name": "assurance-report.html",
+          "contentType": "text/html; charset=utf-8",
+          "digest": "2261e261352619d6b7b278c191f6a5c16f7fdced4540ee5d545edf599b6a5a23",
+          "artifactUrl": "/v1/artifacts/3b601d72-512c-4f53-89e5-3a4d1efdece1%3A1"
+        },
+        {
+          "id": "3b601d72-512c-4f53-89e5-3a4d1efdece1:2",
+          "name": "assurance-report.json",
+          "contentType": "application/json",
+          "digest": "ed2b28fa70e83b624077258b7c3b9cb1b94c0da311c9e159f1909bf421fa3c15",
+          "artifactUrl": "/v1/artifacts/3b601d72-512c-4f53-89e5-3a4d1efdece1%3A2"
+        }
+      ]
+    },
+    "delivery": {
+      "tx": "0x863e3ef1a8f55adedbfa88894e18cf7c52f9f32c332b86005673366f450685da",
+      "block": 5315783,
+      "hash": "0x362adedffe8e0943540f82bc30c130ab8b7513d02fe3aedbaa359b180ab70776",
+      "canonicalReceiptVerified": true,
+      "logIndex": 0,
+      "purchaseStatus": 6
+    }
+  },
+  {
+    "purchaseId": "0x62f33c5766a57c85eb129973ebbe8da4830b03233a2d2b9672d3d4fc03dc595b",
+    "jobId": "d3180fe4-3361-4b10-9a89-43c13302e4ec",
+    "serviceId": "operating-report",
+    "service": "operating-report",
+    "sourceInputDigest": "0xe10f16ae7f9734f20e4f487464b37b99a8d4da22998c32f485fb51a60496b4d7",
+    "outputDigest": "bb3127c3e5e1c9db12e851571cc90a6bed75b2852be1fa88c55dc37953c724f3",
+    "artifactId": "d3180fe4-3361-4b10-9a89-43c13302e4ec:result",
+    "artifactDigest": "940f579e09b7685c98c5af3b635b327fd99f8d314fdb870101dffa75878a70fb",
+    "contentType": "application/json",
+    "sizeBytes": 4916,
+    "content": {
+      "purchaseId": "0x62f33c5766a57c85eb129973ebbe8da4830b03233a2d2b9672d3d4fc03dc595b",
+      "serviceId": "operating-report",
+      "serviceVersion": "report-1.0.0",
+      "inputDigest": "1baff742355abf86219646c55bfe09253ce9b90dc4b2dff1999cf43f7ad697b1",
+      "outputDigest": "bb3127c3e5e1c9db12e851571cc90a6bed75b2852be1fa88c55dc37953c724f3",
+      "result": {
+        "inputDigest": "1baff742355abf86219646c55bfe09253ce9b90dc4b2dff1999cf43f7ad697b1",
+        "outputDigest": "bb3127c3e5e1c9db12e851571cc90a6bed75b2852be1fa88c55dc37953c724f3",
+        "service": {
+          "id": "analytics",
+          "version": "report-1.0.0",
+          "inputDigest": "1baff742355abf86219646c55bfe09253ce9b90dc4b2dff1999cf43f7ad697b1",
+          "outputDigest": "bb3127c3e5e1c9db12e851571cc90a6bed75b2852be1fa88c55dc37953c724f3"
+        },
+        "artifacts": [
+          {
+            "name": "operating-report.html",
+            "mediaType": "text/html; charset=utf-8",
+            "content": "<!doctype html><meta charset=\"utf-8\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\"metric\"><strong>1</strong><br>unique rows</div><div class=\"metric\"><strong>0.12</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>funded-customer-order</td><td>0.12</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>",
+            "sha256": "d23dcd635fa619f33b237410d8027c1b5f266e65ed20a3b5b60d002564f5c8ff"
+          },
+          {
+            "name": "operating-report.json",
+            "mediaType": "application/json",
+            "content": "{\n  \"rowCount\": 1,\n  \"duplicateRowsRemoved\": 0,\n  \"totalsByCategory\": {\n    \"funded-customer-order\": 12\n  },\n  \"totalCents\": 12,\n  \"anomalies\": [],\n  \"rows\": [\n    {\n      \"date\": \"2026-12-09\",\n      \"category\": \"funded-customer-order\",\n      \"description\": \"Operating report reconciles customer order 0x356999515820d3ccbbe1ae95d776d2e654e22e694292c3d4a2ab6dc2c8fa2c93 and canonical funding receipt 0x61edcfd6e5a5ca4a746b16a0a5c5500631ad46c5df31e1bc7584f5bee079a18c\",\n      \"amountCents\": 12\n    }\n  ],\n  \"html\": \"<!doctype html><meta charset=\\\"utf-8\\\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\\\"metric\\\"><strong>1</strong><br>unique rows</div><div class=\\\"metric\\\"><strong>0.12</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>funded-customer-order</td><td>0.12</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>\"\n}\n",
+            "sha256": "1da8f6bfb986df41acf0240122d21d4efca038d27ab74c9e6a66c33948f56656"
+          }
+        ],
+        "rowCount": 1,
+        "duplicateRowsRemoved": 0,
+        "totalsByCategory": {
+          "funded-customer-order": 12
+        },
+        "totalCents": 12,
+        "anomalies": [],
+        "rows": [
+          {
+            "date": "2026-12-09",
+            "category": "funded-customer-order",
+            "description": "Operating report reconciles customer order 0x356999515820d3ccbbe1ae95d776d2e654e22e694292c3d4a2ab6dc2c8fa2c93 and canonical funding receipt 0x61edcfd6e5a5ca4a746b16a0a5c5500631ad46c5df31e1bc7584f5bee079a18c",
+            "amountCents": 12
+          }
+        ],
+        "html": "<!doctype html><meta charset=\"utf-8\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\"metric\"><strong>1</strong><br>unique rows</div><div class=\"metric\"><strong>0.12</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>funded-customer-order</td><td>0.12</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>",
+        "version": "report-1.0.0"
+      },
+      "artifacts": [
+        {
+          "id": "d3180fe4-3361-4b10-9a89-43c13302e4ec:0",
+          "name": "operating-report.html",
+          "contentType": "text/html; charset=utf-8",
+          "digest": "d23dcd635fa619f33b237410d8027c1b5f266e65ed20a3b5b60d002564f5c8ff",
+          "artifactUrl": "/v1/artifacts/d3180fe4-3361-4b10-9a89-43c13302e4ec%3A0"
+        },
+        {
+          "id": "d3180fe4-3361-4b10-9a89-43c13302e4ec:1",
+          "name": "operating-report.json",
+          "contentType": "application/json",
+          "digest": "1da8f6bfb986df41acf0240122d21d4efca038d27ab74c9e6a66c33948f56656",
+          "artifactUrl": "/v1/artifacts/d3180fe4-3361-4b10-9a89-43c13302e4ec%3A1"
+        }
+      ]
+    },
+    "delivery": {
+      "tx": "0xb5b0361b9756a5d499e64a3f307fe1351b6da9f3c177597acb1f6e1a23e2accd",
+      "block": 5315900,
+      "hash": "0xbb3127c3e5e1c9db12e851571cc90a6bed75b2852be1fa88c55dc37953c724f3",
+      "canonicalReceiptVerified": true,
+      "logIndex": 0,
+      "purchaseStatus": 6
+    }
+  },
+  {
+    "purchaseId": "0x356999515820d3ccbbe1ae95d776d2e654e22e694292c3d4a2ab6dc2c8fa2c93",
+    "jobId": "11bee39a-dc07-40f4-804c-d554deb99e97",
+    "serviceId": "operating-report",
+    "service": "customer-operating-report",
+    "artifactId": "11bee39a-dc07-40f4-804c-d554deb99e97:result",
+    "artifactDigest": "434491852e0c2aa77538e77227d3e32647b0debe72b54c471a3a58e5fb5792f1",
+    "contentType": "application/json",
+    "sizeBytes": 1085,
+    "content": {
+      "serviceId": "operating-report",
+      "serviceVersion": "report-1.0.0",
+      "inputDigest": "6c39c85953e84fc5c86b9c29d7fad75d267bdd1cda7bb5b1e9bb420ae0c027f5",
+      "outputDigest": "1647dcbcdf6a7fcd2b838cc5ce3afb8e2c4467b37514f84cd57e35206e5b3c46",
+      "artifacts": [
+        {
+          "id": "11bee39a-dc07-40f4-804c-d554deb99e97:0",
+          "name": "operating-report.html",
+          "contentType": "text/html; charset=utf-8",
+          "digest": "ac4ee759b5bce838f491d84680e0343ab7a20f98892442dc1dfa22643be95681",
+          "sizeBytes": 762,
+          "artifactUrl": "/v1/artifacts/11bee39a-dc07-40f4-804c-d554deb99e97%3A0"
+        },
+        {
+          "id": "11bee39a-dc07-40f4-804c-d554deb99e97:1",
+          "name": "operating-report.json",
+          "contentType": "application/json",
+          "digest": "8fedfffbe6a71e539871ad0ef44fb10151900407a43c1f18368c001a5430c36f",
+          "sizeBytes": 1118,
+          "artifactUrl": "/v1/artifacts/11bee39a-dc07-40f4-804c-d554deb99e97%3A1"
+        }
+      ],
+      "rowCount": 1,
+      "duplicateRowsRemoved": 0,
+      "totalCents": 12,
+      "totalsByCategory": {
+        "commercial-activity": 12
+      },
+      "anomalies": []
+    },
+    "outputDigest": "1647dcbcdf6a7fcd2b838cc5ce3afb8e2c4467b37514f84cd57e35206e5b3c46",
+    "delivery": {
+      "status": "confirmed",
+      "transactionHash": "0x52670831ea4f508993b4672b88b5d0859d518380180ee190b88af6547ee3b0b1",
+      "deliveryHash": "0x1647dcbcdf6a7fcd2b838cc5ce3afb8e2c4467b37514f84cd57e35206e5b3c46",
+      "canonical": true,
+      "confirmations": 4,
+      "receiptStatus": "success",
+      "blockNumber": 5315024,
+      "blockHash": "0x4fd40f7ae6435230b99e3ba81ba7c23843087b79dbf04639ea024f8736be5aa8",
+      "event": "DeliverySubmitted"
+    }
+  }
+]

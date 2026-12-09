@@ -1,138 +1,44 @@
-# Live verification and evidence format
+# Contract and financial verification
 
-This guide describes what `scripts/verify-live.mjs` proves and what the active deployment manifest must contain. The verifier is deliberately fail-closed: a missing expected value is an evidence gap, not permission to infer success from a transaction hash, balance snapshot, HTTP response, or runtime-code existence.
+This guide covers the active V3 Aevum verifier, signed record evidence, historical refund verification, and remaining public product checks.
 
-## Run
+## Network and units
 
-```sh
-node scripts/verify-live.mjs --self-test
-pnpm live:verify
-```
+The active deployment is QDay Aevum testnet, chain ID 44005, RPC https://rpc-test.qday.info, explorer https://explorer-test.qday.info, deployment block 5312495. Canonical tUSD8 is 0x456569838f1d43009A91ebA4263147Afd7233483 with 6 decimals; gas is paid in tQDAY.
 
-The self-test is offline and checks evidence-shape rejection, exact token-transfer counts, the six-decimal unit conversion, and the clearing arithmetic fixture. The live command reads Aevum RPC state and requires the current manifest at `deployments/aevum-44005.json`. It does not sign or broadcast transactions. A successful exit covers the checks listed below; it does not establish browser, Worker, D1, or full-product acceptance unless those separate tests and evidence exist.
+Amounts in manifests and evidence are base units. 1 tUSD8 = 1,000,000 base units. In particular, 10,000 base units is 0.010000 tUSD8, not 10,000 tUSD8.
 
-## Required active deployment fields
+## Source and runtime verification
 
-Preserve the superseded kernel under a historical/archived field. The active fields below must refer only to the corrected deployment.
+Active kernel: 0x1cea44fb36058316f5c72f460c269d053ac16583. Exact Solidity source is contracts/CommerceKernel.sol. The active compiler input is compiler-input-aevum-44005.json. It records solc 0.8.24+commit.e11b9ed9, optimizer 200, viaIR, Shanghai, and IPFS bytecode metadata.
 
-```json
-{
-  "chainId": 44005,
-  "rpcUrl": "https://rpc-test.qday.info",
-  "deploymentBlock": 0,
-  "deployer": "0x...",
-  "compilerSettings": {
-    "solcVersion": "0.8.24+commit.e11b9ed9",
-    "optimizerEnabled": true,
-    "optimizerRuns": 200,
-    "viaIR": true,
-    "evmVersion": "shanghai",
-    "bytecodeHash": "ipfs",
-    "standardJsonInputSha256": "12a3f44bc8f1fa52c7cce01ec99bb61e3c51129d18a25acc6feb2ab5d298272c"
-  },
-  "contracts": {
-    "CommerceKernel": {
-      "address": "0x2AC135a45985354122E757DA63cf4B95096B8D80",
-      "creationTx": "0x...",
-      "constructorArgs": ["0x456569838f1d43009A91ebA4263147Afd7233483"],
-      "runtimeByteLength": 24086,
-      "runtimeKeccak256": "0xc2f0bdb209f934d43dafc236670e00e6c5fe3e1797ddfc3a9a0578c4f5304350",
-      "sourceSha256": "8c50fd1ef87d28999ddec07ec3b4354fd799a46cf1d2d0a6802a88574d0738b3"
-    },
-    "EnterpriseVaults": [
-      {
-        "businessId": 1,
-        "address": "0x...",
-        "creationTx": "0x...",
-        "from": "0x...",
-        "constructorArgs": ["0x...token", "0x...kernel", "0x...owner"],
-        "runtimeByteLength": 0,
-        "runtimeKeccak256": "0x..."
-      }
-    ]
-  }
-}
-```
+The QDay explorer returned Pass - Verified for V3 kernel source, GUID 1cea44fb36058316f5c72f460c269d053ac165836b19c6e2. The verifier checks local source and compiler-input hashes, exact constructor args, runtime size/hash and immutable substitutions. Vaults are matched to compiled runtime and configured immutable values; separate explorer source verification is not claimed for vaults.
 
-The source hash in the example is `SHA-256` of the exact current `contracts/CommerceKernel.sol` file. The runtime hash is Keccak-256 of the exact deployed runtime, including the deployed immutable values. The verifier separately compares the compiled runtime template after filling the token/admin or token/kernel/owner immutables.
+## Active live verifier
 
-For the kernel's direct contract-creation transaction, the verifier ABI-encodes the published `constructorArgs` and requires the full transaction input to equal the compiled creation bytecode followed by those bytes. It also checks `from`, `to: null`, receipt status, canonical block, deployment address, and confirmations. For each vault created inside a kernel registration call, it checks the declared constructor tuple against the on-chain getters, compiled runtime and `BusinessRegistered` event, and verifies the registration transaction sender, destination, and decoded call. EVM receipts do not expose internal CREATE init code, so the verifier does not claim to have recovered internal constructor input bytes from a trace.
+Run pnpm live:verify. It reads the public RPC and does not broadcast transactions or require private keys. A successful run checks:
 
-## Compiler input and source verification
+- chain identity, deployed code, constructor sender/arguments, runtime bytecode, registered vaults and confirmations;
+- exact transaction sender, recipient and calldata for the published 43 receipts;
+- expected named event arguments, token transfers and per-block balance effects;
+- receipt coverage for active kernel events and relevant token transfers;
+- customer order escrow, supplier exposure/liability and immediate reservation state against contract storage and token balances;
+- the prescribed three-obligation clearing batch, sorted IDs and hash, exact residual deposit/allowance, current participant owner approvals and approval epochs;
+- each individual full settlement's inability to start from the recorded prestate;
+- before/after vault balances, cash conservation, clearing transfers, gas, and unchanged 120,000-unit restricted customer escrow/order state.
 
-The currently published compiler input is [`compiler-input-aevum-44005.json`](compiler-input-aevum-44005.json). Its SHA-256 is `12a3f44bc8f1fa52c7cce01ec99bb61e3c51129d18a25acc6feb2ab5d298272c`. It contains the complete Solidity Standard JSON input, with solc 0.8.24, optimizer 200, `viaIR`, Shanghai, and IPFS bytecode metadata settings.
+The passing output is retained at evidence/aevum-44005-live-verification-2026-12-09.json; the manifest is deployments/aevum-44005.json. At observed block 5317815, current V3 escrow and kernel token balance are zero, and final vault balances are A 100,000, B 20,000, and C 30,000 units.
 
-Regenerate it from Foundry build information after changing Solidity source or build settings:
+The liquidity proof uses A→B 45,000, B→C 25,000 and C→A 15,000 units. Gross is 85,000; residual liquidity and actual batch transfers are 30,000. Direct settlement simulations from each debtor owner revert with LimitExceeded at block 5316158. Three participant approvals cost 283,974 gas; execution costs 192,626; combined approval and execution gas is 476,600. The batch reduces transfer volume by 55,000 units.
 
-```sh
-PATH="/home/agent/.foundry/bin:$PATH" forge build --build-info --force
-node --input-type=module <<'NODE'
-import fs from 'node:fs';
-const dir = 'artifacts/forge/build-info';
-const files = fs.readdirSync(dir).filter((name) => name.endsWith('.json'));
-const match = files.map((name) => JSON.parse(fs.readFileSync(`${dir}/${name}`, 'utf8')))
-  .find((item) => item.output?.contracts?.['contracts/CommerceKernel.sol']?.CommerceKernel);
-if (!match) throw new Error('CommerceKernel build info not found');
-fs.writeFileSync('docs/compiler-input-aevum-44005.json', `${JSON.stringify(match.input, null, 2)}\n`);
-NODE
-sha256sum docs/compiler-input-aevum-44005.json
-```
+## Signed financial and refund verification
 
-The QDay explorer v2 endpoint reports `is_verified: true` and `is_fully_verified: true` for CommerceKernel. The compatibility submission returned GUID `2ac135a45985354122e757da63cf4b95096b8d806b19b5a9` with status `Pass - Verified`. The source record reports solc `v0.8.24+commit.e11b9ed9`, optimizer enabled with 200 runs, `viaIR: true`, Shanghai, and the expected token constructor argument. Its source text matches local `contracts/CommerceKernel.sol` after normalizing a trailing blank line; both SHA-256 values are `8c50fd1ef87d28999ddec07ec3b4354fd799a46cf1d2d0a6802a88574d0738b3`. The verified record is [on the QDay explorer](https://explorer-test.qday.info/address/0x2AC135a45985354122E757DA63cf4B95096B8D80#code). There is no current source-verification limitation for CommerceKernel. Individual vault endpoints currently expose runtime/creation bytecode but no source-verification flag or source text; the verifier separately compares those deployed runtimes against the locally compiled vault with live immutable values.
+Run pnpm evidence:verify to check ten signed enterprise decisions, canonical event bindings, owner signatures, previous-hash links, balanced journal entries and report totals, plus the historical V1 0.010000-tUSD8 refund receipt, transfer, balance effect, order state and zero escrow. Records and signatures are in evidence/live-financial-records.json; the owner approval evidence is in evidence/live-owner-approval.json.
 
-## Transaction evidence
+The V1 refund is historical and separate from the active V3 kernel. Its amount was 10,000 base units, exactly 0.010000 tUSD8.
 
-Every `verification.transactions[]` record must contain:
+## Test evidence and limits
 
-```json
-{
-  "label": "descriptive operation",
-  "hash": "0x...",
-  "from": "0x...",
-  "to": "0x...",
-  "calldata": "0x... full input ...",
-  "functionName": "optional decoded kernel function",
-  "args": ["optional exact decoded arguments"],
-  "events": [
-    {
-      "contract": "kernel",
-      "signature": "OrderFunded(bytes32,bytes32,uint256)",
-      "args": {"orderId": "0x...", "quoteId": "0x...", "amount": "120000"},
-      "count": 1
-    }
-  ],
-  "transfers": [
-    {"from": "0x...", "to": "0x...", "amountUnits": "120000"}
-  ]
-}
-```
+The current suite passed 32 Foundry tests, including a real Aevum tUSD8 fork test, adversarial clearing, and 256-case fuzz tests. API tests passed 16 cases. Next.js production build and API typecheck passed. Playwright passed workspace tests at widths 320, 390, 768, 1024, and 1440 pixels.
 
-`to` must be explicitly `null` for a contract-creation transaction. `events` and `transfers` must be present even when empty. The verifier reads the transaction and successful receipt independently; checks sender, recipient, exact calldata, receipt hash/status, canonical block and confirmations; decodes expected event signatures and named arguments; and compares the complete ordered tUSD8 `Transfer` list by sender, recipient and base units. It also reconciles every address touched by tUSD8 transfer events against `balanceOf` immediately before/after the containing block and all tUSD8 transfer logs in that block.
-
-The verifier scans all kernel event logs from the active deployment block and requires every event-producing transaction to have a receipt record. Every event emitted by the kernel or a registered vault in those receipts must be fully represented by decoded expected-event arguments. It also scans tUSD8 `Transfer` logs and requires receipt evidence for every transfer involving the kernel or a registered vault. This prevents an otherwise valid but incomplete receipt list from silently omitting financial activity.
-
-For user-created enterprise registration, include `from` and `nameHash` in the vault manifest record when available. For event records use `contract: "kernel"`, `"token"`, `"vault:<businessId>"`, or the explicit contract address. Keep all units as decimal integer strings to avoid JSON number precision loss.
-
-## Liability and treasury reconciliation
-
-The verifier scans `OrderFunded` and `PurchaseCommitted` events from the active deployment block in 1,000-block ranges. It reads every corresponding mapping entry and calculates:
-
-- each order's outstanding escrow as `price - released - refunded`;
-- sum of order liabilities versus kernel `totalEscrow` and actual kernel tUSD8 balance;
-- accepted deferred obligations and pending purchases per debtor versus `businessExposure`;
-- pending immediate commitments versus kernel `reservedImmediate` and each vault's `kernelReserved`;
-- each vault's actual tUSD8 balance, reserve floor and free cash.
-
-The manifest must contain `verification.currentEscrowUnits` and `verification.currentVaultBalances`, one record per registered business (`businessId`, `units`). The verifier also checks that all live registered businesses and vaults are represented by the manifest. When dynamic business registration changes, refresh this snapshot before claiming that the verifier covers the current deployment state.
-
-## Clearing evidence
-
-The `verification.clearing` record requires the exact `executeTx`, `batchHash`, sorted unique `obligations` (each with `id`, `amountUnits`, `debtorBusinessId`, and `creditorBusinessId`), `expiry`, `salt`, `grossUnits`, `residualUnits`, complete `beforeVaultBalances` and `afterVaultBalances`, and `restrictedEscrowUnits`. Include `restrictedOrderId` and `fullSettlementLiquidityUnits` when the scenario has a named customer order and reported full-settlement funding total.
-
-The verifier recomputes the hash from the obligations/expiry/salt, reads each purchase at the pre-execution block, recalculates gross and net debt, requires each participant's current owner approval and approval epoch, and confirms each debtor cannot fund its own full direct settlement at the same prestate using both `freeCash` and a read-only `eth_call`. It checks pre/post balances, cash conservation, exact transfer-derived balance deltas, unchanged total/customer escrow, and gas for the successful approval receipts and batch receipt. It reports actual transfer volume, reduction, initial full-settlement liquidity, net residual liquidity, shortfall, approvals and gas from receipts rather than from prose values.
-
-For the specified scenario, the manifest should record the expected constrained setup (one net debtor with exactly residual cash, the other participants with zero available tUSD8, and restricted customer escrow held separately and unchanged). Local adversarial/fuzz tests remain separate evidence and cannot replace this live prestate proof.
-
-## Current result
-
-The current checked-in manifest still names the old kernel and has no `compilerSettings` or transaction receipt evidence records in the format above. Therefore the full verifier currently exits nonzero and specifically rejects the superseded kernel address. That behavior is intentional. The old kernel and receipts are retained in [EVIDENCE.md](../EVIDENCE.md) as archival evidence only. No balance, clearing, or product gate should be marked complete until the corrected manifest passes this verifier and independent application tests pass.
+The browser tests currently mock wallet/provider behavior. Neither the contract verifier nor a successful build proves that an ordinary faucet-funded user completed the public browser payment lifecycle. Final Vercel commit alignment and a real wallet browser transaction remain separate checks.

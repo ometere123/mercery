@@ -19,6 +19,7 @@ const RPC_URL = "http://mercery-rpc.test";
 const KERNEL = "0x1111111111111111111111111111111111111111";
 const TOKEN = "0x456569838f1d43009A91ebA4263147Afd7233483";
 const BUYER = "0x00000000000000000000000000000000000000b0";
+const SECOND_BUYER = "0x00000000000000000000000000000000000000b1";
 const RECIPIENT = "0x3333333333333333333333333333333333333333";
 const SIGNER = privateKeyToAccount(`0x${"0".repeat(63)}1`);
 const SERVICE_LIST = [
@@ -61,6 +62,28 @@ const tokenAbi = [
 let server;
 let browser;
 const requests = [];
+const challenges = new Map();
+const sessions = new Map();
+const reportJobsByKey = new Map();
+const reportJobsById = new Map();
+const mockState = { authMode: "valid", quoteFacts: [], nextReportJob: 1 };
+
+function resetApiState({ authMode = "valid" } = {}) {
+  requests.length = 0;
+  challenges.clear();
+  sessions.clear();
+  reportJobsByKey.clear();
+  reportJobsById.clear();
+  mockState.authMode = authMode;
+  mockState.quoteFacts = [];
+  mockState.nextReportJob = 1;
+  mockState.getLogsCalls = 0;
+}
+
+function sessionWallet(request) {
+  const token = request.headers()["authorization"]?.replace(/^Bearer\s+/i, "");
+  return sessions.get(token);
+}
 
 async function waitForServer() {
   for (let attempt = 0; attempt < 120; attempt++) {
@@ -100,19 +123,38 @@ async function apiResponse(route) {
   if (url.pathname === "/v1/health") return respond(200, { ok: true, service: "mercery-api-test", chainId: 44005, kernelAddress: KERNEL, deployBlock: 1, capabilities: ["signed_quotes"] });
   if (url.pathname === "/v1/network") return respond(200, { canonical: true, chainId: 44005, gasToken: "tQDAY", tokenDecimals: 6 });
   if (url.pathname === "/v1/evidence") return respond(200, { chainId: 44005, token: TOKEN, kernel: KERNEL, confirmations: 1, services: SERVICE_LIST });
-  if (url.pathname === "/v1/auth/challenge") return respond(200, { challengeId: "challenge-1", message: "Sign in to MERCERY browser test" });
-  if (url.pathname === "/v1/auth/verify") return respond(200, { sessionId: "session-1", sessionToken: "mock-session-token", walletAddress: BUYER, expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() });
+  if (url.pathname === "/v1/auth/challenge") {
+    const challengeId = `challenge-${crypto.randomUUID()}`;
+    const address = String(body?.address ?? "").toLowerCase();
+    challenges.set(challengeId, address);
+    return respond(200, { challengeId, message: `Sign in ${challengeId} as ${address}` });
+  }
+  if (url.pathname === "/v1/auth/verify") {
+    const address = String(body?.address ?? "").toLowerCase();
+    if (!challenges.has(String(body?.challengeId)) || challenges.get(String(body?.challengeId)) !== address || !/^0x[0-9a-f]{130}$/i.test(String(body?.signature ?? ""))) {
+      return respond(401, { error: "invalid_challenge", message: "The mock wallet challenge did not match." });
+    }
+    const walletAddress = mockState.authMode === "mismatch" ? SECOND_BUYER : address;
+    const expiresAt = mockState.authMode === "expired" ? new Date(Date.now() - 60_000).toISOString() : new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    const sessionToken = `mock-session-${walletAddress}`;
+    if (mockState.authMode === "valid") sessions.set(sessionToken, walletAddress);
+    return respond(200, { sessionId: `session-${crypto.randomUUID()}`, sessionToken, walletAddress, expiresAt });
+  }
   if (url.pathname === "/v1/quotes") {
-    assert.equal(request.headers()["authorization"], "Bearer mock-session-token", "quote request must use the wallet session");
-    assert.ok(request.headers()["idempotency-key"], "quote request must have an idempotency key");
-    assert.deepEqual(Object.keys(body).sort(), ["input", "inputType", "serviceId"], "quote API receives exact user quote request fields");
+    const payer = sessionWallet(request);
+    if (!payer) return respond(401, { error: "unauthorized", message: "A valid wallet session is required." });
+    if (!request.headers()["idempotency-key"]) return respond(400, { error: "idempotency_required", message: "Quote requests require an idempotency key." });
+    if (Object.keys(body ?? {}).sort().join(",") !== "input,inputType,serviceId") return respond(400, { error: "invalid_quote_request", message: "Quote requests must bind the exact selected service and input." });
+    const service = SERVICE_LIST.find(item => item.id === body.serviceId);
+    if (!service || !String(body.input ?? "").trim()) return respond(422, { error: "invalid_quote_request", message: "Select a listed service and provide its exact input." });
+    const price = BigInt(service.priceUnits);
     const terms = {
-      providerBusinessId: 1n,
-      payer: BUYER,
+      providerBusinessId: BigInt(service.businessId),
+      payer,
       serviceId: keccak256(stringToHex(body.serviceId)),
       inputHash: keccak256(stringToHex(body.input)),
-      price: 120000n,
-      milestoneAmount: 20000n,
+      price,
+      milestoneAmount: price / 4n,
       milestoneRecipient: RECIPIENT,
       tokenAddress: TOKEN,
       deliveryDeadline: BigInt(Math.floor(Date.now() / 1000) + 3600),
@@ -122,6 +164,7 @@ async function apiResponse(route) {
     const signature = await SIGNER.signTypedData({ domain, types: quoteTypes, primaryType: "QuoteTerms", message: terms });
     const digest = hashTypedData({ domain, types: quoteTypes, primaryType: "QuoteTerms", message: terms });
     const inputDigest = crypto.createHash("sha256").update(body.input).digest("hex");
+    mockState.quoteFacts.push({ payer, serviceId: body.serviceId, input: body.input, price: price.toString(), quoteId: digest, idempotencyKey: request.headers()["idempotency-key"] });
     return respond(200, {
       terms: Object.fromEntries(Object.entries(terms).map(([key, value]) => [key, typeof value === "bigint" ? value.toString() : value])),
       signature,
@@ -135,12 +178,51 @@ async function apiResponse(route) {
       inputDigest,
     });
   }
+  if (url.pathname === "/v1/jobs/report" && method === "POST") {
+    const owner = sessionWallet(request);
+    if (!owner) return respond(401, { error: "unauthorized", message: "Sign in with the submitting wallet before creating a report job." });
+    const idempotencyKey = request.headers()["idempotency-key"];
+    if (!idempotencyKey) return respond(400, { error: "idempotency_required", message: "A durable idempotency key is required." });
+    if (!String(body?.input ?? "").trim() || !["csv", "json"].includes(String(body?.inputType))) return respond(422, { error: "invalid_report", message: "A non-empty CSV or JSON input is required." });
+    const digest = crypto.createHash("sha256").update(`${body.inputType}:${body.input}`).digest("hex");
+    const key = `${owner}:${idempotencyKey}`;
+    let record = reportJobsByKey.get(key);
+    if (record && record.inputDigest !== digest) return respond(409, { error: "idempotency_conflict", message: "This idempotency key is already bound to a different request digest." });
+    if (!record) {
+      const sequence = mockState.nextReportJob++;
+      const jobId = `mock-report-job-${sequence}`;
+      const artifactId = `mock-report-artifact-${sequence}`;
+      const artifact = { rowCount: 2, duplicateRowsRemoved: 0, totalCents: 16500, inputDigest: digest, outputDigest: crypto.createHash("sha256").update(`fixture-output:${digest}`).digest("hex"), totalsByCategory: { fixture: 16500 } };
+      record = { owner, inputDigest: digest, idempotencyKey, jobId, artifactId, state: "completed", artifactUrl: `/v1/artifacts/${artifactId}`, artifact };
+      reportJobsByKey.set(key, record);
+      reportJobsById.set(jobId, record);
+    }
+    return respond(200, { jobId: record.jobId, artifactId: record.artifactId, state: record.state, artifactUrl: record.artifactUrl });
+  }
+  const jobMatch = url.pathname.match(/^\/v1\/jobs\/([^/]+)$/);
+  if (jobMatch && method === "GET") {
+    const owner = sessionWallet(request);
+    const record = reportJobsById.get(decodeURIComponent(jobMatch[1]));
+    if (!owner) return respond(401, { error: "unauthorized", message: "A wallet session is required for job recovery." });
+    if (!record || record.owner !== owner) return respond(404, { error: "not_found", message: "No job belongs to this authenticated wallet." });
+    return respond(200, { jobId: record.jobId, artifactId: record.artifactId, state: record.state, artifactUrl: record.artifactUrl });
+  }
+  const artifactMatch = url.pathname.match(/^\/v1\/artifacts\/([^/]+)$/);
+  if (artifactMatch && method === "GET") {
+    const owner = sessionWallet(request);
+    const artifactId = decodeURIComponent(artifactMatch[1]);
+    const record = [...reportJobsById.values()].find(item => item.artifactId === artifactId);
+    if (!owner) return respond(401, { error: "unauthorized", message: "A wallet session is required for artifact retrieval." });
+    if (!record || record.owner !== owner) return respond(404, { error: "not_found", message: "No artifact belongs to this authenticated wallet." });
+    return respond(200, { artifactId: record.artifactId, createdAt: "2026-12-09T12:00:00.000Z", digest: record.artifact.outputDigest, artifact: record.artifact });
+  }
   return respond(404, { error: "not_found", message: "MERCERY API route not found" });
 }
 
 async function rpcResponse(route) {
   const request = route.request();
   const incoming = request.postDataJSON();
+  if ((Array.isArray(incoming) ? incoming : [incoming]).some(rpc => rpc.method === "eth_getLogs")) mockState.getLogsCalls = (mockState.getLogsCalls ?? 0) + 1;
   const one = async (rpc) => {
     let result = "0x";
     if (rpc.method === "eth_chainId") result = "0xabe5";
@@ -164,7 +246,8 @@ async function rpcResponse(route) {
           result = encodeFunctionResult({ abi: kernelAbi, functionName: "quoteDigest", result: digest });
         }
       }
-    } else if (rpc.method === "eth_getCode") result = "0x6000";
+    } else if (rpc.method === "eth_getLogs") result = [];
+    else if (rpc.method === "eth_getCode") result = "0x6000";
     else if (rpc.method === "eth_getTransactionCount") result = "0x0";
     else if (rpc.method === "eth_estimateGas") result = "0x5208";
     else if (rpc.method === "eth_feeHistory") result = { oldestBlock: "0x1", baseFeePerGas: ["0x1", "0x1"], gasUsedRatio: [0.5], reward: [["0x1"]] };
@@ -175,7 +258,7 @@ async function rpcResponse(route) {
   await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(answer) });
 }
 
-async function installMocks(page) {
+async function installMocks(page, { buyer = BUYER } = {}) {
   await page.route(`${API_URL}/**`, apiResponse);
   await page.route(`${RPC_URL}/**`, rpcResponse);
   await page.addInitScript(({ buyer }) => {
@@ -196,7 +279,7 @@ async function installMocks(page) {
       on: (event, callback) => listeners.set(event, callback),
       removeListener: (event) => listeners.delete(event),
     };
-  }, { buyer: BUYER });
+    }, { buyer });
 }
 
 async function assertResponsiveWorkspaces() {
@@ -231,7 +314,7 @@ async function assertResponsiveWorkspaces() {
 }
 
 async function assertMockedWalletQuoteFlow() {
-  requests.length = 0;
+  resetApiState();
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   const errors = [];
@@ -244,25 +327,183 @@ async function assertMockedWalletQuoteFlow() {
   await page.getByText(/Wallet signature accepted/).waitFor();
   await page.getByRole("link", { name: "Orders", exact: true }).click();
   await page.getByLabel("Exact job input").fill("date,category,amount\n2026-12-01,Sales,125.00");
+  const firstQuoteResponse = page.waitForResponse(response => response.url() === `${API_URL}/v1/quotes` && response.request().method() === "POST");
   await page.getByRole("button", { name: "Request signed quote" }).click();
-  await page.getByText("Verified EIP-712 quote · no funds moved").waitFor();
+  const firstQuote = await (await firstQuoteResponse).json();
+  await page.waitForFunction(quoteId => document.body.innerText.includes(quoteId), firstQuote.quoteId);
   await page.getByText(RECIPIENT, { exact: true }).waitFor();
-  const firstId = (await page.getByText(/Unique buyer order ID/).locator("xpath=.." ).innerText()).match(/0x[0-9a-fA-F]{64}/)?.[0];
+  const orderIdLine = () => page.locator(".resultPanel").filter({ hasText: "Verified EIP-712 quote · no funds moved" }).getByText("Unique buyer order ID").locator("xpath=..");
+  const firstId = (await orderIdLine().innerText()).match(/0x[0-9a-fA-F]{64}/)?.[0];
   assert.ok(firstId, "signed quote should display a full buyer-specific order ID");
+  await page.getByLabel("Exact job input").fill("date,category,amount\n2026-12-02,Costs,42.50");
+  await page.getByLabel("Service").selectOption("normalize-csv");
+  const secondQuoteResponse = page.waitForResponse(response => response.url() === `${API_URL}/v1/quotes` && response.request().method() === "POST");
   await page.getByRole("button", { name: "Request signed quote" }).click();
-  await page.getByText("Verified EIP-712 quote · no funds moved").waitFor();
-  const ids = await page.locator("text=Unique buyer order ID").locator("xpath=.." ).allInnerTexts();
-  const secondId = ids.join(" ").match(/0x[0-9a-fA-F]{64}/)?.[0];
-  assert.ok(secondId && firstId !== secondId, "a second quote for the same buyer/input must produce a distinct order identity");
+  const secondQuote = await (await secondQuoteResponse).json();
+  await page.waitForFunction(quoteId => document.body.innerText.includes(quoteId), secondQuote.quoteId);
+  const secondId = (await orderIdLine().innerText()).match(/0x[0-9a-fA-F]{64}/)?.[0];
+  assert.ok(secondId && firstId !== secondId, `a different service and exact input must produce a distinct quote and buyer order identity: ${JSON.stringify({ firstId, secondId, quoteFacts: mockState.quoteFacts, quoteRequests: requests.filter(item => item.path === "/v1/quotes").length, message: await page.locator("main").innerText() })}`);
+  await page.locator(".detailGrid").getByText(/0\.045 tUSD8/).waitFor();
   const quoteRequests = requests.filter(item => item.path === "/v1/quotes");
   assert.equal(quoteRequests.length, 2);
-  assert.ok(quoteRequests.every(item => item.headers["authorization"] === "Bearer mock-session-token" && item.headers["idempotency-key"]));
+  assert.ok(quoteRequests.every(item => item.headers["authorization"] === `Bearer mock-session-${BUYER}` && item.headers["idempotency-key"]));
+  assert.deepEqual(mockState.quoteFacts.map(item => [item.payer, item.serviceId, item.price]), [[BUYER, "operating-report", "120000"], [BUYER, "normalize-csv", "45000"]]);
+
+  const secondContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const secondPage = await secondContext.newPage();
+  secondPage.on("pageerror", error => errors.push(error.message));
+  await installMocks(secondPage, { buyer: SECOND_BUYER });
+  await secondPage.goto(APP_URL, { waitUntil: "networkidle" });
+  await secondPage.getByRole("button", { name: "Connect wallet" }).click();
+  await secondPage.getByRole("button", { name: "Sign in" }).click();
+  await secondPage.getByText(/Wallet signature accepted/).waitFor();
+  await secondPage.getByRole("link", { name: "Orders", exact: true }).click();
+  await secondPage.getByLabel("Service").selectOption("normalize-csv");
+  await secondPage.getByLabel("Exact job input").fill("date,category,amount\n2026-12-02,Costs,42.50");
+  const thirdQuoteResponse = secondPage.waitForResponse(response => response.url() === `${API_URL}/v1/quotes` && response.request().method() === "POST");
+  await secondPage.getByRole("button", { name: "Request signed quote" }).click();
+  const thirdQuote = await (await thirdQuoteResponse).json();
+  await secondPage.waitForFunction(quoteId => document.body.innerText.includes(quoteId), thirdQuote.quoteId);
+  const thirdId = (await secondPage.locator(".resultPanel").filter({ hasText: "Verified EIP-712 quote · no funds moved" }).getByText("Unique buyer order ID").locator("xpath=..").innerText()).match(/0x[0-9a-fA-F]{64}/)?.[0];
+  assert.ok(thirdId && thirdId !== secondId, "identical service/input quoted to another wallet must produce a different buyer order identity");
+  assert.equal(mockState.quoteFacts.at(-1).payer, SECOND_BUYER);
+  assert.equal(mockState.quoteFacts.at(-1).quoteId === mockState.quoteFacts[1].quoteId, false, "the EIP-712 quote digest must bind the authenticated payer");
+  await secondContext.close();
+
   assert.equal(await page.evaluate(() => window.__merceryWriteCount), 0, "quote acquisition must not submit wallet transactions");
   await page.getByRole("button", { name: "Approve exact amount and fund signed quote" }).click();
   await page.getByText(/paid_service_jobs/).waitFor();
   assert.equal(await page.evaluate(() => window.__merceryWriteCount), 0, "funding stays blocked without advertised paid-job capability");
   assert.equal(requests.filter(item => item.path === "/v1/jobs/service").length, 0, "no paid-job POST may occur before a canonical funding receipt");
   assert.deepEqual(errors, [], "mocked wallet purchase quote flow should not raise page errors");
+  await context.close();
+}
+
+async function assertSessionGating() {
+  resetApiState({ authMode: "expired" });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await installMocks(page);
+  await page.goto(APP_URL, { waitUntil: "networkidle" });
+  await page.getByRole("link", { name: "Orders", exact: true }).click();
+  const quoteButton = page.getByRole("button", { name: "Request signed quote" });
+  assert.equal(await quoteButton.isDisabled(), true, "quote request must be gated before wallet connection and session authentication");
+  await page.getByRole("button", { name: "Connect wallet" }).click();
+  assert.equal(await quoteButton.isDisabled(), true, "wallet connection alone must not authorize an authenticated quote request");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByText(/already expired/).waitFor();
+  assert.equal(await quoteButton.isDisabled(), true, "an expired session returned by the API must leave checkout gated");
+  await page.getByRole("link", { name: "Exchange", exact: true }).click();
+  const previewButton = page.getByRole("button", { name: "Sign in to run preview" });
+  await page.getByLabel("CSV or JSON input").fill("date,category,amount\n2026-12-09,fixture,1.00");
+  assert.equal(await previewButton.isDisabled(), true, "durable report submission must remain gated without a valid session");
+  await page.getByRole("link", { name: "Records", exact: true }).click();
+  assert.equal(await page.getByRole("button", { name: "Recover job" }).isDisabled(), true, "protected job recovery must remain gated without a valid session");
+  assert.equal(requests.filter(item => ["/v1/quotes", "/v1/jobs/report"].includes(item.path)).length, 0, "gated actions must not reach authenticated mutation routes");
+  assert.deepEqual(errors, [], "expired-session gating should not raise page errors");
+  await context.close();
+}
+
+async function assertReportIdempotencyAndRecovery() {
+  resetApiState();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await installMocks(page);
+  await page.goto(APP_URL, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Connect wallet" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByText(/Wallet signature accepted/).waitFor();
+  const previewInput = "date,category,amount,description\n2026-12-01,fixture,125.00,synthetic browser fixture\n2026-12-02,fixture,40.00,synthetic browser fixture";
+  await page.getByLabel("CSV or JSON input").fill(previewInput);
+  const firstArtifactResponse = page.waitForResponse(response => response.url() === `${API_URL}/v1/artifacts/mock-report-artifact-1` && response.request().method() === "GET");
+  await page.getByRole("button", { name: "Run unpriced preview" }).click();
+  await firstArtifactResponse;
+  await page.getByText("Preview result").waitFor();
+  await page.getByText(/Authenticated report job mock-report-job-1 completed/).waitFor();
+  const firstPost = requests.find(item => item.path === "/v1/jobs/report" && item.method === "POST");
+  assert.ok(firstPost?.headers["idempotency-key"], "report submission must carry a durable API idempotency key");
+  assert.equal(firstPost.headers.authorization, `Bearer mock-session-${BUYER}`);
+  assert.equal(firstPost.body.input, previewInput);
+  assert.equal(firstPost.body.inputType, "csv");
+  assert.equal(await page.evaluate(() => window.__merceryWriteCount), 0, "an unpriced preview must not request a wallet transaction");
+
+  const replayArtifactResponse = page.waitForResponse(response => response.url() === `${API_URL}/v1/artifacts/mock-report-artifact-1` && response.request().method() === "GET");
+  await page.getByRole("button", { name: "Run unpriced preview" }).click();
+  await replayArtifactResponse;
+  await page.getByText(/Authenticated report job mock-report-job-1 completed/).waitFor();
+  const reportPosts = requests.filter(item => item.path === "/v1/jobs/report" && item.method === "POST");
+  assert.equal(reportPosts.length, 2, "retrying the same report input should safely replay the API request");
+  assert.equal(reportPosts[0].headers["idempotency-key"], reportPosts[1].headers["idempotency-key"], "the client must reuse the same idempotency key for the same wallet and input digest");
+  assert.equal(mockState.nextReportJob, 2, "the idempotent replay must resolve to one durable job, not create another job");
+
+  await page.getByRole("link", { name: "Records", exact: true }).click();
+  const jobIdField = page.getByLabel("Worker job ID");
+  await jobIdField.fill("mock-report-job-1");
+  await page.getByRole("button", { name: "Recover job" }).click();
+  await page.getByText(/Recovered job mock-report-job-1 and fetched its authenticated artifact from D1/).waitFor();
+  assert.equal(requests.filter(item => item.path === "/v1/jobs/mock-report-job-1" && item.method === "GET").length, 1);
+  assert.equal(requests.filter(item => item.path === "/v1/artifacts/mock-report-artifact-1" && item.method === "GET").length, 3, "the two previews and explicit recovery should fetch the same protected artifact");
+
+  const otherContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const otherPage = await otherContext.newPage();
+  await installMocks(otherPage, { buyer: SECOND_BUYER });
+  await otherPage.goto(APP_URL, { waitUntil: "networkidle" });
+  await otherPage.getByRole("button", { name: "Connect wallet" }).click();
+  await otherPage.getByRole("button", { name: "Sign in" }).click();
+  await otherPage.getByText(/Wallet signature accepted/).waitFor();
+  await otherPage.getByRole("link", { name: "Records", exact: true }).click();
+  await otherPage.getByLabel("Worker job ID").fill("mock-report-job-1");
+  await otherPage.getByRole("button", { name: "Recover job" }).click();
+  await otherPage.getByText(/Job recovery failed: No job belongs to this authenticated wallet/).waitFor();
+  assert.equal(requests.filter(item => item.path === "/v1/artifacts/mock-report-artifact-1" && item.method === "GET").length, 3, "a different signed-in wallet must not retrieve the first wallet's artifact");
+  await otherContext.close();
+
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Connect wallet" }).click();
+  await page.getByRole("link", { name: "Records", exact: true }).click();
+  await page.getByText(/Job mock-report/).waitFor();
+  await page.getByLabel("Worker job ID").fill("mock-report-job-1");
+  await page.getByRole("button", { name: "Recover job" }).click();
+  await page.getByText(/Recovered job mock-report-job-1 and fetched its authenticated artifact from D1/).waitFor();
+  assert.equal(requests.filter(item => item.path === "/v1/jobs/report" && item.method === "POST").length, 2, "resuming after reload must retrieve the existing artifact without creating a new report job");
+  assert.equal(requests.filter(item => item.path === "/v1/artifacts/mock-report-artifact-1" && item.method === "GET").length, 4);
+  assert.deepEqual(errors, [], "durable report retry and recovery should not raise page errors");
+  await context.close();
+}
+
+async function assertTreasuryClearingAndRecordsSurfaces() {
+  resetApiState();
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await installMocks(page);
+  await page.goto(APP_URL, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Connect wallet" }).click();
+  await page.getByRole("link", { name: "Treasury", exact: true }).click();
+  await page.getByRole("heading", { level: 1, name: "Treasury" }).waitFor();
+  await page.getByText("Actual token balances, vault cash, and policy.").waitFor();
+  await page.locator(".treasuryMetric").filter({ hasText: "Wallet tUSD8" }).getByText("5 tUSD8", { exact: true }).waitFor();
+  await page.getByText("Treasury controls are read-only until you connect a registered business owner wallet.").waitFor();
+
+  await page.getByRole("link", { name: "Clearing", exact: true }).click();
+  await page.getByRole("heading", { level: 1, name: "Clearing" }).waitFor();
+  await page.getByRole("heading", { name: "Net accepted deferred obligations" }).waitFor();
+  await page.getByRole("button", { name: "Refresh purchase state" }).click();
+  await page.getByText("Loaded 0 active supplier purchases from committed, delivered, and accepted contract states.").waitFor();
+  await page.getByText("No active purchases loaded. Refresh purchase state to read the contract logs and current purchase getters.").waitFor();
+
+  await page.getByRole("link", { name: "Records", exact: true }).click();
+  await page.getByRole("heading", { level: 1, name: "Records" }).waitFor();
+  await page.getByRole("button", { name: "Load kernel event log" }).click();
+  await page.getByText(/Loaded 0 decodable kernel event records from deployment block/).waitFor();
+  assert.ok(mockState.getLogsCalls >= 2, "clearing and records refresh should read the local RPC mock's event log");
+  assert.equal(await page.evaluate(() => window.__merceryWriteCount), 0, "surface inspection must not broadcast financial transactions");
+  assert.deepEqual(errors, [], "treasury, clearing, and records surfaces should not raise page errors");
   await context.close();
 }
 
@@ -277,7 +518,13 @@ async function assertMockedWalletQuoteFlow() {
     await assertResponsiveWorkspaces();
     console.log("PASS responsive workspace, overflow, and accessibility checks (320, 390, 768, 1024, 1440px)");
     await assertMockedWalletQuoteFlow();
-    console.log("PASS injected-wallet sign-in and authenticated EIP-712 quote/recovery safety checks");
+    console.log("PASS mocked auth and dynamic payer/service/input-specific signed quote identity checks");
+    await assertSessionGating();
+    console.log("PASS expired-session gating for quote, report, and protected recovery actions");
+    await assertReportIdempotencyAndRecovery();
+    console.log("PASS authenticated report idempotency, artifact recovery, and reload/resume checks");
+    await assertTreasuryClearingAndRecordsSurfaces();
+    console.log("PASS read-only treasury, clearing event refresh, and records workspace checks");
   } finally {
     if (browser) await browser.close();
     if (server && !server.killed) { server.kill("SIGTERM"); await delay(500); }

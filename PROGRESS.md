@@ -1,31 +1,40 @@
-# MERCERY progress
+# MERCERY implementation progress
 
-Updated 2026-12-09 UTC. This is an evidence register, not a release checklist with inferred passes. The corrected deployment is present, but the active manifest is not integrated and the full product acceptance matrix has not been demonstrated.
+Updated 2026-12-09 22:55 UTC. This file reports observed evidence and remaining acceptance work. It does not mark the complete product or submission gate as passed.
 
-| Area | Evidence-backed state | Remaining evidence or work |
+## Evidence-backed status
+
+| Area | Evidence observed | Remaining acceptance work |
 | --- | --- | --- |
-| Aevum configuration | RPC reports chain ID `44005`; tUSD8 address is `0x456569838f1d43009A91ebA4263147Afd7233483`; queried token decimals are `6`. | Re-run with the corrected manifest and retain the query output with the final release record. |
-| Corrected CommerceKernel | Code exists at `0x2AC135a45985354122E757DA63cf4B95096B8D80`. Local solc 0.8.24 Shanghai output matches the live 24,086-byte runtime after substituting the live token and admin immutables. Creation transaction and exact constructor suffix are recorded in [EVIDENCE.md](EVIDENCE.md). | Current manifest still names `0x93464DE433e85Db3e0CEe486E1a7E72293FCDa1f`; vault addresses, deployment metadata, transaction facts and latest balances have not been integrated. Full `pnpm live:verify` therefore exits nonzero. |
-| Compiler/source evidence | Standard JSON compiler input is published in `docs/compiler-input-aevum-44005.json`; its SHA-256 and all compiler settings are recorded. The explorer reports `Pass - Verified`, and its returned Solidity source is byte-for-byte identical to the local file. | The corrected manifest must include matching settings, source/runtime hashes and per-contract constructor arguments. |
-| Contract regression suite | `pnpm contracts:test` completed 21 unit tests and one real-token Aevum fork test (22 total, zero failed/skipped). | Unit/fork coverage does not prove public transaction, browser, service, API, recovery or clearing behavior. |
-| Commercial services and workflow | Normalization, analytics and assurance code exists in the workspace. | Independent durable jobs, real inter-enterprise purchases, artifact access, acceptance, restart recovery, signed decisions and balanced financial journals need end-to-end evidence. |
-| Financial controls and clearing | Corrected contract logic and additional local adversarial cases are in the workspace. | The live residual-liquidity scenario has not been integrated into the active manifest. No claim is made here for exactly residual-only debtor liquidity, zero cash at the other businesses, failed individual settlements, participant approvals, escrow invariance, transfer savings, or gas/approval overhead. |
-| Application and infrastructure | Next.js, Worker and D1 architecture remains in the workspace. Existing deployment evidence is historical. | The active public app, Worker, D1 state and project variables must be checked against the corrected kernel and tested through the user lifecycle at mobile, tablet and desktop sizes. |
-| Security and source publication | Corrected CommerceKernel is fully verified on the QDay explorer; returned source hash matches local source. Security boundaries and limits are in [SECURITY.md](SECURITY.md). | Individual vaults have runtime matches but no explorer source-verification flags. No post-quantum claim is made. |
+| Aevum configuration | Chain ID 44005; tUSD8 at 0x456569838f1d43009A91ebA4263147Afd7233483; six decimals; Shanghai target. | Keep deployment and public client configuration tied to the final source revision. |
+| Active contracts | V3 CommerceKernel at 0x1cea44fb36058316f5c72f460c269d053ac16583; three registered V3 vaults; exact compiled runtime and official QDay source verification. | EnterpriseVaults have runtime matches, but not separate official explorer source-verification records. |
+| Wallet funding and deployment cost | At block 5318764, deployer held 4.299912605354419672 tQDAY and 0.670000 tUSD8; customer held 0.010000 tUSD8. Kernel deployment consumed 5,348,652 gas at 8 wei/gas = 0.000000000042789216 tQDAY. Full balances are in evidence/aevum-wallet-balances-2026-12-09.json. | Balances are a dated testnet snapshot and should be refreshed before additional transactions. |
+| Financial correctness | Regression tests cover accepted recipients, deadlines, zero/full milestones, repeated transitions, pending expiry/cancel/resolution, exposure/reserve releases, approved suppliers/services, operator limits/expiry/revocation, and immediate commitments. | Keep all future contract edits within the tight EIP-170 runtime margin and rerun the Aevum token fork. |
+| Live customer work | A faucet-funded user funded a payer-specific 0.120000 tUSD8 quote, received an analytics deliverable, accepted a 0.020000 tUSD8 milestone at its immutable C-vault recipient, and released the remaining 0.100000 tUSD8 to A. | Execute and inspect that lifecycle from the public browser using a faucet-funded wallet; local browser tests currently mock wallet/provider behavior. |
+| Commercial services | Normalization, analytics, and assurance services each produced saved artifacts. Three real supplier purchases were accepted and linked to canonical deliveries and artifacts. | Public browser completion and owner-initiated enterprise workflows need live browser evidence. |
+| Clearing | Three accepted obligations totaled 0.085000 tUSD8. The prescribed A-vault residual-liquidity batch executed with 0.030000 tUSD8; B and C began with zero available cash. Three individual settlement simulations reverted with LimitExceeded at the pre-execution block. Restricted customer escrow stayed at 0.120000 tUSD8 through clearing. | The live clearing scenario is evidenced; continue treating each new batch as a separate exact-snapshot verification. |
+| Payment recovery | Replaying the same authenticated purchase request returned the same order, job, digest, and artifact bytes; no additional funding transaction appeared and customer balance stayed unchanged. | Exercise interrupted payment recovery through the deployed browser after final deployment. |
+| Refund | The V1 historical fixture refund completed: 10,000 base units = 0.010000 tUSD8, with matching receipt, token transfer, customer balance delta, refunded order state, and zero legacy escrow. | No V1 contract is used by V3. Keep this refund evidence clearly labeled as historical. |
+| Signed finance | Ten owner-signed, hash-chained records across businesses A/B/C bind to on-chain event identities; all three reports balance. An operator requested approval above its 200,000-unit purchase cap; the registered owner approved the request. No spend followed that approval. | The approval request is a durable API record and owner signature; it is not represented as an executed on-chain purchase or a substitute for contract policy. |
+| API and D1 | Existing Worker and D1 are reused. API tests passed 16/16, including authenticated tenant isolation, request-digest idempotency, concurrent request protection, durable leases, recovery, protected artifacts, signed journals, and policy approvals. | Verify the final deployment from main against the production browser once Vercel publishes it. |
+| Responsive application | Next.js production build passed. Playwright workspace suite passed its mock-backed flows at 320, 390, 768, 1024, and 1440 px. | The browser suite does not yet prove a real user wallet completing a paid order on Aevum. |
+| Contract testing | Foundry passed 32 tests: 22 CommerceKernel tests, 9 adversarial clearing tests, and 1 real Aevum token fork test. Two fuzz suites and the randomized clearing graph each ran 256 cases. | Run the final combined suite again after any later contract change. |
+| Infrastructure | The existing Cloudflare Worker, D1 database and migrations are retained; Vercel project mercery is retained. Worker release targets V3. | Push the validated source to main and confirm the production Vercel deployment and public configuration match that exact commit. |
 
-## Checks run for this verification workstream
+## Public evidence files
 
-- `node --check scripts/verify-live.mjs`: passed.
-- `node scripts/verify-live.mjs --self-test`: passed evidence-shape rejection, decoded event-argument checks, exact transfer comparison, immutable runtime comparison, compiler/source-input hash matching and mismatch rejection, unit conversion, and clearing arithmetic checks.
-- `pnpm contracts:test`: 22 passed, 0 failed, 0 skipped (21 contract tests plus one real-token fork test).
-- `pnpm live:verify`: exited nonzero with `active manifest still points at a superseded kernel; expected 0x2ac135a45985354122e757da63cf4b95096b8d80`. This is the expected fail-closed result while deployment facts are not integrated; it is not a passed release verification.
+- Wallet balance snapshot: evidence/aevum-wallet-balances-2026-12-09.json
+- Active on-chain manifest: deployments/aevum-44005.json
+- Full live verifier output: evidence/aevum-44005-live-verification-2026-12-09.json
+- Clearing direct-settlement preflight: evidence/clearing-direct-preflight.json
+- Commercial deliverables: evidence/live-service-deliverables.json
+- Purchase recovery replay: evidence/live-purchase-recovery.json
+- Signed enterprise records and reports: evidence/live-financial-records.json
+- Owner approval request: evidence/live-owner-approval.json
+- Historical V1 refund: evidence/live-legacy-refund.json
 
-## Release blockers
+Run the active-chain verifier with pnpm live:verify. Verify signed records and the historical refund with pnpm evidence:verify. Refresh public wallet balances with pnpm balances:verify. The browser suite uses mocked wallet/provider interactions and is not live-wallet evidence.
 
-1. Integrate the corrected kernel, vaults, constructor arguments, compiler settings and current deployment block in the manifest while preserving the old deployment under an explicit historical section.
-2. Add each real transaction's sender, destination, full calldata, decoded event arguments and exact tUSD8 `Transfer` logs; reconcile historical receipts and latest token balances.
-3. Add complete order escrow and purchase exposure records, then verify their sums against `totalEscrow`, kernel tUSD8 balance, per-business exposure, immediate reservations and vault free cash.
-4. Record the clearing prestate, all accepted purchase IDs, the exact net batch, owner approvals and epochs, failed individual settlement calls, poststate, unchanged restricted escrow, and actual gas and transfers.
-5. Demonstrate the durable commercial workflow and public application lifecycle end to end; verify authenticated tenant isolation, idempotency recovery, artifact access, decision signatures, accounting balance, and responsive browser flows.
+## Release status
 
-No full release gate is marked passed while any mandatory acceptance requirement remains unverified.
+The smart-contract and public testnet financial evidence is materially complete for the recorded scenarios. The whole MERCERY product is not yet declared complete: the final main commit and Vercel production deployment must still be confirmed, and a real wallet-driven public-browser lifecycle remains unverified. No full-product acceptance gate is marked passed.

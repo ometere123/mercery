@@ -233,6 +233,8 @@ contract CommerceKernel {
     mapping(address => uint256) public businessOfOwner;
     mapping(address => uint256) public businessOfVault;
     mapping(bytes32 => Quote) public quotes;
+    mapping(bytes32 => address) private quoteOperator;
+    mapping(bytes32 => uint256) private quoteOperatorEpoch;
     mapping(bytes32 => Order) public orders;
     mapping(bytes32 => Purchase) public purchases;
     mapping(bytes32 => mapping(uint256 => bool)) public batchApprovals;
@@ -555,6 +557,10 @@ contract CommerceKernel {
             salt: salt,
             funded: false
         });
+        if (msg.sender != provider.owner) {
+            quoteOperator[quoteId] = msg.sender;
+            quoteOperatorEpoch[quoteId] = provider.operatorEpoch;
+        }
         emit QuoteCreated(quoteId, providerBusinessId, price);
     }
 
@@ -635,6 +641,17 @@ contract CommerceKernel {
         if (orderId == bytes32(0) || q.price == 0 || q.funded || q.payer != msg.sender) revert InvalidTerms();
         if (block.timestamp >= q.deadline) revert Expired();
         if (orders[orderId].price != 0) revert InvalidTerms();
+        address issuer = quoteOperator[quoteId];
+        if (issuer != address(0)) {
+            Business storage provider = _business(q.providerBusinessId);
+            if (
+                issuer != provider.operator || block.timestamp >= provider.operatorExpiry
+                    || quoteOperatorEpoch[quoteId] != provider.operatorEpoch
+                    || !quoteServicePermission[q.providerBusinessId][q.serviceId]
+                    || q.price > provider.operatorPerPurchaseCap
+                    || (q.milestoneAmount != 0 && !quoteRecipientPermission[q.providerBusinessId][q.milestoneRecipient])
+            ) revert Unauthorized();
+        }
         q.funded = true;
         orders[orderId] = Order({
             quoteId: quoteId,

@@ -1,36 +1,34 @@
 # MERCERY security notes
 
-## Scope and trust boundaries
+## Scope
 
-MERCERY currently targets QDay Aevum testnet and faucet-issued tUSD8. The verified financial authority is the on-chain CommerceKernel and its EnterpriseVaults. The browser, Worker, D1 rows, service outputs, and coordinator decisions are not authoritative until matched to chain receipts and contract state. A stored artifact digest proves only that bytes match that digest; it does not prove that the artifact is true or useful.
+MERCERY currently targets QDay Aevum testnet and faucet-issued tUSD8. The active financial authority is the V3 CommerceKernel and its registered EnterpriseVaults. The browser, Worker, D1 rows, service outputs, approvals, and decision records supplement that authority; they do not replace contract state or canonical transaction receipts.
 
-The corrected kernel source at `contracts/CommerceKernel.sol` is non-upgradeable. The live corrected address and its compiler-matched runtime are recorded in [EVIDENCE.md](EVIDENCE.md). The deployment manifest is still stale, so the complete financial state and release are not yet independently verified.
+The kernel source is officially verified by the QDay explorer and matches the active deployed runtime after immutable constructor values are applied. The three vaults match their compiled runtime and configured immutable values; separate official source verification is not claimed for them. V1 and V2 addresses and receipts remain archived as historical deployments.
 
-## Controls present in the current contract source
+## Controls in source and deployed workflows
 
-- tUSD8 uses six decimals and is bound to contract terms. Orders carry unique purchase identities, payer, provider, immutable amount and recipient allocations, deadlines, input commitment and delivery state.
-- Milestone releases use the recipient fixed in the accepted quote. Refund and acceptance windows are checked against delivery and funding deadlines.
-- Deferred supplier obligations reserve exposure and require an approved supplier/service pair. Immediate commitments reserve available cash. Pending cancellation, expiry and mutual resolution release exposure/reserves through explicit state transitions.
-- Operator grants are business-scoped and contain expiry, per-purchase, cumulative and exposure limits. Quote service and recipient permissions are owner controlled. Revocation changes the operator epoch.
-- Atomic clearing derives balances from accepted obligations, requires current approval from each participant, checks free cash, rejects replay/overlapping identities, and transfers through vaults in one non-reentrant transaction.
-- Token transfer failures revert the whole settlement call. Solidity checked arithmetic and the bounded batch-size rule apply.
+- Orders bind unique IDs, payer, provider, amount, milestone recipient, input digest, and funding/delivery/acceptance windows.
+- Milestones pay the immutable recipient authorized by the signed quote. The final payment uses the provider vault.
+- Refund, cancellation, expiry, and mutual-resolution transitions are state checked and release their liabilities or exposure only through explicit transitions.
+- Supplier and service approvals, operator expiry/revocation, per-purchase and cumulative limits, reserve floors, and immediate-payment reservations are owner controlled.
+- Atomic clearing binds participant approvals to the batch hash and current business epoch, checks available cash, prevents replay/overlap, and executes token transfers atomically.
+- The Worker verifies chain ID, token and decimals, successful canonical receipts, events, transfer logs, balance effects, and owner signatures before storing financial records.
+- D1 idempotency binds authenticated actor and request digest. Durable workflow leases and tenant-scoped artifacts support restart and recovery.
+- Owner-signed decision records are hash chained and contain balanced journal lines linked to source events.
 
-These are source-level observations, not a substitute for the regression suite or live receipt verification. The verifier now checks code, constructor values, transaction calldata, event arguments, token transfers, escrow liabilities, purchase exposure, immediate reserves, and clearing state. It remains blocked by the stale manifest until new deployment facts are integrated.
+These protections are covered by contract and API tests and by the published live evidence for the specific transactions recorded. They do not establish that every possible threat has been eliminated.
 
-## Application and operations
+## Credential handling
 
-- Do not expose deployer, owner, or operator private keys in browser bundles, public environment variables, Git, or evidence. Do not place the deployer key in Worker secrets.
-- Worker credentials must be scoped to the minimum required route/function. The relayer is not part of user wallet signing unless explicitly deployed for a required runtime path.
-- D1 records are indexes and workflow state, not proof of payment. Reconcile them with successful canonical receipts, expected contract events, exact tUSD8 `Transfer` logs, and current balances.
-- Idempotency keys must bind to a canonical request digest and tenant. Leases must expire/recover safely; an ambiguous chain submission must be reconciled before retrying.
-- Store customer artifacts with tenant authorization and return only the requesting authorized user or enterprise's artifact. Validate untrusted CSV/JSON and HTML-escape rendered content.
+- Never include deployer, owner, operator, session, Worker-authentication, or relayer secrets in Git or browser bundles.
+- The deployer key remains in the protected build environment. The Worker stores only runtime secrets needed by its configured workflows; the relayer key is not used unless a runtime relaying path is explicitly enabled.
+- Record-generation scripts read owner keys from environment variables and do not print them. Live evidence contains public addresses and signatures, not private keys.
+- User payment transactions are signed by the user's connected wallet.
 
-## Limits and unverified areas
+## Limits and remaining product checks
 
-- Classical ECDSA is used; MERCERY makes no post-quantum security claim.
-- tUSD8 on this testnet is not represented as redeemable or as having real-world value. This is not a regulated clearing, lending, custody, or payment-guarantee service.
-- Corrected CommerceKernel source verification is published by the Aevum explorer and matches the local Solidity file. This verifies the source submission for that kernel address; it does not verify the remaining contracts' deployment configuration or the complete product.
-- The public application, authenticated tenant boundaries, durable workflow recovery, financial journals, and browser accessibility require end-to-end evidence before they can be treated as release controls.
-- Third-party token behavior, RPC availability, reorganization handling, and testnet reset risk remain external dependencies.
-
-Report security issues privately to the project owner before public disclosure. Do not include private keys, seed phrases, session secrets, customer files, or unredacted logs in issues or evidence.
+- The public browser has not yet been verified with a real wallet sending an Aevum transaction. The Playwright tests mock wallet/provider behavior.
+- The API approval workflow persists a signed owner decision. That record alone does not execute or authorize an on-chain purchase; contract terms and current policy still govern actual spending.
+- Service artifacts are deterministic outputs over submitted input. A digest proves byte identity, not the truth of the input or a real-world claim.
+- This is a testnet product using faucet-issued tokens. No redeemability, investment, regulatory, production custody, or post-quantum security claim is made.

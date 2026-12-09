@@ -1,0 +1,106 @@
+{
+  "status": "superseded",
+  "supersededBy": "0x1cea44fb36058316f5c72F460C269d053Ac16583",
+  "chainId": 44005,
+  "network": "QDay Aevum Testnet",
+  "rpcUrl": "https://rpc-test.qday.info",
+  "explorerUrl": "https://explorer-test.qday.info",
+  "token": {
+    "address": "0x456569838f1d43009A91ebA4263147Afd7233483",
+    "symbol": "tUSD8",
+    "decimals": 6
+  },
+  "compiler": "solc 0.8.24+commit.e11b9ed9",
+  "optimizer": {
+    "enabled": true,
+    "runs": 200
+  },
+  "viaIR": true,
+  "evmVersion": "shanghai",
+  "deploymentBlock": 5308004,
+  "contracts": {
+    "CommerceKernel": {
+      "address": "0x2AC135a45985354122E757DA63cf4B95096B8D80",
+      "creationTx": "0x150072c53420e81f5390236c9bc20b36533d7ad92c8ce0aeb6cbe76a74c43408",
+      "runtimeByteLength": 24086,
+      "runtimeKeccak256": "0xc2f0bdb209f934d43dafc236670e00e6c5fe3e1797ddfc3a9a0578c4f5304350",
+      "sourceSha256": "8c50fd1ef87d28999ddec07ec3b4354fd799a46cf1d2d0a6802a88574d0738b3"
+    },
+    "EnterpriseVaults": [
+      {
+        "businessId": 1,
+        "address": "0xd29eea44BA9a14AcC3690B852c3F29eE89fDFAAa"
+      },
+      {
+        "businessId": 2,
+        "address": "0x27Cbfafd3628cfD8bdC449f2C6555f76b7CDB93E"
+      },
+      {
+        "businessId": 3,
+        "address": "0x8674F05Aa97C1507934Ca35d2f23D935214e8Fd1"
+      }
+    ]
+  },
+  "businesses": [
+    {
+      "id": 1,
+      "name": "Analytics enterprise",
+      "owner": "0xf21b7189455BB980086108edC88e8047fe2ecba8",
+      "operator": "0x5fD42e4AD10D9A4D684C7460378FEB03f8E6C7bB"
+    },
+    {
+      "id": 2,
+      "name": "Data preparation enterprise",
+      "owner": "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273",
+      "operator": "0x04AcC1dfa7c76A46B752b9c8DFd2903D3c8F9b6C"
+    },
+    {
+      "id": 3,
+      "name": "Assurance enterprise",
+      "owner": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+      "operator": "0x4A23964Fa6A6164fe97Dd2002a694bf43A9204c1"
+    }
+  ],
+  "sourceVerification": {
+    "status": "verified",
+    "guid": "2ac135a45985354122e757da63cf4b95096b8d806b19b5a9",
+    "scope": "V2 kernel only"
+  },
+  "broadcastEvidence": {
+    "deploymentFile": "broadcast/Deploy.s.sol/44005/run-1796846210477.json",
+    "configurationFile": "broadcast/ConfigureRelease.s.sol/44005/run-1796846534152.json",
+    "transactionHashes": [
+      "0x150072c53420e81f5390236c9bc20b36533d7ad92c8ce0aeb6cbe76a74c43408",
+      "0xecf32a91cdb0cc0e4d6c24da2e99d55a2adf361c38ca329c0f93e3d74ae10b34",
+      "0xf95eab7a4d3c3507c826803c2e27fcd11744dbddaf72b3e5c56b0ed671957ed1",
+      "0x8da06599b440612a9c8feca31d4c5cca7f3ba15d605e0d9aed3fa2b4b6ba19ce",
+      "0x7980e249b79ccae2c2d0322f0096b8b2b2111bf3431a144dd98cd6318d666884",
+      "0x46eb4b0c7cab5941e7451f43a5813a0593e7a4d527236f79db72c39ff07dddbc",
+      "0x25af10249dadf8f5af01a818396a924936d5de488529f2d0d65ca3474f61469c",
+      "0x29663697957042493ea63d58b0a296b2ae592881fc334bdc49f3e45682901078",
+      "0xd31cde82d686cc0b94f2b0d15d710e2fd9a8cee3455af0fdbf8328a037c2cdd6",
+      "0xd4769a068a04080b7c52b0b6e6f7c948309918b8ec125c3253b8d1b3365c72dc",
+      "0x8f853df8b22836e7c90669675a21e47ab8153a883691c6f7957f5d1b03b98b5a",
+      "0xec0ea8d3ffda2c95ce2548fe3c1bccc96a610d8fa31ed58ace162ce029594288",
+      "0x3661ed93249889c3f8f9a05dd7571ec09c3c57770478f63347b1bcb08e3bf809",
+      "0xf547c0aecda7e23f589e4fa30f29172b370da7781b4922813bb70f640c8bd537",
+      "0xf714a545973d2ba74d22cf2aaba17bd964b3ab8a42d54305eb63ed47c14b417d",
+      "0x873e20efb690e6a5e74db99395e065ded915ba3ae045af0c7543c0a9b8d9e6f8",
+      "0x6ea54fb4cfcc82f5a62978d289bc8a58fa88b7296c0d3c6d8a9e962a74ee698d",
+      "0x575fddb0b22f62e64a96d2d19c8d1ff09a7ff4bbf2e8c1ce3dc76b165b0c0e2b",
+      "0x9408bfda9aa6d62b15337007752f7f8404321cd57cd7cffb116372ce693f38a5",
+      "0x0ecf15e6d4acba113839a81ae2a129079b40c19fc71d219dfdd2edc746498540",
+      "0xe35db45d74414305ef5a472895e99ab515c0e0ad56df8d7c45ec535b56ffb060"
+    ]
+  },
+  "treasuryMigration": {
+    "withdrawFromV2VaultATx": "0xb7b5afcff1394d1b20dbcff02df8933ec75278033c35f71c469b4ba0d93fac38",
+    "approveV3VaultATx": "0xf0c4dfa8a6184bcc8de9bda967375c97d539a5867c11231523766d7f60c56abc",
+    "depositIntoV3VaultATx": "0x43bb4aa9c5bedd67dffbfa1376832dd2381a6280fd3a84169f4715692d68014c",
+    "amountUnits": "30000",
+    "amount": "0.030000 tUSD8",
+    "v2VaultBalanceAfterUnits": "0",
+    "v3VaultBalanceAfterUnits": "30000"
+  },
+  "note": "Historical deployment evidence only. No V2 balance or functionality is treated as current. The attached broadcast files retain the complete recorded transaction objects and receipts."
+}

@@ -1,0 +1,17 @@
+{
+  "scenario": "same authenticated purchase request replayed after client reload",
+  "orderId": "0x356999515820d3ccbbe1ae95d776d2e654e22e694292c3d4a2ab6dc2c8fa2c93",
+  "fundingTransaction": "0x61edcfd6e5a5ca4a746b16a0a5c5500631ad46c5df31e1bc7584f5bee079a18c",
+  "fundingReceiptStatus": "0x1",
+  "fundingEventCount": 1,
+  "firstJobId": "11bee39a-dc07-40f4-804c-d554deb99e97",
+  "recoveredJobId": "11bee39a-dc07-40f4-804c-d554deb99e97",
+  "originalOutputDigest": "1647dcbcdf6a7fcd2b838cc5ce3afb8e2c4467b37514f84cd57e35206e5b3c46",
+  "recoveredOutputDigest": "1647dcbcdf6a7fcd2b838cc5ce3afb8e2c4467b37514f84cd57e35206e5b3c46",
+  "artifactId": "11bee39a-dc07-40f4-804c-d554deb99e97:result",
+  "artifactDigest": "434491852e0c2aa77538e77227d3e32647b0debe72b54c471a3a58e5fb5792f1",
+  "artifactBytesVerified": true,
+  "customerBalanceBeforeReplayUnits": "10000",
+  "customerBalanceAfterReplayUnits": "10000",
+  "additionalFundingTransactions": 0
+}

@@ -1,0 +1,31 @@
+{
+  "chainId": 44005,
+  "businessId": 1,
+  "policyVersion": "enterprise-controller-v1",
+  "reasonCode": "operator_request_above_per_purchase_cap",
+  "requestId": "ed9d0fb2-a9a0-48ef-8252-afcf3484148e",
+  "operatorAddress": "0x5fD42e4AD10D9A4D684C7460378FEB03f8E6C7bB",
+  "ownerAddress": "0xf21b7189455BB980086108edC88e8047fe2ecba8",
+  "policyDigest": "0x0c5a9b2338c712beca3a6bf18d40d65453db1e2b1e862108b6801853a7f254c3",
+  "inputDigest": "0xdff7ff93347cd467b5cb6a24ba4d41a9436daa502a081e481bae6d1877badc6f",
+  "terms": {
+    "debtorBusinessId": 1,
+    "creditorBusinessId": 2,
+    "amountUnits": "250000",
+    "serviceId": "0xa381ea1103f61397adaabe5c9397d748ffab1b0530d5da8ebbb4cd52b5fbfe0d",
+    "inputHash": "0xdff7ff93347cd467b5cb6a24ba4d41a9436daa502a081e481bae6d1877badc6f",
+    "immediate": false,
+    "acceptBy": 1796860106,
+    "deliveryDeadline": 1796863706,
+    "acceptanceWindow": 3600,
+    "dueDate": 1796942906
+  },
+  "termsDigest": "0x85fde1b69628d1dd678e1c98aeff81fa9ca285b029dfe4f858aeee9752f2d00f",
+  "approvalDigest": "0xeab28d3942b0de2039583c63f522efd38a5c8906e989806f8968a2bb9e558cc4",
+  "status": "approved",
+  "approvalSignature": "0x3cc83295f82aaf7bc5b736ea979c22ada776986875cc0a0ac3be81014920f5331bb41fd2414fb8518825eef993c117794aa001bf74950836f2e6a9575894beda1c",
+  "approvedAt": "2026-12-09T22:48:29.066Z",
+  "execution": "No purchase or tUSD8 transfer was executed; the requested 250000 base units exceeded the configured 200000 per-purchase cap.",
+  "recordedAt": "2026-12-09T22:48:29.177Z",
+  "inputPayload": "{\"proposal\":\"normalize-csv supplier obligation\",\"expectedCostUnits\":\"210000\",\"proposedCommitmentUnits\":\"250000\",\"limitUnits\":\"200000\",\"explanation\":\"The deterministic controller rejects this proposal because it exceeds the approved per-purchase cap.\"}"
+}

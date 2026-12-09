@@ -555,6 +555,21 @@ test("supplier purchase workflows execute each adapter, persist artifacts, and r
     const statusBody = await status.json();
     assert.equal(statusBody.state, "completed");
     assert.equal(statusBody.delivery.canonical, true);
+
+    // Historical delivery evidence and its protected artifact remain available after
+    // later on-chain purchase transitions. Only status=Delivered is currently actionable.
+    for (const purchaseStatus of [4, 5, 6, 7, 8]) {
+      rpcState.purchase.status = purchaseStatus;
+      const later = await get(`/v1/purchases/${purchaseId}/workflow`, session);
+      const laterBody = await later.json();
+      assert.equal(later.status, 200, JSON.stringify(laterBody));
+      assert.equal(laterBody.state, "completed");
+      assert.equal(laterBody.delivery.canonical, true);
+      assert.equal(laterBody.delivery.purchaseStatus, purchaseStatus);
+      assert.equal(laterBody.debtorMayAccept, false);
+      const recoveredArtifact = await get(laterBody.artifacts[0].artifactUrl, session);
+      assert.equal(recoveredArtifact.status, 200);
+    }
   }
   assert.equal(rpcState.deliverySendCount - sendCountBefore, 3);
 });
@@ -687,4 +702,46 @@ test("an expired service lease resumes from durable input, while participants ca
   assert.equal(deniedJob.status, 404);
   const deniedArtifact = await get(recovered.artifacts[0].artifactUrl, strangerSession);
   assert.equal(deniedArtifact.status, 404);
+});
+
+test("an active service lease cannot be stolen by a second recovery request", async () => {
+  const sample = sampleFor("normalize-csv");
+  const f = await fixture("normalize-csv", sample.input);
+  const key = "service-active-lease-01";
+  const requestRaw = JSON.stringify(f.body);
+  const requestDigest = sha256(`POST\n/v1/jobs/service\n${requestRaw}`);
+  const inputDigest = sha256(sample.input);
+  const jobId = "service-active-lease-job-01";
+  await stopWorker();
+  const userQuery = execFileSync(wrangler, ["d1", "execute", "mercery", "--local", "--persist-to", persistDir, "--json", "--command",
+    `SELECT id FROM users WHERE wallet_address=${sqlQuote(payer.address.toLowerCase())}`], { cwd: apiDir, encoding: "utf8" });
+  const userId = JSON.parse(userQuery.slice(userQuery.indexOf("[")))[0].results[0].id;
+  const timestamp = new Date().toISOString();
+  const expired = "2000-01-01T00:00:00.000Z";
+  const active = new Date(Date.now() + 60_000).toISOString();
+  const funding = rpcState.fixture;
+  const statements = [
+    `INSERT INTO jobs(id,order_id,service_version_id,state,input_digest,lease_owner,lease_until,created_at,updated_at,workflow_kind,service_id,funding_tx_hash) VALUES(${sqlQuote(jobId)},${sqlQuote(f.orderId)},'normalization-1.0.0','running',${sqlQuote(inputDigest)},'current-worker',${sqlQuote(active)},${sqlQuote(timestamp)},${sqlQuote(timestamp)},'service','normalize-csv',${sqlQuote(f.txHash)})`,
+    `INSERT INTO job_inputs(job_id,user_id,owner_address,input_text,input_type,created_at) VALUES(${sqlQuote(jobId)},${sqlQuote(userId)},${sqlQuote(payer.address.toLowerCase())},${sqlQuote(sample.input)},'csv',${sqlQuote(timestamp)})`,
+    `INSERT INTO job_tenants(job_id,user_id,wallet_address,created_at) VALUES(${sqlQuote(jobId)},${sqlQuote(userId)},${sqlQuote(payer.address.toLowerCase())},${sqlQuote(timestamp)})`,
+    `INSERT INTO job_participants(job_id,wallet_address,role,created_at) VALUES(${sqlQuote(jobId)},${sqlQuote(payer.address.toLowerCase())},'payer',${sqlQuote(timestamp)})`,
+    `INSERT INTO job_participants(job_id,wallet_address,role,created_at) VALUES(${sqlQuote(jobId)},${sqlQuote(supplier.address.toLowerCase())},'supplier',${sqlQuote(timestamp)})`,
+    `INSERT INTO service_job_orders(order_id,job_id,payer_address,service_id,input_digest,funding_tx_hash,created_at) VALUES(${sqlQuote(f.orderId)},${sqlQuote(jobId)},${sqlQuote(payer.address.toLowerCase())},'normalize-csv',${sqlQuote(inputDigest)},${sqlQuote(f.txHash)},${sqlQuote(timestamp)})`,
+    `INSERT INTO service_job_funding(job_id,chain_id,kernel_address,token_address,order_id,quote_id,payer_address,amount_units,tx_hash,block_number,block_hash,confirmations,receipt_json,created_at) VALUES(${sqlQuote(jobId)},44005,${sqlQuote(kernel.toLowerCase())},${sqlQuote(token.toLowerCase())},${sqlQuote(f.orderId)},${sqlQuote(f.quoteId)},${sqlQuote(payer.address.toLowerCase())},'45000',${sqlQuote(f.txHash)},8,${sqlQuote(blockHash)},3,${sqlQuote(JSON.stringify(funding.receipt))},${sqlQuote(timestamp)})`,
+    `INSERT INTO idempotency_keys(actor,key,request_digest,resource_id,created_at,state,lease_owner,lease_until,updated_at) VALUES(${sqlQuote(userId)},${sqlQuote(key)},${sqlQuote(requestDigest)},${sqlQuote(jobId)},${sqlQuote(timestamp)},'processing','interrupted-worker',${sqlQuote(expired)},${sqlQuote(timestamp)})`
+  ].join("; ");
+  execFileSync(wrangler, ["d1", "execute", "mercery", "--local", "--persist-to", persistDir, "--command", statements], { cwd: apiDir, encoding: "utf8", stdio: "ignore" });
+  await startWorker();
+  const sendsBefore = rpcState.deliverySendCount;
+  const response = await get(`/v1/jobs/${jobId}`, payerSession);
+  const result = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(result));
+  assert.equal(result.state, "in_progress");
+  assert.equal(rpcState.deliverySendCount, sendsBefore);
+  const state = execFileSync(wrangler, ["d1", "execute", "mercery", "--local", "--persist-to", persistDir, "--json", "--command",
+    `SELECT j.state,j.lease_owner,i.lease_owner AS idem_owner FROM jobs j JOIN idempotency_keys i ON i.resource_id=j.id WHERE j.id=${sqlQuote(jobId)}`], { cwd: apiDir, encoding: "utf8" });
+  const row = JSON.parse(state.slice(state.indexOf("[")))[0].results[0];
+  assert.equal(row.state, "running");
+  assert.equal(row.lease_owner, "current-worker");
+  assert.ok(row.idem_owner == null || row.idem_owner === "null");
 });

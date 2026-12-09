@@ -18,9 +18,22 @@ const {
 const MANIFEST_URL = new URL("../deployments/aevum-44005.json", import.meta.url);
 const EXPECTED_CHAIN_ID = 44005;
 const EXPECTED_TOKEN = "0x456569838f1d43009a91eba4263147afd7233483";
-const EXPECTED_KERNEL = "0x2ac135a45985354122e757da63cf4b95096b8d80";
+const EXPECTED_KERNEL = "0x1cea44fb36058316f5c72f460c269d053ac16583";
 const TRANSFER_SIGNATURE = "Transfer(address,address,uint256)";
+const BATCH_APPROVED_SIGNATURE = "BatchApproved(bytes32,uint256,uint256)";
+const BATCH_EXECUTED_SIGNATURE = "BatchExecuted(bytes32,uint256,uint256)";
+const DEPOSITED_SIGNATURE = "Deposited(address,uint256)";
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
+const EXPECTED_CLEARING_GRAPH = [
+  { debtorBusinessId: 1, creditorBusinessId: 2, amountUnits: 45000n },
+  { debtorBusinessId: 2, creditorBusinessId: 3, amountUnits: 25000n },
+  { debtorBusinessId: 3, creditorBusinessId: 1, amountUnits: 15000n },
+];
+const ORDER_STATE_KEYS = [
+  "quoteId", "payer", "providerBusinessId", "priceUnits", "milestoneUnits", "milestoneRecipient",
+  "releasedUnits", "refundedUnits", "deadline", "acceptanceEnd", "inputHash", "deliveryHash",
+  "deliveredAt", "status", "milestoneAccepted", "outstandingUnits",
+];
 const KERNEL_ARTIFACT_URL = new URL("../artifacts/forge/CommerceKernel.sol/CommerceKernel.json", import.meta.url);
 const VAULT_ARTIFACT_URL = new URL("../artifacts/forge/CommerceKernel.sol/EnterpriseVault.json", import.meta.url);
 
@@ -64,6 +77,135 @@ function compare(actual, expected, label) {
     }
   }
   if (actual !== expected) fail(`${label}: ${String(actual)} != ${String(expected)}`);
+}
+
+function requireExactObjectKeys(value, keys, label) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) fail(`${label}: expected a named object`);
+  const actual = Object.keys(value).sort();
+  const expected = [...keys].sort();
+  if (actual.length !== expected.length || actual.some((key, index) => key !== expected[index])) {
+    fail(`${label}: expected exactly these fields: ${expected.join(", ")}`);
+  }
+}
+
+function assertCompleteEventArgs(args, event, label) {
+  const names = event.inputs.map((input) => input.name);
+  if (names.some((name) => !name)) fail(`${label}: ABI event has unnamed arguments; positional evidence is unsupported`);
+  requireExactObjectKeys(args, names, label);
+}
+
+function assertPrescribedClearingGraph(obligations) {
+  const actual = obligations.map((item) => ({
+    debtorBusinessId: Number(item.debtorBusinessId),
+    creditorBusinessId: Number(item.creditorBusinessId),
+    amountUnits: BigInt(item.amountUnits),
+  })).sort((a, b) => a.debtorBusinessId - b.debtorBusinessId);
+  if (actual.length !== EXPECTED_CLEARING_GRAPH.length) fail("clearing must contain exactly the prescribed three obligations");
+  for (let i = 0; i < EXPECTED_CLEARING_GRAPH.length; i++) {
+    const expected = EXPECTED_CLEARING_GRAPH[i];
+    const item = actual[i];
+    if (item.debtorBusinessId !== expected.debtorBusinessId ||
+      item.creditorBusinessId !== expected.creditorBusinessId || item.amountUnits !== expected.amountUnits) {
+      fail("clearing obligations must be exactly A→B 45,000, B→C 25,000, and C→A 15,000 tUSD8 base units");
+    }
+  }
+  return true;
+}
+
+function assertVaultDeltaMatchesNet(before, after, net) {
+  const beforeMap = new Map(before.map((item) => [Number(item.businessId), BigInt(item.units)]));
+  const afterMap = new Map(after.map((item) => [Number(item.businessId), BigInt(item.units)]));
+  if (beforeMap.size !== afterMap.size || beforeMap.size !== before.length || afterMap.size !== after.length) {
+    fail("vault delta comparison requires unique, complete business snapshots");
+  }
+  for (const [businessId, prior] of beforeMap) {
+    if (!afterMap.has(businessId)) fail(`post-clearing snapshot omits business ${businessId}`);
+    const delta = afterMap.get(businessId) - prior;
+    const expected = net.get(businessId) ?? 0n;
+    if (delta !== expected) fail(`business ${businessId} vault delta ${delta} does not equal computed net position ${expected}`);
+  }
+  return true;
+}
+
+function orderStateSnapshot(order) {
+  const price = BigInt(order.price);
+  const released = BigInt(order.released);
+  const refunded = BigInt(order.refunded);
+  if (released + refunded > price) fail("restricted order released/refunded amount exceeds price");
+  return {
+    quoteId: lower(order.quoteId),
+    payer: lower(order.payer),
+    providerBusinessId: Number(order.providerBusinessId),
+    priceUnits: price.toString(),
+    milestoneUnits: BigInt(order.milestoneAmount).toString(),
+    milestoneRecipient: lower(order.milestoneRecipient),
+    releasedUnits: released.toString(),
+    refundedUnits: refunded.toString(),
+    deadline: Number(order.deadline),
+    acceptanceEnd: Number(order.acceptanceEnd),
+    inputHash: lower(order.inputHash),
+    deliveryHash: lower(order.deliveryHash),
+    deliveredAt: Number(order.deliveredAt),
+    status: Number(order.status),
+    milestoneAccepted: Boolean(order.milestoneAccepted),
+    outstandingUnits: (price - released - refunded).toString(),
+  };
+}
+
+function assertRestrictedOrderStates(record, expectedCustomer, escrowUnits, actualBefore, actualAfter) {
+  if (!record || typeof record !== "object") fail("clearing.restrictedOrder is required");
+  if (!/^0x[0-9a-fA-F]{64}$/.test(record.id ?? "")) fail("restrictedOrder.id must be bytes32");
+  if (!/^0x[0-9a-fA-F]{40}$/.test(record.payer ?? "")) fail("restrictedOrder.payer is required");
+  if (lower(record.payer) !== lower(expectedCustomer)) fail("restricted order payer must equal the named customer");
+  requireExactObjectKeys(record.before, ORDER_STATE_KEYS, "restrictedOrder.before");
+  requireExactObjectKeys(record.after, ORDER_STATE_KEYS, "restrictedOrder.after");
+  compare(actualBefore, record.before, "restricted order before state");
+  compare(actualAfter, record.after, "restricted order after state");
+  compare(actualBefore, actualAfter, "restricted order must remain unchanged during clearing");
+  if (actualBefore.payer !== lower(record.payer) || actualAfter.payer !== lower(record.payer)) {
+    fail("restricted customer order payer changed or differs from the manifest");
+  }
+  if (BigInt(actualBefore.outstandingUnits) !== BigInt(escrowUnits) || BigInt(actualAfter.outstandingUnits) !== BigInt(escrowUnits)) {
+    fail("restricted customer order outstanding principal differs before/after clearing");
+  }
+  return true;
+}
+
+function assertResidualFundingTerms(funding, debtorBusinessId, debtorOwner, residualUnits) {
+  if (!funding || typeof funding !== "object") fail("clearing.residualFunding is required");
+  if (!/^0x[0-9a-fA-F]{64}$/.test(funding.txHash ?? "")) fail("residualFunding.txHash must identify the deposit receipt");
+  if (Number(funding.businessId) !== debtorBusinessId) fail("residual funding must target the sole net debtor");
+  if (lower(funding.from ?? "") !== lower(debtorOwner)) fail("residual funding must be sent by the debtor vault owner");
+  if (BigInt(funding.amountUnits) !== residualUnits) fail("residual deposit amount must equal the computed settlement residual");
+  if (BigInt(funding.priorVaultBalanceUnits) !== 0n) fail("residual funding must start from a zero vault balance");
+  if (BigInt(funding.balanceAfterDepositUnits) !== residualUnits) fail("vault balance after the funding deposit must equal the residual exactly");
+  return true;
+}
+
+function collectBatchApprovalReceipts(receipts, kernel, kernelAbi, batchHash, approvalContext, executeBlockNumber) {
+  const event = abiEvent(kernelAbi, BATCH_APPROVED_SIGNATURE);
+  const topic = eventTopic(BATCH_APPROVED_SIGNATURE);
+  const approvals = new Map();
+  for (const item of receipts.values()) {
+    const logs = item.receipt.logs.filter((log) => lower(log.address) === kernel && lower(log.topics[0]) === topic);
+    for (const log of logs) {
+      const args = decodeEventLog({ abi: [event], data: log.data, topics: log.topics }).args;
+      if (lower(args.batchHash) !== batchHash) continue;
+      const businessId = Number(args.businessId);
+      const expected = approvalContext.get(businessId);
+      if (!expected) fail(`BatchApproved references nonparticipant business ${businessId}`);
+      if (lower(item.tx.from) !== expected.owner) fail(`business ${businessId} approval receipt sender is not its owner`);
+      if (BigInt(args.epoch) !== expected.epoch) fail(`business ${businessId} approval event epoch differs from its current epoch`);
+      if (item.blockNumber >= executeBlockNumber) fail(`business ${businessId} approval was not finalized before batch execution`);
+      if (approvals.has(businessId)) fail(`business ${businessId} has duplicate approval receipts for the clearing batch`);
+      approvals.set(businessId, item);
+    }
+  }
+  for (const businessId of approvalContext.keys()) {
+    if (!approvals.has(businessId)) fail(`business ${businessId} has no matched owner approval receipt for this batch`);
+  }
+  if (approvals.size !== approvalContext.size) fail("clearing approval receipt count differs from unique participant count");
+  return approvals;
 }
 
 function validateTxEvidence(check) {
@@ -139,35 +281,47 @@ async function readJson(url) {
 }
 
 function makeRpc(url) {
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   return async (method, params = []) => {
     const payload = JSON.stringify({ jsonrpc: "2.0", id: 1, method, params });
-    try {
-      const response = await fetch(url, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: payload,
-      });
-      const body = await response.json();
-      if (!response.ok || body.error) {
-        const error = new Error(body.error?.message ?? `RPC HTTP ${response.status}`);
-        if (body.error?.code !== undefined) error.code = body.error.code;
-        if (body.error?.data !== undefined) error.data = body.error.data;
-        throw error;
+    const delays = [0, 300, 800, 1600, 3000];
+    let lastError;
+    for (const delayMs of delays) {
+      if (delayMs) await pause(delayMs);
+      try {
+        let body;
+        try {
+          const response = await fetch(url, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: payload,
+            signal: AbortSignal.timeout(30000),
+          });
+          const text = await response.text();
+          try { body = JSON.parse(text); }
+          catch { throw new Error(`RPC returned non-JSON HTTP ${response.status}: ${text.slice(0, 180)}`); }
+          if (!response.ok) throw new Error(`RPC HTTP ${response.status}`);
+        } catch (fetchError) {
+          const raw = execFileSync("curl", [
+            "-sS", "--max-time", "30", "-X", "POST", "-H", "content-type: application/json", "--data-binary", payload, url,
+          ], { encoding: "utf8" });
+          try { body = JSON.parse(raw); }
+          catch { throw new Error(`RPC fallback returned non-JSON: ${raw.slice(0, 180)}; fetch: ${fetchError.message}`); }
+        }
+        if (body.error) {
+          const error = new Error(body.error.message);
+          if (body.error.code !== undefined) error.code = body.error.code;
+          if (body.error.data !== undefined) error.data = body.error.data;
+          throw error;
+        }
+        if (!Object.hasOwn(body, "result")) throw new Error("RPC response has no result field");
+        return body.result;
+      } catch (error) {
+        lastError = error;
+        if (error?.code !== undefined && ![-32005, -32000].includes(error.code)) throw error;
       }
-      return body.result;
-    } catch (error) {
-      if (error?.message?.startsWith("RPC HTTP") || error?.code !== undefined) throw error;
-      const body = JSON.parse(execFileSync("curl", [
-        "-sS", "-X", "POST", "-H", "content-type: application/json", "--data-binary", payload, url,
-      ], { encoding: "utf8" }));
-      if (body.error) {
-        const error = new Error(body.error.message);
-        if (body.error.code !== undefined) error.code = body.error.code;
-        if (body.error.data !== undefined) error.data = body.error.data;
-        throw error;
-      }
-      return body.result;
     }
+    throw new Error(`RPC ${method} failed after retries: ${lastError?.message ?? "unknown error"}`);
   };
 }
 
@@ -230,6 +384,7 @@ function verifyReceiptEvents(check, receipt, addresses, kernelAbi, vaultAbi, tok
   for (const expected of check.events) {
     const context = findAbiForEvent(expected.contract, addresses, kernelAbi, vaultAbi, tokenAbi);
     const event = abiEvent(context.abi, expected.signature);
+    assertCompleteEventArgs(expected.args, event, `${check.label} ${expected.signature} args`);
     const topic = eventTopic(expected.signature);
     const logs = receipt.logs.filter((log) => lower(log.address) === context.address && lower(log.topics[0]) === topic);
     const wantedCount = expected.count ?? 1;
@@ -555,10 +710,11 @@ async function reconcileEscrowAndPurchaseLiabilities(rpc, tokenAbi, kernelAbi, v
     if (!code || code === "0x" || !immutableRuntimeMatches(vaultAbi, code, [token, kernel, owner])) {
       fail(`business ${id} vault runtime differs from compiled EnterpriseVault with expected immutables`);
     }
+    const vaultFunctions = vaultAbi.abi ?? vaultAbi;
     const [vaultToken, vaultKernel, vaultOwner, vaultReserved, reserveFloor, freeCash, balance] = await Promise.all([
-      call(rpc, vaultAbi, vault, "token"), call(rpc, vaultAbi, vault, "kernel"), call(rpc, vaultAbi, vault, "owner"),
-      call(rpc, vaultAbi, vault, "kernelReserved"), call(rpc, vaultAbi, vault, "reserveFloor"),
-      call(rpc, vaultAbi, vault, "freeCash"), tokenBalance(rpc, tokenAbi, token, vault, "latest"),
+      call(rpc, vaultFunctions, vault, "token"), call(rpc, vaultFunctions, vault, "kernel"), call(rpc, vaultFunctions, vault, "owner"),
+      call(rpc, vaultFunctions, vault, "kernelReserved"), call(rpc, vaultFunctions, vault, "reserveFloor"),
+      call(rpc, vaultFunctions, vault, "freeCash"), tokenBalance(rpc, tokenAbi, token, vault, "latest"),
     ]);
     if (lower(vaultToken) !== token || lower(vaultKernel) !== kernel || lower(vaultOwner) !== owner) fail(`business ${id} vault constructor getters disagree with registered business`);
     if (BigInt(vaultReserved) !== (reserved.get(id) ?? 0n)) fail(`business ${id} immediate reservations differ from pending purchase liabilities`);
@@ -614,7 +770,7 @@ function txSenderForEntry(entry) {
   return entry.from;
 }
 
-async function verifyClearing(rpc, manifest, clearing, txChecks, receipts, kernelAbi, tokenAbi, kernel, token, latestBlock, vaultBalances) {
+async function verifyClearing(rpc, manifest, clearing, txChecks, receipts, kernelAbi, vaultAbi, tokenAbi, kernel, token, latestBlock, vaultBalances) {
   if (!clearing || typeof clearing !== "object") fail("manifest lacks clearing evidence");
   const execute = txChecks.find((check) => check.hash.toLowerCase() === clearing.executeTx?.toLowerCase());
   if (!execute) fail("clearing execute receipt is not in transaction evidence");
@@ -669,6 +825,44 @@ async function verifyClearing(rpc, manifest, clearing, txChecks, receipts, kerne
   if (obligations.length !== 3) fail("the specified live liquidity-constrained scenario requires exactly three accepted obligations");
   const netDebtors = [...net.entries()].filter(([, value]) => value < 0n);
   if (netDebtors.length !== 1) fail("the specified clearing scenario requires exactly one net debtor");
+
+  const netDebtorId = netDebtors[0][0];
+  const netDebtor = vaultBalances.find((entry) => entry.businessId === netDebtorId);
+  if (!netDebtor) fail(`clearing net debtor business ${netDebtorId} is not registered`);
+  assertResidualFundingTerms(clearing.residualFunding, netDebtorId, netDebtor.owner, totalDebits);
+  const fundingCheck = txChecks.find((check) => lower(check.hash) === lower(clearing.residualFunding.txHash));
+  const fundingEvidence = receipts.get(lower(clearing.residualFunding.txHash));
+  if (!fundingCheck || !fundingEvidence) fail("clearing residual deposit receipt is missing from transaction evidence");
+  if (fundingCheck.functionName !== "deposit" || lower(fundingEvidence.tx.from) !== lower(netDebtor.owner) ||
+      lower(fundingEvidence.tx.to) !== lower(netDebtor.address)) {
+    fail("clearing residual funding must be the net debtor owner's exact vault deposit");
+  }
+  const depositData = decodeFunctionData({ abi: vaultAbi, data: fundingEvidence.tx.input });
+  if (depositData.functionName !== "deposit" || BigInt(depositData.args[0]) !== totalDebits) {
+    fail("clearing residual deposit calldata does not equal the computed residual");
+  }
+  if (fundingEvidence.blockNumber >= beforeBlock) fail("clearing residual deposit must be finalized before the batch execution block");
+  const priorDepositBalance = await tokenBalance(rpc, tokenAbi, token, netDebtor.address, fundingEvidence.blockNumber - 1);
+  const afterDepositBalance = await tokenBalance(rpc, tokenAbi, token, netDebtor.address, fundingEvidence.blockNumber);
+  if (priorDepositBalance !== 0n || afterDepositBalance !== totalDebits ||
+      priorDepositBalance !== BigInt(clearing.residualFunding.priorVaultBalanceUnits) ||
+      afterDepositBalance !== BigInt(clearing.residualFunding.balanceAfterDepositUnits)) {
+    fail("clearing residual deposit did not move the net debtor vault from zero to the exact residual");
+  }
+  const depositTransfers = receiptTransfers(fundingEvidence.receipt, token, tokenAbi);
+  if (depositTransfers.length !== 1 || depositTransfers[0].from !== lower(netDebtor.owner) ||
+      depositTransfers[0].to !== lower(netDebtor.address) || depositTransfers[0].amount !== totalDebits) {
+    fail("clearing residual deposit receipt does not contain the exact owner-to-vault tUSD8 transfer");
+  }
+  const approvalHash = clearing.residualFunding.tokenApprovalTxHash;
+  if (approvalHash) {
+    const approval = receipts.get(lower(approvalHash));
+    if (!approval || approval.blockNumber >= fundingEvidence.blockNumber || lower(approval.tx.from) !== lower(netDebtor.owner) ||
+        lower(approval.tx.to) !== token) fail("clearing residual token approval must precede its exact vault deposit");
+    const approvalData = decodeFunctionData({ abi: tokenAbi, data: approval.tx.input });
+    if (approvalData.functionName !== "approve" || lower(approvalData.args[0]) !== lower(netDebtor.address) ||
+        BigInt(approvalData.args[1]) !== totalDebits) fail("clearing residual allowance must equal the exact deposit amount");
+  }
 
   const before = [];
   const after = [];
@@ -817,7 +1011,7 @@ async function unitTests() {
   }), /compiler version differs/);
   const compilerSettings = {
     solcVersion: "0.8.24+commit.e11b9ed9",
-    standardJsonInputSha256: "12a3f44bc8f1fa52c7cce01ec99bb61e3c51129d18a25acc6feb2ab5d298272c",
+    standardJsonInputSha256: "f22e110363cc47e33be83167891647def59bf49e270d70a72bbaef349c54b774",
     evmVersion: "shanghai", optimizerEnabled: true, optimizerRuns: 200, viaIR: true, bytecodeHash: "ipfs",
   };
   const currentSource = await fs.readFile(new URL("../contracts/CommerceKernel.sol", import.meta.url));
@@ -905,11 +1099,15 @@ if (process.argv.includes("--self-test")) {
   const kernelConstructorArgs = [token, deployer];
   if (!immutableRuntimeMatches(kernelArtifact, kernelCode, kernelConstructorArgs)) fail("live kernel runtime differs from compiled source after immutable values");
   const tokenAbi = [
+    { type: "function", name: "approve", stateMutability: "nonpayable", inputs: [{ name: "spender", type: "address" }, { name: "amount", type: "uint256" }], outputs: [{ name: "", type: "bool" }] },
     { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ name: "", type: "uint256" }] },
     { type: "function", name: "decimals", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "uint8" }] },
     { type: "function", name: "symbol", stateMutability: "view", inputs: [], outputs: [{ name: "", type: "string" }] },
     { type: "event", name: "Transfer", anonymous: false, inputs: [
       { name: "from", type: "address", indexed: true }, { name: "to", type: "address", indexed: true }, { name: "amount", type: "uint256", indexed: false },
+    ] },
+    { type: "event", name: "Approval", anonymous: false, inputs: [
+      { name: "owner", type: "address", indexed: true }, { name: "spender", type: "address", indexed: true }, { name: "value", type: "uint256", indexed: false },
     ] },
   ];
   const onchainToken = await call(rpc, kernelArtifact.abi, kernel, "token");
@@ -957,7 +1155,11 @@ if (process.argv.includes("--self-test")) {
     const { tx, receipt, blockNumber } = await canonicalReceipt(rpc, check.hash, check.from, check.to, latestBlock, confirmations, check.label);
     if (tx.input.toLowerCase() !== check.calldata.toLowerCase()) fail(`${check.label}: actual calldata differs byte-for-byte from manifest`);
     if (check.functionName) {
-      const decoded = decodeFunctionData({ abi: kernelArtifact.abi, data: tx.input });
+      const target = lower(check.to ?? "");
+      const targetAbi = target === token ? tokenAbi
+        : [...vaultAddresses.values()].includes(target) ? vaultArtifact.abi
+          : kernelArtifact.abi;
+      const decoded = decodeFunctionData({ abi: targetAbi, data: tx.input });
       if (decoded.functionName !== check.functionName) fail(`${check.label}: calldata decodes to ${decoded.functionName}, expected ${check.functionName}`);
       if (check.args !== undefined) compare(decoded.args, check.args, `${check.label} decoded arguments`);
     }
@@ -971,7 +1173,7 @@ if (process.argv.includes("--self-test")) {
   await verifyReceiptCoverage(rpc, kernel, token, vaultEntries, deploymentBlock, latestBlock, txHashes);
 
   const liabilities = await reconcileEscrowAndPurchaseLiabilities(
-    rpc, tokenAbi, kernelArtifact.abi, vaultArtifact.abi, kernel, token, deploymentBlock, latestBlock, vaultEntries,
+    rpc, tokenAbi, kernelArtifact.abi, vaultArtifact, kernel, token, deploymentBlock, latestBlock, vaultEntries,
   );
   if (manifest.verification.currentEscrowUnits === undefined || BigInt(manifest.verification.currentEscrowUnits) !== liabilities.totalEscrow) {
     fail("current escrow snapshot is missing or differs from independently enumerated order liabilities");
@@ -983,7 +1185,7 @@ if (process.argv.includes("--self-test")) {
   if (manifest.verification.currentVaultBalances.length !== liabilities.balances.length) fail("current vault snapshot must list every registered business");
 
   const clearing = await verifyClearing(
-    rpc, manifest, manifest.verification.clearing, txChecks, receipts, kernelArtifact.abi, tokenAbi,
+    rpc, manifest, manifest.verification.clearing, txChecks, receipts, kernelArtifact.abi, vaultArtifact.abi, tokenAbi,
     kernel, token, latestBlock, liabilities.balances,
   );
   console.log(JSON.stringify({

@@ -369,6 +369,79 @@ contract CommerceKernelTest {
         require(kernel.totalEscrow() == 0, "revoked quote created escrow");
     }
 
+    function testStoredOperatorQuotesRecheckAuthorizationAtFunding() public {
+        uint256 operatorKey = 0x7332;
+        address operator = vm.addr(operatorKey);
+        bytes32 service = keccak256("stored-operator-service");
+        vm.prank(a);
+        kernel.grantOperatorWithCumulativeLimit(
+            aId, operator, 20, 100, 100, uint64(block.timestamp + 1_000)
+        );
+        vm.prank(a);
+        kernel.setQuoteServicePermission(aId, service, true);
+
+        vm.prank(operator);
+        vm.expectRevert();
+        kernel.createQuoteV2(
+            aId, customer, service, keccak256("over-cap"), 30, 0, address(0),
+            uint64(block.timestamp + 500), 100, keccak256("over-cap-salt")
+        );
+
+        vm.prank(a);
+        kernel.grantOperatorWithCumulativeLimit(
+            aId, operator, 50, 100, 100, uint64(block.timestamp + 1_000)
+        );
+        vm.prank(a);
+        kernel.setQuoteServicePermission(aId, service, true);
+        vm.prank(operator);
+        bytes32 revokedQuote = kernel.createQuoteV2(
+            aId, customer, service, keccak256("revoked"), 30, 0, address(0),
+            uint64(block.timestamp + 500), 100, keccak256("revoked-quote-salt")
+        );
+        vm.prank(a);
+        kernel.revokeOperator(aId);
+        vm.prank(customer);
+        token.approve(address(kernel), 30);
+        vm.prank(customer);
+        vm.expectRevert();
+        kernel.fundOrder(revokedQuote, keccak256("revoked-quote-order"));
+
+        vm.prank(a);
+        kernel.grantOperatorWithCumulativeLimit(
+            aId, operator, 50, 100, 100, uint64(block.timestamp + 1_000)
+        );
+        vm.prank(a);
+        kernel.setQuoteServicePermission(aId, service, true);
+        vm.prank(operator);
+        bytes32 permissionQuote = kernel.createQuoteV2(
+            aId, customer, service, keccak256("permission"), 30, 0, address(0),
+            uint64(block.timestamp + 500), 100, keccak256("permission-quote-salt")
+        );
+        vm.prank(a);
+        kernel.setQuoteServicePermission(aId, service, false);
+        vm.prank(customer);
+        vm.expectRevert();
+        kernel.fundOrder(permissionQuote, keccak256("permission-quote-order"));
+
+        vm.prank(a);
+        kernel.setQuoteServicePermission(aId, service, true);
+        vm.prank(a);
+        kernel.grantOperatorWithCumulativeLimit(
+            aId, operator, 50, 100, 100, uint64(block.timestamp + 20)
+        );
+        vm.prank(operator);
+        bytes32 expiryQuote = kernel.createQuoteV2(
+            aId, customer, service, keccak256("expiry"), 30, 0, address(0),
+            uint64(block.timestamp + 500), 100, keccak256("expiry-quote-salt")
+        );
+        vm.warp(block.timestamp + 20);
+        vm.prank(customer);
+        vm.expectRevert();
+        kernel.fundOrder(expiryQuote, keccak256("expiry-quote-order"));
+        require(token.balanceOf(customer) == 1200, "unauthorized quote moved payer funds");
+        require(kernel.totalEscrow() == 0, "unauthorized quote created escrow");
+    }
+
     function testZeroAndFullValueMilestoneTransitions() public {
         bytes32 zeroOrder = _fundOrder(100, 0, address(0), keccak256("zero"));
         vm.prank(a);

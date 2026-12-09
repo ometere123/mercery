@@ -172,21 +172,21 @@ async function signedBody(account, previousHash = null, sequence = 1, options = 
     entries, signature };
 }
 
-async function signedMilestoneBody(account, businessId) {
+async function signedMilestoneBody(account, businessId, previousHash = null, sequence = 1) {
   const amount = 20_000n; const recordedAt = 1_800_000_050; const logIndex = 0;
   const event = { orderId, amount };
   const entries = [
     { account: "cash.tusd8", direction: "debit", amountUnits: amount.toString(), category: "milestone_received" },
     { account: "milestone_revenue", direction: "credit", amountUnits: amount.toString(), category: "milestone_received" }
   ];
-  const decisionBody = { enterpriseId: String(businessId), sequence: 1, previousHash: null, recordedAt,
+  const decisionBody = { enterpriseId: String(businessId), sequence, previousHash, recordedAt,
     policy: { version: "policy-1", reasonCode: "milestone_received" },
     input: { digest: "0x" + "22".repeat(32), chainId: 44005, kernel, transactionHash: milestoneTxHash, blockNumber: 8,
       blockHash, logIndex, eventName: "MilestoneAccepted", event },
     action: { kind: "recognize_milestone_receipt" }, outcome: { asset: token.toLowerCase(), decimals: 6, amountUnits: amount.toString(), entries } };
   const payloadHash = hexSha(canonical(decisionBody));
   const signature = await account.signMessage({ message: `MERCERY_DECISION_V1:${payloadHash}` });
-  return { businessId, transactionHash: milestoneTxHash, logIndex, previousHash: null, recordedAt,
+  return { businessId, transactionHash: milestoneTxHash, logIndex, previousHash, recordedAt,
     decision: { policyVersion: "policy-1", inputDigest: "0x" + "22".repeat(32), reasonCode: "milestone_received", action: { kind: "recognize_milestone_receipt" } }, entries, signature };
 }
 
@@ -241,6 +241,7 @@ test("financial records enforce signed ownership, canonical event binding, balan
   fixture.receipt = { ...fixture.receipt, status: "0x1" };
   const changedCanonical = await post("/v1/financial/records", await signedBody(owner, created.recordHash, 2, { logIndex: 1, purchaseId: secondPurchaseId }), ownerToken, "finance-next-record");
   assert.equal(changedCanonical.status, 201);
+  const secondRecord = await changedCanonical.json();
 
   const milestoneTopics = encodeEventTopics({ abi: milestoneEventAbi, eventName: "MilestoneAccepted", args: { orderId } });
   const transferTopics = encodeEventTopics({ abi: transferAbi, eventName: "Transfer", args: { from: kernel, to: vault3 } });
@@ -264,6 +265,10 @@ test("financial records enforce signed ownership, canonical event binding, balan
   const milestoneAccepted = await post("/v1/financial/records", await signedMilestoneBody(other, 3), otherToken, "milestone-good-balance");
   assert.equal(milestoneAccepted.status, 201);
   assert.equal((await milestoneAccepted.json()).chainBinding.amountUnits, "20000");
+  const providerMilestone = await post("/v1/financial/records", await signedMilestoneBody(owner, 1, secondRecord.recordHash, 3), ownerToken,
+    "milestone-provider-liability");
+  assert.equal(providerMilestone.status, 201, await providerMilestone.clone().text());
+  assert.equal((await providerMilestone.json()).chainBinding.amountUnits, "20000");
 
   const approvalInput = "owner approval recoverable input";
   const approvalInputDigest = keccak256(stringToHex(approvalInput));

@@ -570,7 +570,7 @@ async function verifyFinancialEvent(env: Env, businessId: number, txHash: string
     const businessTuple = await readKernelTuple(env, "businesses", [BigInt(businessId)]);
     if (String(businessTuple[0]).toLowerCase() !== owner) throw new ApiError(403, "financial_event_business_mismatch");
     let linkedBusiness = eventName === "MilestoneAccepted"
-      ? String(relatedOrder[5]).toLowerCase() === String(businessTuple[1]).toLowerCase()
+      ? String(relatedOrder[5]).toLowerCase() === String(businessTuple[1]).toLowerCase() || providerId === BigInt(businessId)
       : providerId === BigInt(businessId);
     if (!linkedBusiness && eventName !== "MilestoneAccepted") {
       const data = encodeFunctionData({ abi: serviceKernelAbi, functionName: "businessOfOwner", args: [payer as `0x${string}`] });
@@ -1139,8 +1139,7 @@ async function supplierPurchaseJob(request: Request, env: Env, origin: string): 
     const purchase = await verifySupplierPurchase(env, principal.walletAddress, purchaseId, body.input, body.inputType,
       existing?.delivery_hash ?? undefined);
     if (existing && (existing.input_digest !== inputDigest || existing.service_id !== purchase.serviceId)) throw new ApiError(409, "purchase_already_bound_to_different_job");
-    const jobId = existing?.job_id ?? jobIdCandidate;
-    if (!existing) await persistSupplierPurchase(db, principal, purchase, body, inputDigest, jobId);
+    const jobId = existing?.job_id ?? await persistSupplierPurchase(db, principal, purchase, body, inputDigest, jobIdCandidate);
     if (jobId !== jobIdCandidate) await db.prepare(`UPDATE idempotency_keys SET resource_id=?,updated_at=? WHERE actor=? AND key=? AND request_digest=? AND lease_owner=?`)
       .bind(jobId, now(), principal.userId, key, requestDigest, claim.leaseOwner).run();
     const job = await db.prepare("SELECT * FROM jobs WHERE id=?").bind(jobId).first<JobRow>();
@@ -1148,7 +1147,7 @@ async function supplierPurchaseJob(request: Request, env: Env, origin: string): 
     if (!job || !saved || saved.input_text !== body.input || saved.input_type !== body.inputType || job.input_digest !== inputDigest) {
       throw new ApiError(409, "supplier_job_recovery_payload_mismatch");
     }
-    const response = await executeSupplierPurchase(db, env, principal, job, saved, purchase, claim.leaseOwner, key, requestDigest);
+    const response = await executeSupplierPurchase(db, env, principal, job, saved, purchase, claim.leaseOwner, principal.userId, key, requestDigest);
     return json(response, response.state === "completed" ? 200 : 202, origin);
   } catch (error) {
     await db.prepare(`UPDATE idempotency_keys SET lease_owner=NULL,lease_until=?,updated_at=? WHERE actor=? AND key=? AND request_digest=? AND state='processing' AND lease_owner=?`)
@@ -1193,41 +1192,59 @@ async function verifySupplierPurchase(env: Env, sessionWallet: string, purchaseI
     amount, status, supplierOwner, supplierOperator, operatorExpiry, debtorOwner, participants };
 }
 
-async function persistSupplierPurchase(db: D1Database, principal: Principal, purchase: SupplierPurchaseState, body: PurchaseWorkflowRequest, inputDigest: string, jobId: string) {
+async function persistSupplierPurchase(db: D1Database, principal: Principal, purchase: SupplierPurchaseState, body: PurchaseWorkflowRequest, inputDigest: string, candidateJobId: string): Promise<string> {
   const service = services.find(item => item.id === purchase.serviceId)!; const timestamp = now();
-  const idem = await db.prepare("SELECT actor,key FROM idempotency_keys WHERE resource_id=? ORDER BY created_at DESC LIMIT 1").bind(jobId)
-    .first<{ actor: string; key: string }>();
-  const actor = idem?.actor ?? principal.userId;
   await db.batch([
     db.prepare(`INSERT OR IGNORE INTO jobs(id,service_version_id,state,input_digest,created_at,updated_at,workflow_kind,service_id)
-      VALUES(?,?,'queued',?,?,?,'supplier_purchase',?)`).bind(jobId, service.version, inputDigest, timestamp, timestamp, service.id),
-    db.prepare(`INSERT OR IGNORE INTO job_inputs(job_id,user_id,owner_address,input_text,input_type,created_at)
-      SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM jobs WHERE id=? AND workflow_kind='supplier_purchase')`)
-      .bind(jobId, actor, principal.walletAddress, body.input!, body.inputType!, timestamp, jobId),
-    db.prepare(`INSERT OR IGNORE INTO job_tenants(job_id,user_id,wallet_address,created_at)
-      SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM jobs WHERE id=? AND workflow_kind='supplier_purchase')`)
-      .bind(jobId, actor, principal.walletAddress, timestamp, jobId),
-    ...purchase.participants.map(wallet => db.prepare(`INSERT OR IGNORE INTO job_participants(job_id,wallet_address,role,created_at)
-      SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM jobs WHERE id=? AND workflow_kind='supplier_purchase')`)
-      .bind(jobId, wallet, wallet === purchase.supplierOwner ? "supplier" : "payer", timestamp, jobId)),
+      VALUES(?,?,'queued',?,?,?,'supplier_purchase',?)`).bind(candidateJobId, service.version, inputDigest, timestamp, timestamp, service.id),
     db.prepare(`INSERT OR IGNORE INTO supplier_purchase_workflows(purchase_id,job_id,debtor_business_id,supplier_business_id,service_id,input_hash,input_digest,state,created_at,updated_at)
-      VALUES(?,?,?,?,?,?,?,'queued',?,?)`).bind(purchase.purchaseId, jobId, purchase.debtorBusinessId, purchase.supplierBusinessId, purchase.serviceId,
-      purchase.inputHash, inputDigest, timestamp, timestamp)
+      VALUES(?,?,?,?,?,?,?,'queued',?,?)`).bind(purchase.purchaseId, candidateJobId, purchase.debtorBusinessId, purchase.supplierBusinessId, purchase.serviceId,
+      purchase.inputHash, inputDigest, timestamp, timestamp),
+    db.prepare(`INSERT OR IGNORE INTO job_inputs(job_id,user_id,owner_address,input_text,input_type,created_at)
+      SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM supplier_purchase_workflows WHERE purchase_id=? AND job_id=?)`)
+      .bind(candidateJobId, principal.userId, principal.walletAddress, body.input!, body.inputType!, timestamp, purchase.purchaseId, candidateJobId),
+    db.prepare(`INSERT OR IGNORE INTO job_tenants(job_id,user_id,wallet_address,created_at)
+      SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM supplier_purchase_workflows WHERE purchase_id=? AND job_id=?)`)
+      .bind(candidateJobId, principal.userId, principal.walletAddress, timestamp, purchase.purchaseId, candidateJobId),
+    ...purchase.participants.map(wallet => db.prepare(`INSERT OR IGNORE INTO job_participants(job_id,wallet_address,role,created_at)
+      SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM supplier_purchase_workflows WHERE purchase_id=? AND job_id=?)`)
+      .bind(candidateJobId, wallet, wallet === purchase.supplierOwner ? "supplier" : "payer", timestamp, purchase.purchaseId, candidateJobId)),
+    db.prepare(`DELETE FROM jobs WHERE id=? AND NOT EXISTS(SELECT 1 FROM supplier_purchase_workflows WHERE purchase_id=? AND job_id=?)`)
+      .bind(candidateJobId, purchase.purchaseId, candidateJobId)
   ]);
+  const canonical = await db.prepare(`SELECT purchase_id,job_id,debtor_business_id,supplier_business_id,service_id,input_hash,input_digest
+    FROM supplier_purchase_workflows WHERE purchase_id=?`).bind(purchase.purchaseId)
+    .first<{ purchase_id: string; job_id: string; debtor_business_id: number; supplier_business_id: number; service_id: string; input_hash: string; input_digest: string }>();
+  if (!canonical) throw new ApiError(503, "supplier_workflow_claim_unavailable");
+  if (canonical.debtor_business_id !== purchase.debtorBusinessId || canonical.supplier_business_id !== purchase.supplierBusinessId
+    || canonical.service_id !== purchase.serviceId || canonical.input_hash.toLowerCase() !== purchase.inputHash.toLowerCase()
+    || canonical.input_digest !== inputDigest) throw new ApiError(409, "purchase_already_bound_to_different_job");
+  return canonical.job_id;
 }
 
 async function executeSupplierPurchase(db: D1Database, env: Env, principal: Principal, job: JobRow, saved: StoredServiceInput,
-  originalPurchase: SupplierPurchaseState, leaseOwner: string, idemKey: string, requestDigest: string) {
+  originalPurchase: SupplierPurchaseState, leaseOwner: string, idemActor: string, idemKey: string, requestDigest: string) {
   const timestamp = now();
   const claimed = await db.prepare(`UPDATE jobs SET state='running',lease_owner=?,lease_until=?,updated_at=? WHERE id=? AND workflow_kind='supplier_purchase'
-    AND state!='completed' AND (state IN ('queued','failed','delivery_pending','delivering') OR lease_until IS NULL OR lease_until<=? OR lease_owner=?)`)
+    AND state!='completed' AND (lease_until IS NULL OR lease_until<=? OR lease_owner=?)`)
     .bind(leaseOwner, new Date(Date.now() + 2 * 60_000).toISOString(), timestamp, job.id, timestamp, leaseOwner).run();
-  if (Number(claimed.meta.changes ?? 0) === 0) return supplierPending(job.id, originalPurchase.purchaseId);
+  if (Number(claimed.meta.changes ?? 0) === 0) {
+    const current = await db.prepare("SELECT state FROM jobs WHERE id=?").bind(job.id).first<{ state: string }>();
+    if (current?.state === "completed") {
+      const response = await supplierWorkflowStatus(db, env, job.id);
+      if (response.state === "completed") await completeIdempotency(db, idemActor, idemKey, requestDigest, job.id, leaseOwner, response);
+      return response;
+    }
+    await db.prepare(`UPDATE idempotency_keys SET lease_owner=NULL,lease_until=?,updated_at=?
+      WHERE actor=? AND key=? AND request_digest=? AND state='processing' AND lease_owner=?`)
+      .bind(now(), now(), idemActor, idemKey, requestDigest, leaseOwner).run();
+    return supplierPending(job.id, originalPurchase.purchaseId);
+  }
   const savedWorkflow = await db.prepare("SELECT delivery_hash,state FROM supplier_purchase_workflows WHERE job_id=?").bind(job.id)
     .first<{ delivery_hash: string | null; state: string }>();
   const purchase = await verifySupplierPurchase(env, principal.walletAddress, originalPurchase.purchaseId, saved.input_text, saved.input_type,
     job.output_digest ? `0x${job.output_digest.replace(/^0x/, "")}` : savedWorkflow?.delivery_hash ?? undefined);
-  if (purchase.inputDigest !== job.input_digest || saved.owner_address.toLowerCase() !== principal.walletAddress) throw new ApiError(409, "supplier_job_input_integrity_failure");
+  if (purchase.inputDigest !== job.input_digest) throw new ApiError(409, "supplier_job_input_integrity_failure");
   let result: Awaited<ReturnType<typeof runOperatingReport>> | Awaited<ReturnType<typeof runNormalization>> | Awaited<ReturnType<typeof runAssurance>> | null = null;
   if (!job.output_digest) {
     try {
@@ -1266,7 +1283,7 @@ async function executeSupplierPurchase(db: D1Database, env: Env, principal: Prin
       db.prepare(`UPDATE jobs SET state='delivery_pending',lease_owner=NULL,lease_until=NULL,updated_at=? WHERE id=?`).bind(now(), job.id),
       db.prepare(`UPDATE supplier_purchase_workflows SET state='delivery_pending',updated_at=? WHERE job_id=?`).bind(now(), job.id),
       db.prepare(`UPDATE idempotency_keys SET lease_owner=NULL,lease_until=?,updated_at=? WHERE actor=? AND key=? AND request_digest=?`)
-        .bind(now(), now(), principal.userId, idemKey, requestDigest)
+        .bind(now(), now(), idemActor, idemKey, requestDigest)
     ]);
     return supplierPending(job.id, purchase.purchaseId, delivery.status);
   }
@@ -1288,9 +1305,8 @@ async function executeSupplierPurchase(db: D1Database, env: Env, principal: Prin
       .bind(delivery.txHash, delivery.logIndex, JSON.stringify(delivery.receipt), delivery.blockNumber, delivery.blockHash, delivery.confirmations, t, job.id),
     db.prepare(`UPDATE jobs SET state='completed',lease_owner=NULL,lease_until=NULL,updated_at=? WHERE id=?`).bind(t, job.id),
     db.prepare(`UPDATE idempotency_keys SET state='completed',response_json=?,lease_owner=NULL,lease_until=NULL,updated_at=? WHERE actor=? AND key=? AND request_digest=? AND lease_owner=?`)
-      .bind(JSON.stringify(workflowResponse), t, principal.userId, idemKey, requestDigest, leaseOwner)
+      .bind(JSON.stringify(workflowResponse), t, idemActor, idemKey, requestDigest, leaseOwner)
   ]);
-  if (!savedAttempt && delivery.txHash) { /* External canonical delivery still receives a durable workflow receipt row. */ }
   return workflowResponse;
 }
 
@@ -1410,9 +1426,15 @@ async function inspectSupplierDelivery(env: Env, txHash: string, purchaseId: str
   }
   if (matching.length !== 1) return { status: "invalid" as const, txHash, receipt, confirmations, error: "purchase_delivery_event_missing_or_ambiguous" };
   const state = await readKernelTuple(env, "purchases", [purchaseId as `0x${string}`]);
-  if (Number(state[16]) !== 3 || String(state[10]).toLowerCase() !== deliveryHash.toLowerCase()) return { status: "invalid" as const, txHash, receipt, confirmations, error: "onchain_purchase_state_mismatch" };
+  // Delivery evidence remains valid after the debtor accepts, settles, clears, or resolves
+  // the obligation. The delivery hash is immutable; a later lifecycle state must not make
+  // the already paid supplier artifact disappear from the authenticated workspace.
+  const purchaseStatus = Number(state[16]);
+  if (![3, 4, 5, 6, 7, 8].includes(purchaseStatus) || String(state[10]).toLowerCase() !== deliveryHash.toLowerCase()) {
+    return { status: "invalid" as const, txHash, receipt, confirmations, error: "onchain_purchase_state_mismatch" };
+  }
   return { status: "confirmed" as const, txHash, receipt, confirmations, logIndex: matching[0].logIndex,
-    blockNumber: Number(BigInt(receipt.blockNumber)), blockHash: receipt.blockHash.toLowerCase() };
+    blockNumber: Number(BigInt(receipt.blockNumber)), blockHash: receipt.blockHash.toLowerCase(), purchaseStatus };
 }
 
 async function findSupplierDeliveryEvent(env: Env, purchaseId: string, deliveryHash: string, operator: string) {
@@ -1667,11 +1689,14 @@ async function executeServiceJob(
   const timestamp = now();
   const claimed = await db.prepare(`UPDATE jobs SET state='running',lease_owner=?,lease_until=?,updated_at=?
     WHERE id=? AND workflow_kind='service' AND state!='completed'
-      AND (state IN ('queued','failed','delivery_pending','delivering') OR lease_until IS NULL OR lease_until<=? OR lease_owner=?)`)
+      AND (lease_owner IS NULL OR lease_until IS NULL OR lease_until<=? OR lease_owner=?)`)
     .bind(leaseOwner, new Date(Date.now() + 2 * 60_000).toISOString(), timestamp, job.id, timestamp, leaseOwner).run();
   if (Number(claimed.meta.changes ?? 0) === 0) {
     const current = await db.prepare("SELECT state FROM jobs WHERE id=?").bind(job.id).first<{ state: string }>();
     if (current?.state === "completed") return serviceResponse(db, job.id);
+    await db.prepare(`UPDATE idempotency_keys SET lease_owner=NULL,lease_until=?,updated_at=?
+      WHERE actor=? AND key=? AND request_digest=? AND state='processing' AND lease_owner=?`)
+      .bind(now(), now(), actor, idemKey, requestDigest, leaseOwner).run();
     return servicePending(job.id, requestBody.orderId, serviceId);
   }
   const storedInputDigest = await digest(saved.input_text);
@@ -2159,7 +2184,7 @@ async function getJob(jobId: string, request: Request, env: Env) {
           if (!workflow) throw new ApiError(503, "supplier_workflow_state_unavailable");
           const purchase = await verifySupplierPurchase(env, principal.walletAddress, workflow.purchase_id, saved.input_text, saved.input_type,
             job.output_digest ? `0x${job.output_digest.replace(/^0x/, "")}` : workflow.delivery_hash ?? undefined);
-          return executeSupplierPurchase(db, env, principal, job, saved, purchase, claim.leaseOwner, idem.key, idem.request_digest);
+          return executeSupplierPurchase(db, env, principal, job, saved, purchase, claim.leaseOwner, principal.userId, idem.key, idem.request_digest);
         }
       }
     }
@@ -2221,7 +2246,8 @@ async function supplierWorkflowStatus(db: D1Database, env: Env, jobId: string) {
   if (job.output_digest && attempt) {
     const checked = await inspectSupplierDelivery(env, attempt.tx_hash, workflow.purchase_id, `0x${job.output_digest.replace(/^0x/, "")}`, attempt.operator_address);
     if (checked.status === "confirmed") delivery = { transactionHash: checked.txHash, eventName: "PurchaseDelivered", logIndex: checked.logIndex,
-      blockNumber: checked.blockNumber, blockHash: checked.blockHash, confirmations: checked.confirmations, canonical: true };
+      blockNumber: checked.blockNumber, blockHash: checked.blockHash, confirmations: checked.confirmations, canonical: true,
+      purchaseStatus: checked.purchaseStatus };
     else return { jobId, purchaseId: workflow.purchase_id, serviceId: workflow.service_id, state: "delivery_pending", deliveryStatus: checked.status,
       inputDigest: job.input_digest, outputDigest: job.output_digest, debtorMayAccept: false, payoutStatus: "not_observed", payoutAsserted: false };
   }
@@ -2229,7 +2255,7 @@ async function supplierWorkflowStatus(db: D1Database, env: Env, jobId: string) {
     artifactUrl: `/v1/artifacts/${encodeURIComponent(item.id)}` }));
   return { jobId, purchaseId: workflow.purchase_id, serviceId: workflow.service_id, state: delivery ? "completed" : job.state,
     inputDigest: job.input_digest, outputDigest: job.output_digest, delivery, artifacts: descriptors,
-    debtorMayAccept: Boolean(delivery), payoutStatus: "not_observed", payoutAsserted: false, createdAt: job.created_at, updatedAt: job.updated_at };
+    debtorMayAccept: delivery?.purchaseStatus === 3, payoutStatus: "not_observed", payoutAsserted: false, createdAt: job.created_at, updatedAt: job.updated_at };
 }
 
 async function getArtifact(artifactId: string, request: Request, env: Env, origin: string): Promise<Response> {

@@ -11,6 +11,9 @@
     "contracts:build": "PATH=\"/home/agent/.foundry/bin:$PATH\" forge build --evm-version shanghai",
     "contracts:gas": "PATH=\"/home/agent/.foundry/bin:$PATH\" forge test --gas-report",
     "local:demo": "node scripts/local-demo.mjs",
-    "live:verify": "node scripts/verify-live.mjs"
+    "live:verify": "node scripts/verify-live.mjs",
+    "financial:evidence:verify": "node scripts/verify-financial-evidence.mjs",
+    "evidence:verify": "node scripts/verify-financial-evidence.mjs && node scripts/verify-legacy-refund.mjs",
+    "balances:verify": "node scripts/check-aevum-balances.mjs"
   }
 }

@@ -1,46 +1,99 @@
 # MERCERY evidence ledger
 
-Last independently checked: 2026-12-09 UTC. This ledger separates corrected-release observations from receipts of the superseded deployment. A receipt is not evidence of a product gate unless the corrected manifest binds its sender, destination, calldata, emitted events, tUSD8 transfers, and relevant before/after state.
+Last checked 2026-12-09 22:55 UTC. Amounts in this document are tUSD8 base units unless a six-decimal token amount is stated. A receipt demonstrates the activity in that transaction; only the verifier-backed evidence supports the recorded contract, event, token-transfer, balance, liability, or clearing claims.
 
-## Corrected deployment: observed, release evidence incomplete
+## Active Aevum configuration and V3 contracts
 
-- Network RPC returned chain ID `44005`.
-- Canonical token: `0x456569838f1d43009A91ebA4263147Afd7233483`; queried `decimals()` returned `6`.
-- Corrected kernel: `0x2AC135a45985354122E757DA63cf4B95096B8D80`.
-- RPC returned runtime code of 24,086 bytes. Its keccak256 is `0xc2f0bdb209f934d43dafc236670e00e6c5fe3e1797ddfc3a9a0578c4f5304350`.
-- Current local source SHA-256: `8c50fd1ef87d28999ddec07ec3b4354fd799a46cf1d2d0a6802a88574d0738b3`.
-- Foundry output compiled with solc `0.8.24+commit.e11b9ed9`, optimizer enabled for 200 runs, `viaIR: true`, Shanghai, IPFS metadata hash. Replacing the two kernel immutables with the live token and admin values made the local compiled runtime byte-for-byte equal to the observed runtime.
-- Creation transaction: `0x150072c53420e81f5390236c9bc20b36533d7ad92c8ce0aeb6cbe76a74c43408`; block `5308004`; sender `0xe7DDfC3244c1FE0a619a7a8B763d872B9154313b`; contract creation (`to: null`). Its input begins with the exact local compiled creation bytecode and ends in the ABI encoding of the canonical token constructor argument.
-- Reproducible Solidity Standard JSON input: [`docs/compiler-input-aevum-44005.json`](docs/compiler-input-aevum-44005.json), SHA-256 `12a3f44bc8f1fa52c7cce01ec99bb61e3c51129d18a25acc6feb2ab5d298272c`.
-- Registered vault runtime matches the local compiled EnterpriseVault after substituting tUSD8, the corrected kernel, and the registered owner. Each is 2,853 bytes: A `0xd29eea44BA9a14AcC3690B852c3F29eE89fDFAAa` (runtime hash `0x1a02333590461bf5b171f0dbbafdfef7c2c3859af12168c71b05f35cb2c27176`); B `0x27Cbfafd3628cfD8bdC449f2C6555f76b7CDB93E` (`0xabfd7cce4d73634b6361f04b6298965aeb39d54cc4de0d2a566d8c9831e1f51e`); C `0x8674F05Aa97C1507934Ca35d2f23D935214e8Fd1` (`0xdcfa6a7b12b30cbebb199b5f261ca02b57f27150c59d2d89a1a3f4b7e061d9cf`). These are runtime comparisons, not separate explorer source-verification claims.
+- Chain ID: 44005. RPC: https://rpc-test.qday.info. Explorer: https://explorer-test.qday.info. Faucet: https://faucet.qday.info.
+- Canonical token: tUSD8 at 0x456569838f1d43009A91ebA4263147Afd7233483; token decimals: 6. Gas token: tQDAY. Solidity target: Shanghai.
+- Active CommerceKernel: 0x1cea44fb36058316f5c72f460c269d053ac16583. Creation transaction: 0xbe5eb32ce226fe7a4f62631b9a1040f546034dbf1f350ffa6eb3c9776f87cabc, block 5312495.
+- Kernel runtime: 24,485 bytes; Keccak-256 0x55dc1d1d4a0f84eade4632165a07afa27bd0f8c9e89e642e9bf68a08d7230544. Current Solidity source SHA-256: 632f58010d263be607575ae5bc9f0e77b1e4510105fd14335851932842b6ea44.
+- Compiler: solc 0.8.24+commit.e11b9ed9, optimizer 200, viaIR, Shanghai, IPFS metadata. Reproducible Standard JSON input: docs/compiler-input-aevum-44005.json; SHA-256 f22e110363cc47e33be83167891647def59bf49e270d70a72bbaef349c54b774.
+- QDay explorer source verification for the active kernel returned Pass - Verified, GUID 1cea44fb36058316f5c72f460c269d053ac165836b19c6e2. Explorer-returned kernel source matches local source. This claim covers the kernel; registered vaults are runtime-matched but are not individually claimed as source-verified.
+- Creation used 5,348,652 gas at 8 wei per gas: 42,789,216 wei = 0.000000000042789216 tQDAY. The deployer retained 4.299912605354419672 tQDAY after all recorded activity.
 
-These observations establish the active kernel runtime/source match, its official source record, and the three vault runtime matches. They do **not** establish financial receipts, live order liabilities, settlement preconditions, app workflows, or complete release acceptance. The deployment manifest in this checkout still describes the superseded kernel, so `pnpm live:verify` correctly exits nonzero until the manifest integration is complete. Do not use the historical balances below as current balances.
+Active V3 vaults:
 
-## Official source verification
+| Business | Vault | Final observed token balance |
+| --- | --- | ---: |
+| A | 0xFB0B4648Ad9Dcce7328d1FA4A11e1A7b03a96C23 | 100,000 = 0.100000 tUSD8 |
+| B | 0x13Ac43D466473D0874feabef1Aeb32CDf05e0E38 | 20,000 = 0.020000 tUSD8 |
+| C | 0x33c0ad19980B5cAf9133fC86e55B4a5a1c5fF279 | 30,000 = 0.030000 tUSD8 |
 
-The QDay explorer v2 contract endpoint reports `is_verified: true` and `is_fully_verified: true` for the corrected kernel. It reports solc `v0.8.24+commit.e11b9ed9`, Shanghai, `viaIR: true`, optimizer enabled with 200 runs, and constructor argument `0x456569838f1d43009A91ebA4263147Afd7233483`. The returned source matches local `contracts/CommerceKernel.sol` after normalizing a trailing blank line; both source SHA-256 values are `8c50fd1ef87d28999ddec07ec3b4354fd799a46cf1d2d0a6802a88574d0738b3`.
+The active live verifier output at evidence/aevum-44005-live-verification-2026-12-09.json independently checked 43 transactions, exact calldata and senders, successful canonical receipts, expected decoded events, token transfers, block balance effects, current order and purchase liabilities, runtime bytecode, and final escrow/vault state. At observed block 5317815, V3 kernel escrow and token balance were both zero; the one V3 customer order was fully settled, and all three vault balances matched the manifest.
 
-The compatibility verification request returned GUID `2ac135a45985354122e757da63cf4b95096b8d806b19b5a9`, with status **Pass - Verified**. There is no current source-verification limitation for CommerceKernel. Explorer v2 vault endpoints return runtime/creation bytecode but no `is_verified`, `is_fully_verified`, or source field for the individual vault addresses; their runtime matches are therefore recorded separately above.
+Wallet balances were independently read at block 5318764 and are recorded in evidence/aevum-wallet-balances-2026-12-09.json. At that snapshot the deployer held 4.299912605354419672 tQDAY and 0.670000 tUSD8; the customer held 0.099030071788296952 tQDAY and 0.010000 tUSD8; the three V3 vaults held 0.100000, 0.020000, and 0.030000 tUSD8. The business owners had approximately 0.1 tQDAY each and zero tUSD8. The existing relayer wallet remained unused and held zero balances.
 
-Explorer verified kernel page: [CommerceKernel `0x2AC135…B8D80`](https://explorer-test.qday.info/address/0x2AC135a45985354122E757DA63cf4B95096B8D80#code).
+## Live customer commerce and recovery
 
-## Archived superseded deployment: `0x93464DE433e85Db3e0CEe486E1a7E72293FCDa1f`
+A faucet-funded customer at 0x9ee56B65c32BFefC6276E4a4a54dE9D2b08A6Db0 accepted a unique payer-specific quote and funded order 0x356999515820d3ccbbe1ae95d776d2e654e22e694292c3d4a2ab6dc2c8fa2c93 for 120,000 units = 0.120000 tUSD8. Funding transaction: 0x61edcfd6e5a5ca4a746b16a0a5c5500631ad46c5df31e1bc7584f5bee079a18c. The quote bound a 20,000-unit milestone to the C vault.
 
-The old kernel and its receipts are preserved for historical inspection only in the machine-readable [`aevum-44005-legacy.json`](deployments/aevum-44005-legacy.json) snapshot and the receipt ledger below. It is not the corrected release and cannot satisfy corrected-release gates.
+The analytics job 11bee39a-dc07-40f4-804c-d554deb99e97 delivered output digest 1647dcbcdf6a7fcd2b838cc5ce3afb8e2c4467b37514f84cd57e35206e5b3c46 in delivery transaction 0x52670831ea4f508993b4672b88b5d0859d518380180ee190b88af6547ee3b0b1. The accepted milestone transaction 0xca27495bbfb91fcb168eacebbec45621edb6e11ff87faf3294c9b34363fc2bc3 transferred exactly 20,000 units to the immutable C-vault recipient. Final acceptance transaction 0xbd038093add41230c84224484731af846acaf74780d1b501656bc8807d1f64c5 transferred exactly 100,000 units to the primary A vault. The final order state was Completed with 120,000 released, zero refunded, and zero outstanding.
 
-- Kernel creation: `0xbcfbe2f5f370d4f75c361df0d8451ccf96e7e7cb9a5dd8d4032df5c428ac0fcf`; deployment block `5303653`.
-- Historical vault addresses: A `0x6ED08E069C1C96eFd2575B22211A60a316855F09`, B `0x9D3fe3BdBe965513A340B17ede71f52d3D77107a`, C `0x7Bf093CC5C342d0049D203Bdf7Ba16aB4b4A6Ed9`.
-- Vault creation receipts: A `0xd305ff07d6ed164fa72b225df2ff9151d89e6e8fc2a7fa65a8ca59507bdb8d71`; B `0x0bd63fa63f119a74b43d319768c0a168e2cf9469c790e600411be72343ce40f8`; C `0x840ccd58a3d093b6b90c524142caf35e20eaf0d2b69bbd96febc99e8ba41d6b6`.
-- Old report flow: funding `0xedee8df15433829f115158cd2ba17d47a6e2e6db5f5c76f4d8e7c2eb40a514cc`; delivery `0xd0f66cd927d3ece6e24d05905c4da4f15cb8a6d6c840da9770a819a217b362b8`; milestone `0x73b293bd5c6ee0453e90b653886213673583e4487bbd303d8ffb3ff655900794`; final release `0x4432c32f58fc98a1de7be4a5d3b0ac3b01027fd02bcbcfa15c801252c95cb745`.
-- Old accepted-purchase receipts: A→B commit `0xfa98006cc10ee07187a523a3f61dceb2836d0448f02ea0115dc6346139d88f5d`, accept `0x46e95dbaf9af278caa5f570806121d89639ef3f4c3f4b0dba9827e36045923f`; B→C commit `0xd6b6c2e6cc595ad44a531ac5ebddea9342b6c881ff5bd4eec5fde2d28bc99dff`, accept `0xd9e12b572e79caf7d5446c14c53a625c2c0e4b67f108d36598f5c7b710ad4c43`; C→A commit `0xf86fedcf4d09dffd8899e8e0991a2cd844e312720cc895d799de244f630ec1a5`, accept `0x8dd09211e012d5e13731776c53421d7693625a63e658d4fda137332a75b77c72`.
-- Old batch execution receipt: `0xd319898a58d2d538ecfaf3d61b2bbc4c615d1577e48856b8dd8338b163b83bab`; recorded batch hash `0x26445f289a1a1215998b0509a24b377c2afc988434b9e7e785d22d7a99988582`.
-- Old assurance flow: funding `0x7f919b6b1aefd6468ece0610327e2ffee01dfeb88760237e0200211e305a4a8a`; delivery `0xe9ccc043f1bca9a640d5e10c26784d5d71aaf9a59986e45e121d50001a3f2872`; milestone `0x36e246bbc5c4c6e361cf2d5a4388e778c2e09f2653d8e6828b6dae9978945ec8`; final release `0xb58b6248d935602f3c95a5ec0d55e89d7438c72866aca2a1bcd0d3aa6e662741`.
-- Old recovery funding receipt: `0x9c8b35b3024b25721baad46efb6e173d549122c7fa669bd501b463d02577ace8`; order `0xbcf0951f6e9cad8c0a76d3c22ad21b91439d4c62eda7b2b88c8f08c47603a9b6`; duplicate retry had no second token transfer according to the archived report.
+After a simulated client reload, the same authenticated idempotency request returned the original order, job, output digest and artifact. The funding event count remained one, no additional funding transaction appeared, and the customer balance remained 10,000 units before and after replay. The artifact bytes matched digest 434491852e0c2aa77538e77227d3e32647b0debe72b54c471a3a58e5fb5792f1. Details are in evidence/live-purchase-recovery.json.
 
-The old recovery fixture amount was **10,000 base units = 0.010000 tUSD8**, because tUSD8 has 6 decimals. It was never 10,000 tUSD8. The archived record says the old kernel held 10,000 units of restricted escrow at that snapshot; this must not be confused with enterprise treasury cash or used as a current balance assertion.
+## Three real supplier services and atomic clearing
 
-The old clearing numbers were gross `85,000` units (`0.085000` tUSD8) and residual `30,000` units (`0.030000` tUSD8). An independent review found that the archived prestate did not establish the required constrained-liquidity setup: the proposed debtor did not start with exactly the residual cash, and restricted customer escrow was not properly shown as a separate unchanged balance. The old batch receipt is retained, but it is not proof of the specified liquidity-constrained scenario.
+Three enterprises bought, performed, delivered, and accepted actual work from one another:
 
-## Evidence still required for corrected release
+| Debtor → supplier | Service | Amount | Purchase | Accepted |
+| --- | --- | ---: | --- | --- |
+| A → B | normalize-csv | 45,000 = 0.045000 | 0x766a1c3134e4d457162e68ef0d7f1acdee7b0b68e0f38cf5221cb41e2a921b1b | 0x0339c241d7bfc2aac99a79949db718d598eee1ac9c4ab7a57b435f123d976a60 |
+| B → C | assurance-check | 25,000 = 0.025000 | 0x90e6d118a73a37292ad5543d020e8ffaf16dca17229f9bee7bf37a8e0e1fc737 | 0x562d1ef297eeb79002db59f47e45d1126c67549a17aa16f2a50400d14969f38c |
+| C → A | operating-report | 15,000 = 0.015000 | 0x62f33c5766a57c85eb129973ebbe8da4830b03233a2d2b9672d3d4fc03dc595b | 0x240703c592bc488b8f2f5e083ec45f83c53eb1ce448b75913f46c99dcd8c49de |
 
-The corrected manifest must preserve this archive while describing the active contract and every current transaction. It must include all receipt senders, destinations and exact calldata; decoded event arguments; exact tUSD8 `Transfer` tuples; complete order and purchase liability snapshots; vault balances; and the clearing scenario's prestate, poststate, approvals, failed direct settlement calls, restricted escrow and measured gas. See [docs/VERIFICATION.md](docs/VERIFICATION.md). Until those facts are integrated and the verifier exits successfully, those financial and product claims remain unverified.
+Each accepted supplier obligation followed an actual durable job, saved artifact and canonical on-chain delivery. The artifacts and output digests are published in evidence/live-service-deliverables.json. The output digest commits to service output; the separate artifact digest commits to the stored artifact bytes.
+
+The public-chain liquidity-constrained batch used those exact accepted obligations. Immediately before execution at block 5316158:
+
+- Gross obligations: 85,000 units = 0.085000 tUSD8.
+- A was the only net debtor and had exactly the 30,000-unit residual; B and C had zero available tUSD8.
+- Individual direct full-settlement eth_call simulations from each debtor owner all reverted with LimitExceeded (0x3261c792).
+- The residual deposit moved A's vault from zero to exactly 30,000 units. The token allowance was exactly 30,000 units.
+- Customer restricted escrow was 120,000 units. Its order state and the kernel escrow balance were unchanged during the batch.
+
+Batch 0x443650f249c4eeff4454f174e8b683ef22b41161b9e61a350625f4ddf0aa9c57 executed in 0xf44c8524d963959a3886c77fdd087f8e1a720ae4a9fd6ba7a79dc6bf3e1cf942. Actual vault balances changed A 30,000 → 0, B 0 → 20,000, C 0 → 10,000. Enterprise tUSD8 cash was conserved.
+
+| Clearing measure | Observed |
+| --- | ---: |
+| Gross obligations | 85,000 units |
+| Batch transfer volume | 30,000 units |
+| Transfer-volume reduction | 55,000 units, 64.71% |
+| Full individual-settlement initial liquidity | 85,000 units |
+| Atomic batch residual liquidity | 30,000 units |
+| Participant owner approvals | 3 transactions; 283,974 gas |
+| Batch execution | 192,626 gas |
+| Approval plus execution | 476,600 gas |
+| Exact allowance approval setup | 55,568 gas |
+| Exact residual deposit setup | 63,420 gas |
+
+The individual preflight results are retained in evidence/clearing-direct-preflight.json. The full event, transaction, balance, escrow, and liability reconciliation is in the live verifier output.
+
+## Signed decision records, accounting, and approvals
+
+The existing Worker and D1 contain ten owner-signed, hash-chained decision records: five for A, two for B and three for C. They bind to canonical accepted-obligation, order-funding, milestone and order-completion events. The independent verifier checks the owner EIP-191 signatures, payload hashes, previous-hash links, event identity and arguments, balanced journal entries, and enterprise report totals. Evidence is in evidence/live-financial-records.json.
+
+Business A's report has 300,000 debit units and 300,000 credit units across five records; B has 70,000/70,000 across two records; C has 60,000/60,000 across three records.
+
+Operator A requested owner approval for a 250,000-unit proposed obligation against its configured 200,000-unit per-purchase cap. The request was stored durably and signed by A's registered owner. It produced no purchase, transfer, or contract execution. The signed approval request is evidence of request/approval authentication and audit storage, not an on-chain spend authorization. See evidence/live-owner-approval.json.
+
+## Superseded V1 and V2 history
+
+The corrected V2 and initial V1 contracts remain in their original archives. Active V3 replaces neither those historical addresses nor their receipts.
+
+The V1 refund fixture contained 10,000 base units, equal to 0.010000 tUSD8, not 10,000 tUSD8. Refund transaction 0x53feb4af6a0fb83facc8aad391a5862ca823c1cd3e885831f9582cb694743927 succeeded at block 5316176 with 105,398 gas. It emitted OrderRefunded for 10,000 units and transferred 10,000 units from the V1 kernel to the customer. Historical escrow is zero and the order status is Refunded. The standalone verifier rechecks the exact calldata, receipt, event, transfer, canonical block, balance effect, order state and escrow. See evidence/live-legacy-refund.json.
+
+The superseded V2 deployment and receipts are retained in deployments/aevum-44005-v2-superseded.json; V1 history remains deployments/aevum-44005-legacy.json. V1/V2 transactions are not counted as V3 release evidence.
+
+## Infrastructure and test evidence
+
+The existing Cloudflare Worker mercery-api and D1 database mercery are preserved. The Worker is configured for the active V3 kernel and existing D1 migrations. The source is in apps/api and migrations. The existing Vercel project mercery is retained; the exact final main commit and production deployment must be confirmed before this record can state a final public release.
+
+Most recent local verification:
+- Foundry: 32 passed, 0 failed, 0 skipped. This includes 22 kernel regressions, 9 adversarial clearing tests, and one Aevum token fork test. The fuzz tests each ran 256 cases.
+- API: 16 passed in the latest run.
+- Next.js optimized production build: passed.
+- API TypeScript check: passed.
+- Playwright workspace suite: passed at 320, 390, 768, 1024 and 1440 px. Wallet/provider transaction behavior is mocked in these tests.
+
+The kernel source is officially verified; vault source verification is not separately claimed. The local browser suite and live API workflow evidence do not, by themselves, prove a public browser-wallet purchase flow.
