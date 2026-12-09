@@ -1,0 +1,80 @@
+{
+  "network": "QDay Aevum Testnet",
+  "chainId": 44005,
+  "rpcUrl": "https://rpc-test.qday.info",
+  "explorerUrl": "https://explorer-test.qday.info",
+  "faucetUrl": "https://faucet.qday.info",
+  "gasToken": "tQDAY",
+  "token": {
+    "address": "0x456569838f1d43009A91ebA4263147Afd7233483",
+    "symbol": "tUSD8",
+    "decimals": 6,
+    "name": "tUSD8"
+  },
+  "evmVersion": "shanghai",
+  "compiler": "solc 0.8.24",
+  "optimizer": { "enabled": true, "runs": 200 },
+  "deploymentBlock": 5303653,
+  "contracts": {
+    "CommerceKernel": {
+      "address": "0x93464DE433e85Db3e0CEe486E1a7E72293FCDa1f",
+      "creationTx": "0xbcfbe2f5f370d4f75c361df0d8451ccf96e7e7cb9a5dd8d4032df5c428ac0fcf",
+      "runtimeByteLength": 17034,
+      "sourceSha256": "8324bdd72a8ac2cb705445c33b8893c60004d02b2eda881a9055dff859e0e716"
+    },
+    "EnterpriseVaults": [
+      { "businessId": 1, "address": "0x6ED08E069C1C96eFd2575B22211A60a316855F09", "creationTx": "0xd305ff07d6ed164fa72b225df2ff9151d89e6e8fc2a7fa65a8ca59507bdb8d71" },
+      { "businessId": 2, "address": "0x9D3fe3BdBe965513A340B17ede71f52d3D77107a", "creationTx": "0x0bd63fa63f119a74b43d319768c0a168e2cf9469c790e600411be72343ce40f8" },
+      { "businessId": 3, "address": "0x7Bf093CC5C342d0049D203Bdf7Ba16aB4b4A6Ed9", "creationTx": "0x840ccd58a3d093b6b90c524142caf35e20eaf0d2b69bbd96febc99e8ba41d6b6" }
+    ]
+  },
+  "businesses": [
+    { "id": 1, "name": "Analytics enterprise", "owner": "0xf21b7189455BB980086108edC88e8047fe2ecba8", "vault": "0x6ED08E069C1C96eFd2575B22211A60a316855F09", "operator": "0x5fD42e4AD10D9A4D684C7460378FEB03f8E6C7bB" },
+    { "id": 2, "name": "Data preparation enterprise", "owner": "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273", "vault": "0x9D3fe3BdBe965513A340B17ede71f52d3D77107a", "operator": "0x04AcC1dfa7c76A46B752b9c8DFd2903D3c8F9b6C" },
+    { "id": 3, "name": "Assurance enterprise", "owner": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42", "vault": "0x7Bf093CC5C342d0049D203Bdf7Ba16aB4b4A6Ed9", "operator": "0x4A23964Fa6A6164fe97Dd2002a694bf43A9204c1" }
+  ],
+  "customer": "0x9ee56B65c32BFefC6276E4a4a54dE9D2b08A6Db0",
+  "evidence": {
+    "reportInputDigest": "1add2d649e9290d117416c05fec21023cdadf8df5119cfecfc08b711e702ac21",
+    "reportOutputDigest": "8fc3e81500d3deaced903eabff7b401c9b0e77892644a8a7b0b1f1f7ac65aea8",
+    "reportJobId": "983a1425-7032-45a1-8858-28906e5d7adb",
+    "reportOrderId": "0x991dd23c4b40b51d48f5bf4a5e41de826999cc3e913f6a8aa5847a60915850b4",
+    "reportQuoteId": "0x9435ef1f6e84787275b925e5b239a835728243655f48c42fc31357464c85a70d",
+    "reportFundingTx": "0xedee8df15433829f115158cd2ba17d47a6e2e6db5f5c76f4d8e7c2eb40a514cc",
+    "reportDeliveryTx": "0xd0f66cd927d3ece6e24d05905c4da4f15cb8a6d6c840da9770a819a217b362b8",
+    "reportMilestoneTx": "0x73b293bd5c6ee0453e90b653886213673583e4487bbd303d8ffb3ff655900794",
+    "reportFinalTx": "0x4432c32f58fc98a1de7be4a5d3b0ac3b01027fd02bcbcfa15c801252c95cb745",
+    "obligations": [
+      { "id": "0x53e546facba3cdea101499640870b1f8873d0dffb7c2354db6f58dbb4cc5d4b9", "debtor": 1, "creditor": 2, "amountUnits": "45000", "commitTx": "0xfa98006cc10ee07187a523a3f61dceb2836d0448f02ea0115dc6346139d88f5d", "acceptTx": "0x46e95dbaf9af2788caa5f570806121d89639ef3f4c3f4b0dba9827e36045923f" },
+      { "id": "0xc1b560e340bc809569c9d6213aec2bc2231ed1d554d3f789d1103ccb23d0ab40", "debtor": 2, "creditor": 3, "amountUnits": "25000", "commitTx": "0xd6b6c2e6cc595ad44a531ac5ebddea9342b6c881ff5bd4eec5fde2d28bc99dff", "acceptTx": "0xd9e12b572e79caf7d5446c14c53a625c2c0e4b67f108d36598f5c7b710ad4c43" },
+      { "id": "0xc065d4a8421cae6b072e676ffcea7a74191f4330c2b8b5515ba421136aec30bf", "debtor": 3, "creditor": 1, "amountUnits": "15000", "commitTx": "0xf86fedcf4d09dffd8899e8e0991a2cd844e312720cc895d799de244f630ec1a5", "acceptTx": "0x8dd09211e012d5e13731776c53421d7693625a63e658d4fda137332a75b77c72" }
+    ],
+    "batchHash": "0x26445f289a1a1215998b0509a24b377c2afc988434b9e7e785d22d7a99988582",
+    "batchGrossUnits": "85000",
+    "batchResidualUnits": "30000",
+    "batchExecuteTx": "0xd319898a58d2d538ecfaf3d61b2bbc4c615d1577e48856b8dd8338b163b83bab",
+    "assuranceQuoteId": "0xb8ecddc02eaabcd4c817cc707236e455be785c0b0875c05bca383dfe049d012c",
+    "assuranceOrderId": "0x90fc47e300150cc87c6cd45f8f10a2719678f65c873cd451376cc9e1680ce4ae",
+    "assuranceFundingTx": "0x7f919b6b1aefd6468ece0610327e2ffee01dfeb88760237e0200211e305a4a8a",
+    "assuranceDeliveryTx": "0xe9ccc043f1bca9a640d5e10c26784d5d71aaf9a59986e45e121d50001a3f2872",
+    "assuranceMilestoneTx": "0x36e246bbc5c4c6e361cf2d5a4388e778c2e09f2653d8e6828b6dae9978945ec8",
+    "assuranceFinalTx": "0xb58b6248d935602f3c95a5ec0d55e89d7438c72866aca2a1bcd0d3aa6e662741"
+    ,"recoveryQuoteId": "0xcf4090c9238ce9a54d15970c3b7e37622008c04ae99f501e23f5469a374ac56b"
+    ,"recoveryOrderId": "0xbcf0951f6e9cad8c0a76d3c22ad21b91439d4c62eda7b2b88c8f08c47603a9b6"
+    ,"recoveryFundingTx": "0x9c8b35b3024b25721baad46efb6e173d549122c7fa669bd501b463d02577ace8"
+    ,"recoveryObservedState": "Funded"
+    ,"recoveryDuplicateRetry": "Reverted with InvalidTerms (0x0256965f); no second transfer"
+  },
+  "balancesAfterEvidence": {
+    "analyticsVaultUnits": "120000",
+    "dataPreparationVaultUnits": "20000",
+    "assuranceVaultUnits": "30000",
+    "customerUnits": "0",
+    "kernelUnits": "10000",
+    "escrowLiabilityUnits": "10000",
+    "completedOrderEscrowUnits": "0",
+    "recoveryOrderEscrowUnits": "10000"
+  },
+  "commonDemonstrationControl": true,
+  "sourceVerification": "Repository source, compiler settings, constructor args, creation txs and runtime byte length are published. Explorer verification was not assumed available."
+}

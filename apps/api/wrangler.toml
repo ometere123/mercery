@@ -1,0 +1,22 @@
+name = "mercery-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-09"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+CHAIN_ID = "44005"
+RPC_URL = "https://rpc-test.qday.info"
+TOKEN_ADDRESS = "0x456569838f1d43009A91ebA4263147Afd7233483"
+EXPLORER_URL = "https://explorer-test.qday.info"
+KERNEL_ADDRESS = "0x93464DE433e85Db3e0CEe486E1a7E72293FCDa1f"
+DEPLOY_BLOCK = "5303653"
+CONFIRMATIONS = "2"
+ALLOWED_ORIGINS = "https://mercery.vercel.app,https://mercery-delealufejoel-4184s-projects.vercel.app"
+INPUT_LIMIT_BYTES = "2000000"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mercery"
+database_id = "5375e789-0ce8-49b3-8c04-1adbe15bef06"
+migrations_dir = "../../migrations"
+
