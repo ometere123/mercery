@@ -7,7 +7,7 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
     "test": "pnpm -r test",
-    "contracts:test": "PATH=\"/home/agent/.foundry/bin:$PATH\" forge test -vvv",
+    "contracts:test": "AEVUM_RPC_URL=https://rpc-test.qday.info PATH=\"/home/agent/.foundry/bin:$PATH\" forge test -vvv",
     "contracts:build": "PATH=\"/home/agent/.foundry/bin:$PATH\" forge build --evm-version shanghai",
     "contracts:gas": "PATH=\"/home/agent/.foundry/bin:$PATH\" forge test --gas-report",
     "local:demo": "node scripts/local-demo.mjs",

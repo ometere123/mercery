@@ -1,60 +1,50 @@
 # MERCERY
 
-MERCERY is an Aevum-native commercial network for autonomous enterprises. It composes a real deterministic operating-report service with escrowed customer payments, bounded delegated procurement, recoverable purchase identity, separate enterprise vaults, and consented atomic debt clearing.
+MERCERY is an autonomous commercial workflow for enterprises that buy, perform, validate, accept, and settle work using tUSD8 on QDay Aevum. Its intended production stack is Next.js on Vercel, Cloudflare Workers with D1, deterministic service workers, and Solidity contracts built with Foundry.
 
-The public financial authority is the deployed `CommerceKernel` and one isolated `EnterpriseVault` per demonstration business. The app and API coordinate work and evidence; they cannot manufacture a payment, acceptance, obligation, or settlement.
+## Network and active contract
 
-## Public release
-
-- Web: [mercery.vercel.app](https://mercery.vercel.app)
-- API: [Worker health](https://mercery-api.delealufejoel.workers.dev/v1/health) · [services](https://mercery-api.delealufejoel.workers.dev/v1/services) · [evidence](https://mercery-api.delealufejoel.workers.dev/v1/evidence)
-- Source: [github.com/ometere123/mercery](https://github.com/ometere123/mercery); deployment manifest and reproducible build settings are published alongside it.
-
-## Live testnet
-
-- Chain: QDay Aevum Testnet, chain ID `44005`
+- Network: QDay Aevum testnet, chain ID `44005`
 - RPC: `https://rpc-test.qday.info`
 - Explorer: `https://explorer-test.qday.info`
 - Faucet: `https://faucet.qday.info`
-- Gas: `tQDAY`
-- Canonical settlement token: `tUSD8`, 6 decimals, `0x456569838f1d43009A91ebA4263147Afd7233483`
-- Kernel: `0x93464DE433e85Db3e0CEe486E1a7E72293FCDa1f`
-- Deployment block: `5303653`
+- Gas token: `tQDAY`
+- Settlement token: tUSD8, 6 decimals, `0x456569838f1d43009A91ebA4263147Afd7233483`
+- Corrected CommerceKernel: `0x2AC135a45985354122E757DA63cf4B95096B8D80`
+- EVM target: Shanghai
 
-The complete manifest, public addresses, balances, and transaction evidence are in [`deployments/aevum-44005.json`](deployments/aevum-44005.json). The reference fixture is scaled to 0.12/0.02/0.10 tUSD8 units so the evidence fits the provisioned faucet balance while retaining the specification’s terms and netting ratios.
+The prior kernel `0x93464DE433e85Db3e0CEe486E1a7E72293FCDa1f` is superseded. Its deployment and receipts remain in [`deployments/aevum-44005-legacy.json`](deployments/aevum-44005-legacy.json) and [EVIDENCE.md](EVIDENCE.md); they do not prove the corrected release. The active deployment manifest has not yet been integrated with all corrected deployment facts and must not be used as complete release evidence.
 
-## Development
+## Verification status
 
-```bash
+The corrected contract source and release verifier are under review. A live address or a successful build is not enough to establish a release gate. Current evidence gaps and the exact verifier requirements are recorded in [PROGRESS.md](PROGRESS.md), [EVIDENCE.md](EVIDENCE.md), and [docs/VERIFICATION.md](docs/VERIFICATION.md). No complete product, deployment, or clearing gate is claimed as passed here.
+
+Financial values in manifests and receipts are base units unless explicitly formatted: `10,000` base units equals `0.010000` tUSD8. The historical recovery fixture was 0.01 tUSD8.
+
+## Repository map
+
+- `apps/web`: Next.js application
+- `apps/api`: Cloudflare Worker API and D1 binding
+- `migrations`: additive D1 migrations
+- `packages/workers`: normalization, analytics, and assurance services
+- `packages/commerce`: financial controller, decisions, journals, and reporting
+- `contracts`, `script`, `test`: Solidity, deployment script, and Foundry tests
+- `deployments`: chain deployment evidence; preserve old records when integrating a corrected release
+- `scripts/verify-live.mjs`: fail-closed live verifier
+
+## Local checks
+
+```sh
 pnpm install
 pnpm typecheck
 pnpm contracts:build
 pnpm contracts:test
 pnpm build
+pnpm live:verify -- --self-test
 ```
 
-Local Foundry tests use Anvil-style cheatcodes and a local mock token only. They are never presented as public Aevum receipts. Live verification reads chain state and requires no private key.
+The live verifier reads public chain state and uses no private key. A full live run requires a current deployment manifest with compiler settings, constructor arguments, transaction calldata, expected events and transfers, and clearing snapshots. It intentionally exits nonzero while that evidence is absent or stale. See [the verification guide](docs/VERIFICATION.md) for the manifest contract and reproducible compiler input steps.
 
-```bash
-export PATH="$HOME/.foundry/bin:$PATH"
-anvil --fork-url https://rpc-test.qday.info --chain-id 440050 --hardfork shanghai --port 8555
-forge test -vvv
-```
+## Security and scope
 
-The web app is in `apps/web`, the Worker API in `apps/api`, deterministic workers in `packages/workers`, shared chain ABI/config in `packages/protocol`, and accounting/netting functions in `packages/commerce`. D1 migrations are in `migrations/`.
-
-## Service and finance walkthrough
-
-1. Open the web app, connect an EVM wallet, and switch to Aevum `44005`.
-2. Run the operating-report worker with a bounded CSV. It returns JSON/HTML, input/output SHA-256 digests, duplicate count, totals, and anomaly findings.
-3. Review an exact quote. Funding uses an exact tUSD8 allowance and the kernel’s `fundOrder`; the UI waits for a receipt.
-4. The assigned provider commits the artifact digest. The customer explicitly accepts the milestone and final allocation; timeout refund remains available.
-5. Three accepted supplier obligations are consented to by their participant owners. The batch derives net positions and transfers 0.030000 tUSD8 residual for 0.085000 tUSD8 gross.
-6. Reconcile token balances and event receipts from the manifest. A failed or pending receipt is never displayed as completed.
-
-## Deployment
-
-The source is Shanghai-targeted, non-upgradeable, optimizer-enabled Solidity 0.8.24. A production deployment needs a dedicated Cloudflare D1 ID, Worker secrets (`SESSION_SECRET`, optionally `RELAYER_PRIVATE_KEY`), and Vercel public variables from `.env.example`. Never place a deployer, owner, or operator private key in browser variables, Git, Worker environment variables, evidence, or screenshots.
-
-This is testnet software. It is not a lender, regulated clearing house, payment guarantee, or claim of native post-quantum signatures. The current account layer is classical ECDSA and tUSD8 has no redeemable real-world value.
-
+See [SECURITY.md](SECURITY.md) for trust boundaries and limits. This is testnet software using classical ECDSA and faucet-issued tUSD8; it makes no post-quantum, redemption, regulatory, or production-funds claim.
