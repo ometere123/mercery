@@ -1,8 +1,16 @@
 import fs from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 
 const manifest = JSON.parse(await fs.readFile(new URL("../deployments/aevum-44005.json", import.meta.url)));
 const rpc = manifest.rpcUrl;
-const call = async (method, params = []) => (await fetch(rpc, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) })).json();
+const call = async (method, params = []) => {
+  const payload = JSON.stringify({ jsonrpc: "2.0", id: 1, method, params });
+  try {
+    return await (await fetch(rpc, { method: "POST", headers: { "content-type": "application/json" }, body: payload })).json();
+  } catch {
+    return JSON.parse(execFileSync("curl", ["-sS", "-X", "POST", "-H", "content-type: application/json", "--data-binary", payload, rpc], { encoding: "utf8" }));
+  }
+};
 const chainId = Number.parseInt((await call("eth_chainId")).result, 16);
 if (chainId !== manifest.chainId) throw new Error(`wrong chain ${chainId}`);
 const code = (await call("eth_getCode", [manifest.contracts.CommerceKernel.address, "latest"])).result;

@@ -10,6 +10,6 @@ const result = { gross, residual: positions.filter(x => x.net > 0n).reduce((s, x
 const debits = positions.filter(x => x.net < 0n).map(x => ({ business: x.business, remaining: -x.net }));
 const credits = positions.filter(x => x.net > 0n).map(x => ({ business: x.business, remaining: x.net }));
 const transfers = []; let i = 0; let j = 0;
-while (i < debits.length && j < credits.length) { const amount = Math.min(debits[i].remaining, credits[j].remaining); transfers.push({ from: debits[i].business, to: credits[j].business, amount }); debits[i].remaining -= amount; credits[j].remaining -= amount; if (!debits[i].remaining) i++; if (!credits[j].remaining) j++; }
+while (i < debits.length && j < credits.length) { const amount = debits[i].remaining < credits[j].remaining ? debits[i].remaining : credits[j].remaining; transfers.push({ from: debits[i].business, to: credits[j].business, amount }); debits[i].remaining -= amount; credits[j].remaining -= amount; if (!debits[i].remaining) i++; if (!credits[j].remaining) j++; }
 console.log(JSON.stringify({ gross: result.gross.toString(), residual: result.residual.toString(), positions: result.positions.map(p => ({ ...p, net: p.net.toString() })), transfers: transfers.map(t => ({ ...t, amount: t.amount.toString() })) }, null, 2));
 
