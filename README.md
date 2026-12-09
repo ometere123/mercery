@@ -8,7 +8,7 @@ The public financial authority is the deployed `CommerceKernel` and one isolated
 
 - Web: [mercery.vercel.app](https://mercery.vercel.app)
 - API: [Worker health](https://mercery-api.delealufejoel.workers.dev/v1/health) · [services](https://mercery-api.delealufejoel.workers.dev/v1/services) · [evidence](https://mercery-api.delealufejoel.workers.dev/v1/evidence)
-- Source: the challenge-window source tree in this repository; deployment manifest and reproducible build settings are published alongside it.
+- Source: [github.com/ometere123/mercery](https://github.com/ometere123/mercery); deployment manifest and reproducible build settings are published alongside it.
 
 ## Live testnet
 
