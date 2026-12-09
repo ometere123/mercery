@@ -10,7 +10,7 @@ All links below target QDay Aevum testnet and are independently readable by an o
 - Worker evidence: `https://mercery-api.delealufejoel.workers.dev/v1/evidence`
 - Production Vercel deployment: `dpl_BZRuhVySBqDNbQaNbVkQETaStxcW` (`READY`)
 - Cloudflare Worker deployment: `7c939a9c67bc4d4ba4b76068eaa38242`
-- Public source: `https://github.com/ometere123/mercery` at commit `576240c`
+- Public source: `https://github.com/ometere123/mercery` at commit `ff461b2`
 
 ## Core deployment
 
