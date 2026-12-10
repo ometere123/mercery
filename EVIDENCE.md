@@ -1,4 +1,4 @@
-# MERCERY evidence ledger
+# Mercery evidence ledger
 
 Last checked 2026-12-10 UTC. Amounts in this document are tUSD8 base units unless a six-decimal token amount is stated. A receipt demonstrates the activity in that transaction; only verifier-backed evidence supports contract, event, token-transfer, balance, liability, or clearing claims.
 

@@ -1,6 +1,6 @@
 # External enterprise services
 
-Migration `0012_external_service_registry.sql` is applied to the retained MERCERY D1 database and the Worker registry routes are deployed. The route and provider lifecycle is covered by local Worker integration tests; no public production registry publication is claimed in the live-agent evidence. It does not alter the V4 kernel or the existing built-in catalog.
+Migration `0012_external_service_registry.sql` is applied to the retained Mercery D1 database and the Worker registry routes are deployed. The route and provider lifecycle is covered by local Worker integration tests; no public production registry publication is claimed in the live-agent evidence. It does not alter the V4 kernel or the existing built-in catalog.
 
 ## Publish and discover a version
 

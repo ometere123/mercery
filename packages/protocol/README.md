@@ -1,6 +1,6 @@
 # @mercery/protocol
 
-Generated Aevum 44005 chain configuration and ABI constants for MERCERY integrations.
+Generated Aevum 44005 chain configuration and ABI constants for Mercery integrations.
 
 ```sh
 npm install @mercery/protocol

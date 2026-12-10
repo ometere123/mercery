@@ -2,7 +2,7 @@
   "name": "@mercery/sdk",
   "version": "0.2.0",
   "private": false,
-  "description": "Wallet-first TypeScript SDK for MERCERY commerce on Aevum.",
+  "description": "Wallet-first TypeScript SDK for Mercery commerce on Aevum.",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/ometere123/mercery.git", "directory": "packages/sdk" },
   "bugs": { "url": "https://github.com/ometere123/mercery/issues" },

@@ -1,8 +1,8 @@
-# MERCERY security notes
+# Mercery security notes
 
 ## Scope
 
-MERCERY currently targets QDay Aevum testnet and faucet-issued tUSD8. The active financial authority is the corrected V4 CommerceKernel at `0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2` and its registered V4 EnterpriseVaults. The browser, Worker, D1 rows, service outputs, approvals, and decision records supplement that authority; they do not replace contract state or canonical transaction receipts.
+Mercery currently targets QDay Aevum testnet and faucet-issued tUSD8. The active financial authority is the corrected V4 CommerceKernel at `0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2` and its registered V4 EnterpriseVaults. The browser, Worker, D1 rows, service outputs, approvals, and decision records supplement that authority; they do not replace contract state or canonical transaction receipts.
 
 The V4 kernel source is officially verified by QDay (GUID `aba1d5dd4d2753e1f91172d8f0551e9ea987cba26b19eefd`), and the retrieved source matches the local Solidity file byte-for-byte. The V4 verifier matches runtime, immutable constructor values, registrations, event receipts, balance effects, liabilities, and live policies. Vault sources are runtime-matched; separate explorer source-verification claims are not made. V3, V2, and V1 addresses and receipts remain archived, and V3 free cash was migrated only after its liabilities and kernel balance were confirmed at zero.
 
@@ -18,6 +18,7 @@ The V4 kernel source is officially verified by QDay (GUID `aba1d5dd4d2753e1f9117
 - Owner-signed decision records are hash chained and contain balanced journal lines linked to source events.
 - The external TypeScript SDK verifies network configuration, quote identity, artifact bytes, registry output hashes, funding limits, and existing-order recovery before requesting or broadcasting a wallet action. It never accepts a private key from the Worker or frontend.
 - Registry manifests are immutable by chain/kernel/service ID. Provider preparation persists the artifact before returning exact wallet calldata; confirmation requires a canonical `PurchaseDelivered` event and matching output hash. Artifact reads recheck the current participant and receipt.
+- Autonomous procurement persists the exact purchase identity, quote signature, nonce, signed transaction bytes, and submission state before any broadcast. Recovery rebroadcasts only those bytes and verifies the canonical `PurchaseCommitted` event, sender, policy, supplier approval, and owner binding. A missing or mismatched debtor operator causes escalation without a financial write.
 
 These protections are covered by contract and API tests and by the published live evidence for the specific transactions recorded. They do not establish that every possible threat has been eliminated.
 
@@ -40,3 +41,5 @@ These protections are covered by contract and API tests and by the published liv
 Supplier submission intent and service input are retained in the submitting browser to support recovery. The Worker also stores a version-scoped supplier intent before provider broadcast and supports authenticated cross-session recovery. Browser storage retention controls and physical mobile-wallet verification remain product-level follow-ups.
 
 Wallet sign-out revokes the authenticated server session. Supplier purchase job and artifact reads recheck the current on-chain owner or active operator after checking the stored participant list. Completed jobs expose an authenticated endpoint to purge the submitting wallet's raw Worker input. Artifacts and audit records follow their own retention policies.
+
+The requested ten-minute Cron Trigger is declared in source but is not attached in production: Cloudflare rejected the account-level update with error 10072 because the free account already has five triggers. The source `scheduled` handler remains available for attachment when an authorized slot exists; no unrelated trigger was deleted and no paid plan was introduced.

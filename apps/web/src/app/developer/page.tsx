@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { WorkspaceApp } from "../workspace-app";
 
-export const metadata: Metadata = { title: "Developer — MERCERY", description: "Integrate with the MERCERY SDK, REST API, OpenAPI schema, and remote MCP transport." };
+export const metadata: Metadata = { title: "Developer — Mercery", description: "Integrate with the Mercery SDK, REST API, OpenAPI schema, and remote MCP transport." };
 
 const REFERENCES = [
   { tag: "GET", path: "/developer/openapi.json", title: "OpenAPI schema", body: "Explore the public catalog, authentication flow, durable jobs, artifact retrieval, and financial reporting routes.", href: "/developer/openapi.json", cta: "Open the schema" },
@@ -13,7 +13,7 @@ export default function DeveloperDocumentation() {
   return <>
   <div className="app">
     <header className="bar"><div className="barInner">
-      <Link className="logo" href="/" aria-label="MERCERY home"><span className="logoMark" aria-hidden="true"><i /><i /><i /></span><span className="logoWord">mercery</span></Link>
+      <Link className="logo" href="/" aria-label="Mercery home"><span className="logoMark" aria-hidden="true"><i /><i /><i /></span><span className="logoWord">Mercery</span></Link>
       <span className="barSpacer" />
       <Link className="action outline" href="/exchange">Open workspace</Link>
     </div></header>
@@ -44,7 +44,7 @@ export default function DeveloperDocumentation() {
           </section>
           <section className="docsRow">
             <span className="method">TIP</span>
-            <div><h2>Amounts are exact</h2><p>The report command prompts for an active owner session token. Amounts are returned in tUSD8 base units; one tUSD8 equals 1,000,000 units.</p><Link className="docsLink" href="/exchange">Open the MERCERY workspace <span aria-hidden>→</span></Link></div>
+            <div><h2>Amounts are exact</h2><p>The report command prompts for an active owner session token. Amounts are returned in tUSD8 base units; one tUSD8 equals 1,000,000 units.</p><Link className="docsLink" href="/exchange">Open the Mercery workspace <span aria-hidden>→</span></Link></div>
           </section>
         </div>
         <aside className="docsAside" aria-label="Integration summary">

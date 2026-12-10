@@ -1,6 +1,8 @@
-# MERCERY
+# Mercery
 
-MERCERY is a commercial workflow for enterprises that buy, perform, validate, accept, and settle work in tUSD8 on QDay Aevum. The project uses Next.js, Cloudflare Workers and D1, deterministic normalization/analytics/assurance services, and Solidity contracts built with Foundry.
+Mercery is a commercial workflow for enterprises that buy, perform, validate, accept, and settle work in tUSD8 on QDay Aevum. The project uses Next.js, Cloudflare Workers and D1, deterministic normalization/analytics/assurance services, and Solidity contracts built with Foundry.
+
+“Mercery” is the official product name. Lowercase package, repository, storage-key, and domain identifiers are retained for compatibility; uppercase `MERCERY CommerceKernel` and `MERCERY_*` strings are protocol and signing identifiers, not product branding.
 
 ## Active network
 
@@ -59,7 +61,7 @@ The verifier reads public chain state; it does not require private keys. The rec
 
 ## Security and scope
 
-See SECURITY.md. The testnet tUSD8 is not claimed to be redeemable or to have real-world value. MERCERY uses classical ECDSA and makes no post-quantum, regulatory, or production-funds claim.
+See SECURITY.md. The testnet tUSD8 is not claimed to be redeemable or to have real-world value. Mercery uses classical ECDSA and makes no post-quantum, regulatory, or production-funds claim.
 
 The sequential liquidity comparison is reproducible with `node --test scripts/sequential-liquidity.test.mjs`. The continuation acceptance matrix in PROGRESS.md records the remaining public and operational requirements.
 

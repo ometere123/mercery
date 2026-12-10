@@ -16,6 +16,9 @@ ALLOWED_ORIGINS = "https://mercery.vercel.app,https://mercery-delealufejoel-4184
 INPUT_LIMIT_BYTES = "2000000"
 FINANCE_INDEX_IMPORT = "true"
 
+[triggers]
+crons = ["*/10 * * * *"]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "mercery"

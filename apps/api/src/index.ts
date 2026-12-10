@@ -4,10 +4,10 @@ import { checkpointCommercialRun } from "./commercial-workflow";
 import { advanceKernelIndex, latestIndexedKernelEvents } from "./kernel-event-index";
 import { authorizeFinance, FinanceError, importIndexedFinance, ingestFinanceReceipt } from "./finance";
 import { CommercialEnrollmentError, commercialPorts, enrollOwnerRun, getOwnerRunStatus, type CommercialChain } from "./commercial-adapter";
-import { decodeEventLog, decodeFunctionData, decodeFunctionResult, encodeFunctionData, hashTypedData, keccak256, recoverMessageAddress, stringToHex } from "viem";
+import { decodeEventLog, decodeFunctionData, decodeFunctionResult, encodeFunctionData, hashTypedData, keccak256, recoverAddress, recoverMessageAddress, stringToHex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { runAssurance, runNormalization, runOperatingReport, SERVICE_VERSIONS, type ServiceArtifact } from "@mercery/workers";
-import { canonicalJson, createDecisionRecord, decisionSignaturePayload, type DecisionBody, type DecisionRecord } from "@mercery/commerce";
+import { canonicalJson, createDecisionRecord, decisionSignaturePayload, evaluateEnterprisePolicy, type DecisionBody, type DecisionRecord } from "@mercery/commerce";
 import { handleMcp } from "./mcp";
 
 interface Env {
@@ -28,6 +28,8 @@ interface Env {
   SERVICE_A_PRIVATE_KEY?: string;
   SERVICE_B_PRIVATE_KEY?: string;
   SERVICE_C_PRIVATE_KEY?: string;
+  /** Optional debtor-side operator. It is usable only when the active V4 business points at it. */
+  RELAYER_PRIVATE_KEY?: string;
   QUOTE_ASSURANCE_RECIPIENT?: string;
 }
 
@@ -126,6 +128,13 @@ const serviceKernelAbi = [
   { type: "function", name: "approvedSuppliers", stateMutability: "view", inputs: [{ name: "debtor", type: "uint256" }, { name: "creditor", type: "uint256" }, { name: "serviceId", type: "bytes32" }], outputs: [{ type: "bool" }] },
   { type: "function", name: "businessOfOwner", stateMutability: "view", inputs: [{ name: "owner", type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "deliverPurchase", stateMutability: "nonpayable", inputs: [{ name: "purchaseId", type: "bytes32" }, { name: "deliveryHash", type: "bytes32" }], outputs: [] },
+  { type: "function", name: "commitPurchaseV2", stateMutability: "nonpayable", inputs: [
+    { name: "purchaseId", type: "bytes32" }, { name: "debtorBusinessId", type: "uint256" }, { name: "creditorBusinessId", type: "uint256" },
+    { name: "amount", type: "uint256" }, { name: "acceptBy", type: "uint64" }, { name: "deliveryDeadline", type: "uint64" },
+    { name: "acceptanceWindow", type: "uint64" }, { name: "dueDate", type: "uint64" }, { name: "serviceId", type: "bytes32" },
+    { name: "inputHash", type: "bytes32" }, { name: "immediate", type: "bool" }
+  ], outputs: [] },
+  { type: "function", name: "acceptDeliveredPurchase", stateMutability: "nonpayable", inputs: [{ name: "purchaseId", type: "bytes32" }], outputs: [] },
   { type: "event", name: "PurchaseCommitted", anonymous: false, inputs: [
     { indexed: true, name: "purchaseId", type: "bytes32" }, { indexed: true, name: "debtor", type: "uint256" },
     { indexed: true, name: "creditor", type: "uint256" }, { indexed: false, name: "amount", type: "uint256" }
@@ -202,6 +211,9 @@ export default { async fetch(request: Request, env: Env, ctx: ExecutionContext):
     if (url.pathname === "/v1/chain/kernel-events" && request.method === "GET") {
       ctx.waitUntil(refreshReadModels(env).catch(error => {
         console.error("Kernel index refresh failed", error instanceof Error ? error.message : "unknown");
+      }));
+      ctx.waitUntil(advanceAutonomousCommercialRuns(env).catch(error => {
+        console.error("Event-driven autonomous advancement failed", error instanceof Error ? error.message : "unknown");
       }));
       return json(await latestIndexedKernelEvents(requireDb(env), kernelIndexScope(env)), 200, origin);
     }
@@ -288,7 +300,9 @@ export default { async fetch(request: Request, env: Env, ctx: ExecutionContext):
     return json({ error: "request_failed", message: "The request could not be completed" }, 500, origin);
   }
 }, async scheduled(_controller: ScheduledController, env: Env) {
-  await refreshReadModels(env);
+    await refreshReadModels(env);
+    try { await advanceAutonomousCommercialRuns(env); }
+    catch (error) { console.error("Autonomous commercial advancement failed", error instanceof Error ? error.message : "unknown"); }
   try { await reconcileScheduledCommercialRuns(env); }
   catch (error) { console.error(JSON.stringify({ event: "commercial_scheduler_failed", error: error instanceof Error ? error.message : "unknown" })); }
 } };
@@ -2053,7 +2067,7 @@ async function tickOwnerCommercialRun(orderId: string, request: Request, env: En
   return json({ saved, run: await getOwnerRunStatus(db, orderId, principal.walletAddress) }, 200, origin);
 }
 
-type CommercialDriverOptions = { request?: Request; origin?: string; allowBroadcast: boolean };
+type CommercialDriverOptions = { request?: Request; origin?: string; allowBroadcast: boolean; internal?: boolean };
 
 function commercialDriverFor(env: Env, db: D1Database, businessId: number, actorWallet: string,
   proof: TickProof, options: CommercialDriverOptions) {
@@ -2082,7 +2096,12 @@ function commercialDriverFor(env: Env, db: D1Database, businessId: number, actor
       if (saved?.resource_id !== order) throw new ApiError(409, "commercial_purchase_already_bound");
     },
     async deliver(purchaseId, input) {
-      if (!options.allowBroadcast || !options.request || !options.origin) return;
+      if (!options.allowBroadcast) return;
+      if (options.internal) {
+        await runAutonomousSupplierPurchase(db, env, actorWallet, purchaseId, input);
+        return;
+      }
+      if (!options.request || !options.origin) return;
       const headers = new Headers(options.request.headers);
       headers.delete("content-length"); headers.set("content-type", "application/json");
       headers.set("idempotency-key", `commercial-delivery-${purchaseId}`);
@@ -2115,6 +2134,251 @@ function commercialDriverFor(env: Env, db: D1Database, businessId: number, actor
   });
 }
 
+type AutonomousRunRow = {
+  order_id: string; business_id: string; state_json: string; revision: number;
+};
+
+type AutonomousIntentRow = {
+  order_id: string; purchase_id: string; business_id: string; supplier_business_id: string; service_id: string;
+  input_hash: string; amount_units: string; accept_by: number; delivery_deadline: number; acceptance_window: number;
+  due_date: number; immediate: number; quote_signature: string; operator_address: string; nonce: number;
+  tx_hash: string; signed_transaction: string; state: string; log_index: number | null;
+};
+
+const autonomousStages = ["normalize-csv", "operating-report", "assurance-check"] as const;
+
+async function recordAutonomousException(db: D1Database, orderId: string, reason: string, details: Record<string, unknown> = {}) {
+  await db.prepare(`INSERT INTO commercial_observations(order_id,observed_at,facts_json,exception)
+    VALUES(?,?,?,?) ON CONFLICT(order_id) DO UPDATE SET observed_at=excluded.observed_at,
+      facts_json=excluded.facts_json,exception=excluded.exception`)
+    .bind(orderId, Math.floor(Date.now() / 1000), JSON.stringify({ autonomous: true, ...details }), reason).run();
+}
+
+function operatorAccountFor(keyText: string | undefined) {
+  if (!keyText || !/^(0x)?[0-9a-fA-F]{64}$/.test(keyText)) return null;
+  const key = (keyText.startsWith("0x") ? keyText : `0x${keyText}`) as `0x${string}`;
+  return privateKeyToAccount(key);
+}
+
+async function signedAutonomousTerms(env: Env, providerBusinessId: number, payer: string, serviceId: string,
+  inputHash: `0x${string}`, amount: bigint, deliveryDeadline: bigint, acceptanceWindow: bigint, salt: `0x${string}`, providerKey: string) {
+  const provider = operatorAccountFor(providerKey);
+  if (!provider || !env.KERNEL_ADDRESS) throw new ApiError(503, "provider_operator_unavailable");
+  const terms = {
+    providerBusinessId: BigInt(providerBusinessId), payer: payer as `0x${string}`,
+    serviceId: keccak256(stringToHex(serviceId)), inputHash, price: amount, milestoneAmount: 0n,
+    milestoneRecipient: "0x0000000000000000000000000000000000000000" as `0x${string}`,
+    tokenAddress: env.TOKEN_ADDRESS as `0x${string}`, deliveryDeadline,
+    acceptanceWindow, salt
+  };
+  const typed = {
+    domain: { name: "MERCERY CommerceKernel", version: "2", chainId: Number(env.CHAIN_ID), verifyingContract: env.KERNEL_ADDRESS as `0x${string}` },
+    types: { QuoteTerms: [
+      { name: "providerBusinessId", type: "uint256" }, { name: "payer", type: "address" }, { name: "serviceId", type: "bytes32" },
+      { name: "inputHash", type: "bytes32" }, { name: "price", type: "uint256" }, { name: "milestoneAmount", type: "uint256" },
+      { name: "milestoneRecipient", type: "address" }, { name: "tokenAddress", type: "address" }, { name: "deliveryDeadline", type: "uint64" },
+      { name: "acceptanceWindow", type: "uint64" }, { name: "salt", type: "bytes32" }
+    ] }, primaryType: "QuoteTerms" as const, message: terms
+  } as const;
+  const signature = await provider.signTypedData(typed);
+  const recovered = await recoverAddress({ hash: hashTypedData(typed), signature });
+  if (recovered.toLowerCase() !== provider.address.toLowerCase()) throw new ApiError(503, "provider_quote_signature_invalid");
+  return { terms, signature, provider: provider.address.toLowerCase() };
+}
+
+async function autonomousCommitmentReceipt(env: Env, row: AutonomousIntentRow, owner: string) {
+  let tx: RpcTransaction | null; let receipt: RpcReceipt | null;
+  try {
+    [tx, receipt] = await Promise.all([
+      rpc<RpcTransaction | null>(env, "eth_getTransactionByHash", [row.tx_hash]),
+      rpc<RpcReceipt | null>(env, "eth_getTransactionReceipt", [row.tx_hash])
+    ]);
+  } catch { return { status: "pending" as const }; }
+  if (!tx || !receipt) return { status: "pending" as const };
+  if (receipt.status !== "0x1") return { status: "failed" as const, error: "commitment_receipt_reverted" };
+  if (tx.from.toLowerCase() !== row.operator_address.toLowerCase() || tx.to?.toLowerCase() !== env.KERNEL_ADDRESS?.toLowerCase()) {
+    return { status: "invalid" as const, error: "commitment_sender_or_target_mismatch" };
+  }
+  const block = await rpc<{ hash: string } | null>(env, "eth_getBlockByNumber", [receipt.blockNumber, false]);
+  const head = await rpc<string>(env, "eth_blockNumber", []);
+  const confirmations = BigInt(head) >= BigInt(receipt.blockNumber) ? Number(BigInt(head) - BigInt(receipt.blockNumber) + 1n) : 0;
+  if (!block?.hash || block.hash.toLowerCase() !== receipt.blockHash.toLowerCase()) return { status: "reorged" as const };
+  if (confirmations < Math.max(1, Number(env.CONFIRMATIONS || 1))) return { status: "pending" as const };
+  let matches: { logIndex: number }[] = [];
+  for (const log of receipt.logs) {
+    if (log.address.toLowerCase() !== env.KERNEL_ADDRESS?.toLowerCase()) continue;
+    try {
+      const args = decodeEventLog({ abi: serviceKernelAbi, eventName: "PurchaseCommitted", data: log.data,
+        topics: log.topics as [`0x${string}`, ...`0x${string}`[]], strict: true }).args;
+      if (args.purchaseId.toLowerCase() === row.purchase_id.toLowerCase() && BigInt(args.debtor) === BigInt(row.business_id)
+        && BigInt(args.creditor) === BigInt(row.supplier_business_id) && BigInt(args.amount) === BigInt(row.amount_units)) {
+        matches.push({ logIndex: Number(BigInt(log.logIndex)) });
+      }
+    } catch { /* unrelated log */ }
+  }
+  if (matches.length !== 1) return { status: "invalid" as const, error: "commitment_event_missing_or_ambiguous" };
+  await verifyFinancialEvent(env, Number(row.business_id), row.tx_hash, matches[0].logIndex, owner);
+  return { status: "confirmed" as const, logIndex: matches[0].logIndex, confirmations };
+}
+
+async function prepareAutonomousCommitment(env: Env, db: D1Database, run: AutonomousRunRow, input: string,
+  service: typeof services[number], terms: { expiresAt: number; suppliers: string[]; maximumUnits: string; maximumCumulativeUnits?: string; minimumMarginBps: number }) {
+  const debtorId = Number(run.business_id);
+  const debtor = await readKernelTuple(env, "businesses", [BigInt(debtorId)]);
+  const operator = operatorAccountFor(env.RELAYER_PRIVATE_KEY);
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  if (!operator || String(debtor[6]).toLowerCase() !== operator.address.toLowerCase() || !Boolean(debtor[11]) || BigInt(debtor[7] as bigint) <= BigInt(nowSeconds)) {
+    await recordAutonomousException(db, run.order_id, "owner_operator_authority_unconfigured", { businessId: run.business_id });
+    return null;
+  }
+  if (!terms.suppliers.includes(String(service.businessId))) {
+    await recordAutonomousException(db, run.order_id, "supplier_not_in_persistent_policy", { supplierBusinessId: service.businessId });
+    return null;
+  }
+  const provider = await readKernelTuple(env, "businesses", [BigInt(service.businessId)]);
+  const providerKey = providerKeyForService(env, service.id);
+  const providerOperator = operatorAccountFor(providerKey);
+  if (!providerOperator || String(provider[6]).toLowerCase() !== providerOperator.address.toLowerCase() || !Boolean(provider[11]) || BigInt(provider[7] as bigint) <= BigInt(nowSeconds)) {
+    await recordAutonomousException(db, run.order_id, "supplier_operator_authority_unconfigured", { supplierBusinessId: service.businessId });
+    return null;
+  }
+  const serviceHash = keccak256(stringToHex(service.id));
+  const [approvalData, permissionData] = await Promise.all([
+    rpc<`0x${string}`>(env, "eth_call", [{ to: env.KERNEL_ADDRESS, data: encodeFunctionData({ abi: serviceKernelAbi, functionName: "approvedSuppliers", args: [BigInt(debtorId), BigInt(service.businessId), serviceHash] }) }, "latest"]),
+    rpc<`0x${string}`>(env, "eth_call", [{ to: env.KERNEL_ADDRESS, data: encodeFunctionData({ abi: serviceKernelAbi, functionName: "quoteServicePermission", args: [BigInt(service.businessId), serviceHash] }) }, "latest"])
+  ]);
+  if (!Boolean(decodeFunctionResult({ abi: serviceKernelAbi, functionName: "approvedSuppliers", data: approvalData }))) {
+    await recordAutonomousException(db, run.order_id, "supplier_not_approved_for_service", { supplierBusinessId: service.businessId, serviceId: service.id });
+    return null;
+  }
+  if (!Boolean(decodeFunctionResult({ abi: serviceKernelAbi, functionName: "quoteServicePermission", data: permissionData }))) {
+    await recordAutonomousException(db, run.order_id, "supplier_service_permission_missing", { supplierBusinessId: service.businessId, serviceId: service.id });
+    return null;
+  }
+  const inputHash = keccak256(stringToHex(input));
+  const purchaseId = keccak256(stringToHex(`MERCERY_AUTONOMOUS:${env.CHAIN_ID}:${env.KERNEL_ADDRESS?.toLowerCase()}:${run.order_id}:${service.id}:${inputHash}`));
+  const existing = await db.prepare("SELECT * FROM commercial_commitment_intents WHERE order_id=?").bind(run.order_id).first<AutonomousIntentRow>();
+  if (existing) {
+    const checked = await autonomousCommitmentReceipt(env, existing, String(debtor[0]));
+    if (checked.status === "confirmed") {
+      await db.prepare("UPDATE commercial_commitment_intents SET state='confirmed',log_index=?,updated_at=? WHERE order_id=?")
+        .bind(checked.logIndex, now(), run.order_id).run();
+      await db.prepare(`INSERT INTO commercial_tick_proofs(chain_id,kernel,order_id,purchase_id,commitment_tx_hash,commitment_log_index,created_at,updated_at)
+        VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(order_id) DO UPDATE SET purchase_id=excluded.purchase_id,commitment_tx_hash=excluded.commitment_tx_hash,
+          commitment_log_index=excluded.commitment_log_index,updated_at=excluded.updated_at`)
+        .bind(Number(env.CHAIN_ID), env.KERNEL_ADDRESS!.toLowerCase(), run.order_id, existing.purchase_id, existing.tx_hash, checked.logIndex, now(), now()).run();
+      return existing;
+    }
+    if (checked.status === "pending" || checked.status === "reorged") {
+      try { await rpc<string>(env, "eth_sendRawTransaction", [existing.signed_transaction]); } catch { /* exact bytes are reconciled on the next tick */ }
+      return existing;
+    }
+    await recordAutonomousException(db, run.order_id, checked.error ?? "autonomous_commitment_failed", { purchaseId: existing.purchase_id });
+    return null;
+  }
+  const amount = BigInt(service.priceUnits);
+  const order = await commercialChain(env, db).order(run.order_id);
+  if (!order?.active) return null;
+  const enrollment = await db.prepare("SELECT terms_json FROM commercial_enrollments WHERE order_id=?").bind(run.order_id).first<{ terms_json: string }>();
+  if (!enrollment) return null;
+  const parsedTerms = terms;
+  const treasury = await commercialChain(env, db).treasury(run.business_id);
+  const money = (atomicUnits: bigint) => ({ asset: "tUSD8", decimals: 6, atomicUnits });
+  const policy = { id: keccak256(stringToHex(enrollment.terms_json)), version: 1, asset: "tUSD8", decimals: 6,
+    expiresAt: parsedTerms.expiresAt, minimumMarginBps: parsedTerms.minimumMarginBps, maximumPerOrder: money(BigInt(parsedTerms.maximumUnits)),
+    maximumCumulativeSpend: money(BigInt(parsedTerms.maximumCumulativeUnits ?? parsedTerms.maximumUnits)), approvedSuppliers: parsedTerms.suppliers,
+    approvedServices: autonomousStages as readonly string[] };
+  const decision = evaluateEnterprisePolicy(policy, {
+    enterpriseId: run.business_id, evaluatedAt: nowSeconds, orderId: run.order_id, supplierId: String(service.businessId), serviceId: service.id,
+    paymentMode: "deferred", estimatedRevenue: money(order.revenue), estimatedCost: money(amount), orderSpendToDate: money(treasury.orderSpendToDate ?? 0n),
+    requestedImmediateReservation: money(0n), cash: money(treasury.cash), reserves: money(treasury.reserves ?? 0n),
+    immediateReservations: money(treasury.pending), payables: money(treasury.payable), cumulativeSpend: money(treasury.cumulativeSpend ?? 0n)
+  });
+  if (decision.status !== "allow") {
+    await recordAutonomousException(db, run.order_id, decision.status === "deny" ? "autonomous_policy_denied" : "owner_approval_required",
+      { rules: decision.rules, availableCash: decision.outcome.availableCashBefore.atomicUnits.toString(), amount: amount.toString() });
+    return null;
+  }
+  const acceptBy = BigInt(nowSeconds + 300); const deliveryDeadline = BigInt(nowSeconds + 1800); const acceptanceWindow = 900n; const dueDate = BigInt(nowSeconds + 86400);
+  const quote = await signedAutonomousTerms(env, service.businessId, String(debtor[0]), service.id, inputHash, amount, deliveryDeadline, acceptanceWindow,
+    keccak256(stringToHex(`${purchaseId}:quote`)), providerKey!);
+  const data = encodeFunctionData({ abi: serviceKernelAbi, functionName: "commitPurchaseV2", args: [purchaseId, BigInt(debtorId), BigInt(service.businessId), amount,
+    acceptBy, deliveryDeadline, acceptanceWindow, dueDate, quote.terms.serviceId, inputHash, false] });
+  let nonceHex: string; let gasPriceHex: string; let gasHex: string;
+  try { [nonceHex, gasPriceHex, gasHex] = await Promise.all([
+    rpc<string>(env, "eth_getTransactionCount", [operator.address, "pending"]), rpc<string>(env, "eth_gasPrice", []),
+    rpc<string>(env, "eth_estimateGas", [{ from: operator.address, to: env.KERNEL_ADDRESS, data, value: "0x0" }])
+  ]); } catch { await recordAutonomousException(db, run.order_id, "autonomous_commitment_rpc_unavailable"); return null; }
+  const nonce = BigInt(nonceHex); const estimated = BigInt(gasHex);
+  const signed = await operator.signTransaction({ chainId: Number(env.CHAIN_ID), nonce: Number(nonce), gas: estimated + estimated / 5n + 10_000n,
+    gasPrice: BigInt(gasPriceHex), to: env.KERNEL_ADDRESS as `0x${string}`, value: 0n, data, type: "legacy" });
+  const txHash = keccak256(signed).toLowerCase(); const timestamp = now();
+  await db.prepare(`INSERT INTO commercial_commitment_intents(order_id,purchase_id,business_id,supplier_business_id,service_id,input_hash,amount_units,
+    accept_by,delivery_deadline,acceptance_window,due_date,immediate,quote_signature,operator_address,nonce,tx_hash,signed_transaction,state,created_at,updated_at)
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'prepared',?,?)`)
+    .bind(run.order_id, purchaseId, run.business_id, String(service.businessId), service.id, inputHash, amount.toString(), Number(acceptBy), Number(deliveryDeadline), Number(acceptanceWindow), Number(dueDate), 0,
+      quote.signature, operator.address.toLowerCase(), Number(nonce), txHash, signed, timestamp, timestamp).run();
+  try { await rpc<string>(env, "eth_sendRawTransaction", [signed]); } catch { /* the persisted bytes are the recovery source */ }
+  const persisted = await db.prepare("SELECT * FROM commercial_commitment_intents WHERE order_id=?").bind(run.order_id).first<AutonomousIntentRow>();
+  if (persisted) {
+    const checked = await autonomousCommitmentReceipt(env, persisted, String(debtor[0]));
+    if (checked.status === "confirmed") {
+      await db.prepare("UPDATE commercial_commitment_intents SET state='confirmed',log_index=?,updated_at=? WHERE order_id=?")
+        .bind(checked.logIndex, now(), run.order_id).run();
+      await db.prepare(`INSERT INTO commercial_tick_proofs(chain_id,kernel,order_id,purchase_id,commitment_tx_hash,commitment_log_index,created_at,updated_at)
+        VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(order_id) DO UPDATE SET purchase_id=excluded.purchase_id,commitment_tx_hash=excluded.commitment_tx_hash,
+          commitment_log_index=excluded.commitment_log_index,updated_at=excluded.updated_at`)
+        .bind(Number(env.CHAIN_ID), env.KERNEL_ADDRESS!.toLowerCase(), run.order_id, purchaseId, txHash, checked.logIndex, now(), now()).run();
+    }
+  }
+  return persisted ?? null;
+}
+
+async function advanceAutonomousCommercialRuns(env: Env) {
+  if (!env.RELAYER_PRIVATE_KEY || !env.KERNEL_ADDRESS) return [];
+  const db = requireDb(env); const timestamp = Math.floor(Date.now() / 1000);
+  const rows = await db.prepare(`SELECT r.order_id,r.business_id,r.state_json,r.revision FROM commercial_runs r
+    JOIN commercial_enrollments e ON e.order_id=r.order_id
+    WHERE r.next_run<=? AND r.lease_until<=? AND NOT EXISTS(SELECT 1 FROM commercial_tick_proofs p WHERE p.order_id=r.order_id AND p.kernel=?)
+    ORDER BY r.next_run,r.order_id LIMIT 10`).bind(timestamp, timestamp, env.KERNEL_ADDRESS.toLowerCase()).all<AutonomousRunRow>();
+  const outcomes: { orderId: string; status: string }[] = [];
+  for (const run of rows.results) {
+    try {
+      const state = JSON.parse(run.state_json) as { input: string; results: { artifact: string; settledCost: string }[]; blocked?: string };
+      if (state.blocked || state.results.length >= autonomousStages.length) { outcomes.push({ orderId: run.order_id, status: "idle" }); continue; }
+      const enrollment = await db.prepare("SELECT terms_json FROM commercial_enrollments WHERE order_id=?").bind(run.order_id).first<{ terms_json: string }>();
+      if (!enrollment) continue;
+      const terms = JSON.parse(enrollment.terms_json) as { expiresAt: number; maximumUnits: string; maximumCumulativeUnits?: string; minimumMarginBps: number; suppliers: string[] };
+      const input = state.results.at(-1)?.artifact ?? state.input;
+      const service = services.find(item => item.id === autonomousStages[state.results.length]);
+      if (!service) continue;
+      const result = await prepareAutonomousCommitment(env, db, run, input, service, terms);
+      outcomes.push({ orderId: run.order_id, status: result ? "prepared_or_reconciled" : "escalated_or_waiting" });
+    } catch (error) {
+      await recordAutonomousException(db, run.order_id, "autonomous_tick_failed", { message: error instanceof Error ? error.message.slice(0, 120) : "unknown" });
+      outcomes.push({ orderId: run.order_id, status: "retry" });
+    }
+  }
+  return outcomes;
+}
+
+async function runAutonomousSupplierPurchase(db: D1Database, env: Env, debtorOwner: string, purchaseId: string, input: string) {
+  const inputType: "csv" | "json" = (() => { try { JSON.parse(input); return "json"; } catch { return "csv"; } })();
+  const existing = await db.prepare(`SELECT purchase_id,job_id,debtor_business_id,supplier_business_id,service_id,input_hash,input_digest,state,delivery_hash
+    FROM supplier_purchase_workflows WHERE purchase_id=?`).bind(purchaseId).first<Record<string, unknown> & { job_id: string; input_digest: string; service_id: string; delivery_hash: string | null }>();
+  const purchase = await verifySupplierPurchase(env, debtorOwner, purchaseId, input, inputType, existing?.delivery_hash ?? undefined);
+  const principal: Principal = { userId: `autonomous:${purchase.debtorBusinessId}`, walletAddress: debtorOwner.toLowerCase(), sessionId: "autonomous" };
+  const jobId = existing?.job_id ?? await persistSupplierPurchase(db, principal, purchase, { purchaseId, input, inputType }, purchase.inputDigest, id());
+  const job = await db.prepare("SELECT * FROM jobs WHERE id=?").bind(jobId).first<JobRow>();
+  const saved = await db.prepare("SELECT user_id,owner_address,input_text,input_type FROM job_inputs WHERE job_id=?").bind(jobId).first<StoredServiceInput>();
+  if (!job || !saved) throw new ApiError(503, "autonomous_supplier_job_unavailable");
+  if (job.state === "completed") return;
+  const actor = principal.userId; const idemKey = `autonomous-delivery-${purchaseId}`; const requestDigest = await digest(`autonomous\n${purchaseId}\n${purchase.inputDigest}`); const leaseOwner = `autonomous-${purchaseId}`;
+  await db.prepare(`INSERT OR IGNORE INTO idempotency_keys(actor,key,request_digest,resource_id,state,lease_owner,lease_until,created_at,updated_at)
+    VALUES(?,?,?,?, 'processing',?,?,?,?)`).bind(actor, idemKey, requestDigest, jobId, leaseOwner, new Date(Date.now() + 120000).toISOString(), now(), now()).run();
+  return executeSupplierPurchase(db, env, principal, job, saved, purchase, leaseOwner, actor, idemKey, requestDigest);
+}
+
 async function reconcileScheduledCommercialRuns(env: Env) {
   const db = requireDb(env); const kernel = env.KERNEL_ADDRESS?.toLowerCase();
   if (!kernel) return [];
@@ -2132,9 +2396,8 @@ async function reconcileScheduledCommercialRuns(env: Env) {
     const proof: TickProof = { purchaseId: row.purchase_id, commitment: { txHash: row.commitment_tx_hash, logIndex: row.commitment_log_index },
       ...(row.acceptance_tx_hash && row.acceptance_log_index !== null ? { acceptance: { txHash: row.acceptance_tx_hash, logIndex: row.acceptance_log_index } } : {}) };
     try {
-      const driver = commercialDriverFor(env, db, Number(row.business_id), row.owner_address, proof, { allowBroadcast: false });
+      const driver = commercialDriverFor(env, db, Number(row.business_id), row.owner_address, proof, { allowBroadcast: true, internal: true });
       const ports = commercialPorts(db, commercialChain(env, db), driver, "tUSD8");
-      ports.reconcileOnly = true;
       const saved = await checkpointCommercialRun(db, row.order_id, ports, Math.floor(Date.now() / 1000));
       outcomes.push({ orderId: row.order_id, status: saved ? "reconciled" : "busy" });
     } catch (error) {

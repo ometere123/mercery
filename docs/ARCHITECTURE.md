@@ -1,4 +1,4 @@
-# MERCERY architecture and deployed topology
+# Mercery architecture and deployed topology
 
 This document describes the active V4 sources, retained infrastructure, and the evidence boundary of each layer.
 

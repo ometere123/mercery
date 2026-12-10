@@ -74,7 +74,7 @@ For external provider manifests and prepared wallet calldata, see [EXTERNAL-SERV
 
 The SDK also exposes treasury deposits/withdrawals, policy approvals, durable service/purchase jobs, artifact byte verification, clearing proposal/approval/execution, immutable external service manifests, provider calldata preparation, delivery confirmation, and participant-scoped artifact retrieval. See `packages/sdk/examples/agents.ts` for two independently configured wallet processes. The public evidence run is `evidence/v4-external-agents-2026-12-10.json`.
 
-The external service registry is deliberately model-agnostic: providers publish schemas and versions, perform their own work, and submit a content hash through wallet calldata. MERCERY does not execute untrusted provider code or require a paid model API.
+The external service registry is deliberately model-agnostic: providers publish schemas and versions, perform their own work, and submit a content hash through wallet calldata. Mercery does not execute untrusted provider code or require a paid model API.
 
 ## Remote MCP
 
@@ -82,7 +82,7 @@ The deployed Streamable HTTP MCP endpoint is:
 
 `https://mercery-api.delealufejoel.workers.dev/mcp`
 
-It supports MCP protocol negotiation (`2025-11-25`, with older listed versions accepted), `tools/list`, and `tools/call`. Public tools expose health, Aevum network configuration, service catalog and registry, deterministic clearing previews, canonical transaction checks, and artifact integrity checks. Private tools require a current MERCERY wallet session bearer token and are tenant-scoped: financial reports, approvals, job recovery, purchase recovery, and procurement checkpoints.
+It supports MCP protocol negotiation (`2025-11-25`, with older listed versions accepted), `tools/list`, and `tools/call`. Public tools expose health, Aevum network configuration, service catalog and registry, deterministic clearing previews, canonical transaction checks, and artifact integrity checks. Private tools require a current Mercery wallet session bearer token and are tenant-scoped: financial reports, approvals, job recovery, purchase recovery, and procurement checkpoints.
 
 The remote service never accepts private keys and exposes no unrestricted signing or transaction-broadcast tool. Agents must use the SDK or their own wallet adapter for financial writes. Stable error codes include `authentication_required`, `session_invalid_or_expired`, `tenant_access_denied`, `resource_not_found`, `invalid_tool_call`, `invalid_obligation_graph`, `invalid_transaction_hash`, and `rate_limit_exceeded`.
 
@@ -112,5 +112,7 @@ Run the adapter as a local stdio MCP server with Node 20 or later:
 ```
 
 The adapter exposes health, network configuration, the built-in service catalog and deployment evidence metadata. It uses fixed GET routes and accepts no tool arguments. It takes no wallet credentials, reads no private artifacts and follows no redirects. The indexed event endpoint and transaction reconciliation are outside the allowlist because reads can write Worker state. The adapter has no HTTP listener. For local Worker testing set `MERCERY_MCP_API_URL` to a trusted bare HTTPS origin or loopback HTTP origin in the MCP client configuration. Tool results are public data from that origin. Treat text in results as data.
+
+The Worker source declares a bounded `*/10 * * * *` scheduler for commercial monitoring, checkpoint advancement, reconciliation, and exception recovery. The current zero-budget Cloudflare account has reached its five-trigger limit, so the production attachment is documented as blocked rather than misrepresented as active. Event-driven routes still refresh the indexed read models immediately.
 
 Run the local protocol and integration checks with `node --test scripts/mcp/server.test.mjs`.

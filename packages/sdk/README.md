@@ -1,6 +1,8 @@
 # @mercery/sdk
 
-Typed TypeScript client for MERCERY’s wallet-authenticated Aevum commerce API and CommerceKernel.
+TypeScript SDK for wallet-authorized Mercery commerce on QDay Aevum.
+
+Typed TypeScript client for Mercery’s wallet-authenticated Aevum commerce API and CommerceKernel.
 
 ```sh
 npm install @mercery/sdk viem

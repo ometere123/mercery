@@ -2,7 +2,7 @@
   "name": "@mercery/protocol",
   "private": false,
   "version": "0.2.0",
-  "description": "Typed Aevum 44005 network configuration and MERCERY CommerceKernel ABI constants.",
+  "description": "Typed Aevum 44005 network configuration and Mercery CommerceKernel ABI constants.",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/ometere123/mercery.git", "directory": "packages/protocol" },
   "bugs": { "url": "https://github.com/ometere123/mercery/issues" },

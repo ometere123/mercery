@@ -1,0 +1,31 @@
+{
+  "checkedAt": "2026-12-10T18:17:00Z",
+  "worker": "mercery-api",
+  "accountId": "ee6e81060aab737063fa178982e86d4f",
+  "deploymentId": "0c05790cdd5649ccaba5f1f50617ce88",
+  "scriptTag": "0c9dcae300ef441c96157bd5be9b3463",
+  "handlers": ["fetch", "scheduled"],
+  "d1": {
+    "name": "mercery",
+    "id": "5375e789-0ce8-49b3-8c04-1adbe15bef06",
+    "migration": "0014_autonomous_commitments.sql",
+    "migrationResult": "CREATE TABLE and index applied through the Cloudflare D1 API; existing records preserved"
+  },
+  "liveChecks": {
+    "health": { "url": "https://mercery-api.delealufejoel.workers.dev/v1/health", "status": 200 },
+    "mcpGet": { "url": "https://mercery-api.delealufejoel.workers.dev/mcp", "status": 405, "expected": "streamable_http_post_required" },
+    "d1IntentTable": "present"
+  },
+  "autonomousExecution": {
+    "sourceBehavior": "bounded procurement persists exact signed commitment bytes before broadcast and reconciles the same purchase identity",
+    "authorization": "RELAYER_PRIVATE_KEY is usable only when its derived address matches the active debtor business operator, expiry, policy, supplier approval, and provider permission",
+    "productionBroadcast": "not claimed; no eligible debtor-side operator secret was verified in this build environment"
+  },
+  "cron": {
+    "requested": "*/10 * * * *",
+    "configuredInWrangler": true,
+    "productionStatus": "blocked by account-level free-tier limit",
+    "cloudflareError": "10072: account has reached the Workers Free limit of 5 cron triggers per account",
+    "schedulesObservedForMerceryApi": []
+  }
+}
