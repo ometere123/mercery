@@ -138,11 +138,11 @@ The superseded V2 deployment and receipts are retained in deployments/aevum-4400
 
 ## Infrastructure and test evidence
 
-The existing Cloudflare Worker `mercery-api` and D1 database `mercery` are preserved and point to V4. The bounded RPC event scan is deployed to the existing Worker; deployment ID, exact uploaded module digest, retained D1/secrets bindings, health and evidence checks are recorded in `evidence/worker-recovery-deployment-2026-12-10.json`. The existing Vercel project `mercery` is retained and its kernel/deploy-block configuration points to V4. The pushed `main` source was deployed to Vercel production, reached READY, and was assigned to `mercery.vercel.app`; the public domain returned HTTP 200. A public customer wallet purchase, response-loss recovery, artifact retrieval and acceptance are verified for one V4 order in `evidence/v4-public-customer-checkout-2026-12-10.json` and its independent verifier output.
+The existing Cloudflare Worker `mercery-api` and D1 database `mercery` are preserved and point to V4. The bounded RPC event scan is deployed to the existing Worker; deployment ID, exact uploaded module digest, retained D1/secrets bindings, health and evidence checks are recorded in `evidence/worker-recovery-deployment-2026-12-10.json`. The existing Vercel project `mercery` (`prj_0RvJpVweZkvhJ4CFh6HzuSrqe3g1`, team `team_zqLSqTEYuxYTP42pCCst09F3`) is retained and its kernel/deploy-block configuration points to V4. The production deployment for pushed `main` source (`dpl_5gkejVXS7WrMsphVQbtqA6s4h3DN`) reached READY, was assigned to `mercery.vercel.app`, and returned HTTP 200 on `/`, `/developer`, and `/developer/openapi.json`; its source SHA was `79dd98c87402aab800391df563935949da1e6794`. The final release handoff repeats this check against the final source commit. A public customer wallet purchase, response-loss recovery, artifact retrieval and acceptance are verified for one V4 order in `evidence/v4-public-customer-checkout-2026-12-10.json` and its independent verifier output.
 
 Most recent local verification:
-- Foundry: 40 passed, 0 failed, 0 skipped: 22 kernel regressions, 9 adversarial clearing tests, 8 release-gate regressions, and one Aevum token fork test. Fuzz and randomized obligation graphs each ran 256 cases.
-- API: 16 passed in the latest run.
+- Foundry: 44 passed, 0 failed, 0 skipped: 22 kernel regressions, 9 adversarial clearing tests, 8 release-gate regressions, 4 customer-cancellation tests, and one Aevum token fork test. Fuzz and randomized obligation graphs each ran 256 cases.
+- API: 29 passed in the latest run, including external service registry and provider-delivery coverage.
 - Next.js optimized production build: passed.
 - API TypeScript check: passed.
 - Playwright workspace suite: passed at 320, 390, 768, 1024 and 1440 px. Wallet/provider transaction behavior is mocked in these tests.

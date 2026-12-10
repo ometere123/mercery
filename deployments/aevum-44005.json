@@ -129,7 +129,7 @@
   },
   "verification": {
     "confirmations": 2,
-    "observedLatestBlock": 5347294,
+    "observedLatestBlock": 5348252,
     "currentEscrowUnits": "0",
     "currentKernelTokenBalanceUnits": "0",
     "currentVaultBalances": [
@@ -3822,7 +3822,7 @@
     },
     "restrictedClearingEvidence": "evidence/v4-restricted-clearing-2026-12-10.json",
     "releaseConfiguration": {
-      "observedAtBlock": 5347294,
+      "observedAtBlock": 5348252,
       "businesses": [
         {
           "businessId": 1,
@@ -3909,7 +3909,7 @@
         }
       ]
     },
-    "verifiedAt": "2026-12-10T11:05:19.758Z",
+    "verifiedAt": "2026-12-10T11:27:34.868Z",
     "treasuryMigration": "evidence/v3-v4-treasury-migration.json",
     "clearing": {
       "batchHash": "0xf047a51adbaf6f59d4633fb9936cfcd128e3b8f6c25195d7313b7894ad8df98a",
