@@ -1,0 +1,405 @@
+{
+  "chainId": 44005,
+  "kernel": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+  "worker": "https://mercery-api.delealufejoel.workers.dev",
+  "input": "date,category,amount,description\n2026-12-10,treasury,0.10,V4 treasury deposit 0x6bda304225717d9c98260301575c3df2ac5a0d331b57a96bef462659889fbaa6\n2026-12-10,treasury,0.02,V4 treasury deposit 0xec2efd8e608b98fc7a3ad4ed4108dcb3ac2b585edd6d70062595370368ba21cf\n2026-12-10,treasury,0.03,V4 treasury deposit 0x0db9407ee5252216e65027f0176b5a56635d33d7c79fb768618f647838ffdb21\n",
+  "deposits": [
+    {
+      "businessId": 1,
+      "hash": "0x6bda304225717d9c98260301575c3df2ac5a0d331b57a96bef462659889fbaa6",
+      "blockNumber": "5322345",
+      "blockHash": "0x28b55b4beb3fcbaeae12bfc04930ebaeff8518858d8bebae04611a88e7c421fe",
+      "gasUsed": "63432",
+      "feeWei": "95148000000000",
+      "amountUnits": "100000",
+      "csv": "2026-12-10,treasury,0.10,V4 treasury deposit 0x6bda304225717d9c98260301575c3df2ac5a0d331b57a96bef462659889fbaa6"
+    },
+    {
+      "businessId": 2,
+      "hash": "0xec2efd8e608b98fc7a3ad4ed4108dcb3ac2b585edd6d70062595370368ba21cf",
+      "blockNumber": "5322425",
+      "blockHash": "0x2d985a8b6e0b4fd3dc19562e2940636b068113bd1aab279978d91b2d89c15b75",
+      "gasUsed": "63420",
+      "feeWei": "95130000000000",
+      "amountUnits": "20000",
+      "csv": "2026-12-10,treasury,0.02,V4 treasury deposit 0xec2efd8e608b98fc7a3ad4ed4108dcb3ac2b585edd6d70062595370368ba21cf"
+    },
+    {
+      "businessId": 3,
+      "hash": "0x0db9407ee5252216e65027f0176b5a56635d33d7c79fb768618f647838ffdb21",
+      "blockNumber": "5322554",
+      "blockHash": "0x138084d261870568715d82fe312246fe16e317c2b5f0ec298ec8f66aa6732e50",
+      "gasUsed": "63420",
+      "feeWei": "95130000000000",
+      "amountUnits": "30000",
+      "csv": "2026-12-10,treasury,0.03,V4 treasury deposit 0x0db9407ee5252216e65027f0176b5a56635d33d7c79fb768618f647838ffdb21"
+    }
+  ],
+  "orderId": "0x7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d",
+  "records": {
+    "topUp": {
+      "hash": "0x2a90dda3df96fd80d6e9e82d87886858d9eb118566cfb793dc2f353282c0bf03",
+      "blockNumber": "5337722",
+      "blockHash": "0xcf36b3163bb0bcf99f3c377ea5d0dc788ff908545b24f77f3423c3db3fc30d3b",
+      "gasUsed": "62383",
+      "feeWei": "1247660000",
+      "amountUnits": "120000",
+      "from": "0xe7DDfC3244c1FE0a619a7a8B763d872B9154313b"
+    },
+    "approval": {
+      "hash": "0x12527ee86a23e54be5a2c15b2852dc6fecd0c5a258bdf6190f9655e543aee8ec",
+      "blockNumber": "5337729",
+      "blockHash": "0x73fbdb74ca487a707aae9d1a3b9d3e9ecbe02db37b489b36a1f1ae7989313b2e",
+      "gasUsed": "55580",
+      "feeWei": "1111600000"
+    },
+    "funding": {
+      "hash": "0x3e0ae24478a8136ea9b44716e9058fb705049ce3ca3ff87e1125d21a33c22c98",
+      "blockNumber": "5337734",
+      "blockHash": "0x75ed79ab1f807b306bf9e5149feb730ffdad51a135a8237f54263be3c1dd5403",
+      "gasUsed": "547771",
+      "feeWei": "10955420000",
+      "amountUnits": "120000",
+      "recipient": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+      "before": {
+        "sender": "120000",
+        "recipient": "0",
+        "escrow": "0",
+        "kernelBalance": "0",
+        "status": 0,
+        "released": "0",
+        "refunded": "0",
+        "restrictedForOrder": "0",
+        "deliveryHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "milestoneRecipient": "0x0000000000000000000000000000000000000000"
+      },
+      "after": {
+        "sender": "0",
+        "recipient": "120000",
+        "escrow": "120000",
+        "kernelBalance": "120000",
+        "status": 1,
+        "released": "0",
+        "refunded": "0",
+        "restrictedForOrder": "120000",
+        "deliveryHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "milestoneRecipient": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA"
+      }
+    },
+    "clearing": {
+      "hash": "0x932f10acd4ec4e3fe360ce690d5abcf875cfd26706af44bb3f7c2889d7d88fee",
+      "blockNumber": "5337885",
+      "blockHash": "0xb4c2d241ba98ba0b435df78e7c624fc8d54902568929020ba6d67c623a9f9447",
+      "gasUsed": "191699",
+      "feeWei": "3833980000",
+      "batchHash": "0x9047c26aef2eb10ec003df47f248c2b8dd2581d1b2baadbf15b8f9855215568f",
+      "gross": "85000",
+      "residual": "30000",
+      "orderId": "0x7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d",
+      "before": {
+        "sender": "0",
+        "recipient": "120000",
+        "escrow": "120000",
+        "kernelBalance": "120000",
+        "status": 1,
+        "released": "0",
+        "refunded": "0",
+        "restrictedForOrder": "120000",
+        "deliveryHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "milestoneRecipient": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA"
+      },
+      "after": {
+        "sender": "0",
+        "recipient": "120000",
+        "escrow": "120000",
+        "kernelBalance": "120000",
+        "status": 1,
+        "released": "0",
+        "refunded": "0",
+        "restrictedForOrder": "120000",
+        "deliveryHash": "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "milestoneRecipient": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA"
+      }
+    },
+    "delivery": {
+      "hash": "0x0d74210543956a0a9891f59effc5fc952a508fc47ef513ced4b43d7d141e8e41",
+      "blockNumber": "5337926",
+      "blockHash": "0xa00daace4b934770965bfa58ed2065e17f0a4149fe71625567cc9a4ccec3afbe",
+      "gasUsed": "72609",
+      "feeWei": "72609000000000",
+      "jobId": "d1fee04b-9207-41d9-a549-43ca5b586fc5",
+      "outputDigest": "e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+      "artifactId": "d1fee04b-9207-41d9-a549-43ca5b586fc5:result",
+      "artifactDigest": "8af5369327da2c561e28f448c798d240ea3332172e54f49fe154d0835056f277",
+      "artifact": {
+        "serviceId": "operating-report",
+        "serviceVersion": "report-1.0.0",
+        "inputDigest": "0079fdbd89595a294068b3b995b14c3af25a0b10ed52e71e601a8ab3e0fb7ab5",
+        "outputDigest": "e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+        "artifacts": [
+          {
+            "id": "d1fee04b-9207-41d9-a549-43ca5b586fc5:0",
+            "name": "operating-report.html",
+            "contentType": "text/html; charset=utf-8",
+            "digest": "f95ad58c91ccea9e0951dbbe77fe9a2c5a3bb7e8ccb94641f18eceac57171617",
+            "sizeBytes": 751,
+            "artifactUrl": "/v1/artifacts/d1fee04b-9207-41d9-a549-43ca5b586fc5%3A0"
+          },
+          {
+            "id": "d1fee04b-9207-41d9-a549-43ca5b586fc5:1",
+            "name": "operating-report.json",
+            "contentType": "application/json",
+            "digest": "fa2bf743c56b28b792f920d841ce132a5b44e79c822a1b09289e70191e50539f",
+            "sizeBytes": 1539,
+            "artifactUrl": "/v1/artifacts/d1fee04b-9207-41d9-a549-43ca5b586fc5%3A1"
+          }
+        ],
+        "rowCount": 3,
+        "duplicateRowsRemoved": 0,
+        "totalCents": 15,
+        "totalsByCategory": {
+          "treasury": 15
+        },
+        "anomalies": []
+      }
+    },
+    "recovery": {
+      "requestDigest": "ce7fd6736dc25d6992578b4a5e52f3808a9a0f9b925fb99fe60bfde921140eb8",
+      "idempotencyKey": "service-7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d",
+      "fundingEventCount": 1,
+      "inspectedThroughBlock": "5337929",
+      "originalFundingHash": "0x3e0ae24478a8136ea9b44716e9058fb705049ce3ca3ff87e1125d21a33c22c98",
+      "recoveredJobId": "d1fee04b-9207-41d9-a549-43ca5b586fc5",
+      "recoveredOutputDigest": "e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+      "recoveredDeliveryHash": "0x0d74210543956a0a9891f59effc5fc952a508fc47ef513ced4b43d7d141e8e41",
+      "matchedObservedJob": true,
+      "matchedObservedOutput": false,
+      "matchedObservedDelivery": false
+    },
+    "milestone": {
+      "hash": "0xafa32628309f47c3fc4222ab2db7db990169cdd207319e8e6733efa984f89789",
+      "blockNumber": "5337948",
+      "blockHash": "0x907d9212918dfcfbbc2b623afc1925ae19ec21ecc4901c58396a588857a05558",
+      "gasUsed": "99583",
+      "feeWei": "1991660000",
+      "amountUnits": "20000",
+      "recipient": "0x4646fa7dfc1362cc2c9c9cb6a7aa53caae0f2fda",
+      "before": {
+        "sender": "120000",
+        "recipient": "10000",
+        "escrow": "120000",
+        "kernelBalance": "120000",
+        "status": 2,
+        "released": "0",
+        "refunded": "0",
+        "restrictedForOrder": "120000",
+        "deliveryHash": "0xe65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+        "milestoneRecipient": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA"
+      },
+      "after": {
+        "sender": "100000",
+        "recipient": "30000",
+        "escrow": "100000",
+        "kernelBalance": "100000",
+        "status": 3,
+        "released": "20000",
+        "refunded": "0",
+        "restrictedForOrder": "100000",
+        "deliveryHash": "0xe65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+        "milestoneRecipient": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA"
+      }
+    },
+    "redeliver": {
+      "hash": "0x48fe29c18fceeab4f3b6b889f6f8dbb0249cdd16b54e4ffacc27b596bf566254",
+      "blockNumber": "5337962",
+      "blockHash": "0x79181ab52b06e4c26d7ae375115f48aa61d56077c9b0cbea2b6a9cf0dd5321a8",
+      "gasUsed": "50527",
+      "feeWei": "1010540000",
+      "providerOwner": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+      "deliveryHash": "0xe65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+      "acceptanceEnd": "1796890823",
+      "remainingEscrowUnits": "100000",
+      "escrowBefore": "100000",
+      "escrowAfter": "100000"
+    },
+    "accept": {
+      "hash": "0xeda2754e5e05759d8ba3a260f6fa751886423f98d35e8c962fa289702ecd6a97",
+      "blockNumber": "5337968",
+      "blockHash": "0x9260e923edbce3f3b84bb88e7c93aaf11a31a1a5a2b5e3c99aeaac98a1bafa39",
+      "gasUsed": "100448",
+      "feeWei": "2008960000",
+      "amountUnits": "100000",
+      "recipient": "0x82167c889538194A908605bCC485486B4Ea458C6",
+      "before": {
+        "sender": "100000",
+        "recipient": "0",
+        "escrow": "100000",
+        "kernelBalance": "100000",
+        "status": 2,
+        "released": "20000",
+        "refunded": "0",
+        "restrictedForOrder": "100000",
+        "deliveryHash": "0xe65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+        "milestoneRecipient": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA"
+      },
+      "after": {
+        "sender": "0",
+        "recipient": "100000",
+        "escrow": "0",
+        "kernelBalance": "0",
+        "status": 4,
+        "released": "120000",
+        "refunded": "0",
+        "restrictedForOrder": "0",
+        "deliveryHash": "0xe65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+        "milestoneRecipient": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA"
+      }
+    }
+  },
+  "quoteBody": "{\"serviceId\":\"operating-report\",\"input\":\"date,category,amount,description\\n2026-12-10,treasury,0.10,V4 treasury deposit 0x6bda304225717d9c98260301575c3df2ac5a0d331b57a96bef462659889fbaa6\\n2026-12-10,treasury,0.02,V4 treasury deposit 0xec2efd8e608b98fc7a3ad4ed4108dcb3ac2b585edd6d70062595370368ba21cf\\n2026-12-10,treasury,0.03,V4 treasury deposit 0x0db9407ee5252216e65027f0176b5a56635d33d7c79fb768618f647838ffdb21\\n\",\"inputType\":\"csv\",\"payer\":\"0x9ee56B65c32BFefC6276E4a4a54dE9D2b08A6Db0\"}",
+  "quote": {
+    "state": "signed",
+    "quoteId": "0xd535474a7fe6b3ba5a8ce67d904b12c034872878262b0034f7a118165f46b8de",
+    "digest": "0xd535474a7fe6b3ba5a8ce67d904b12c034872878262b0034f7a118165f46b8de",
+    "terms": {
+      "providerBusinessId": "1",
+      "payer": "0x9ee56b65c32bfefc6276e4a4a54de9d2b08a6db0",
+      "serviceId": "0xf258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6",
+      "inputHash": "0x578d35c44066a8008145bf030eb6cd5975a86144ddc20ec776850b069f9415e1",
+      "price": "120000",
+      "milestoneAmount": "20000",
+      "milestoneRecipient": "0x4646fa7dfc1362cc2c9c9cb6a7aa53caae0f2fda",
+      "tokenAddress": "0x456569838f1d43009a91eba4263147afd7233483",
+      "deliveryDeadline": "1796969408",
+      "acceptanceWindow": "7200",
+      "salt": "0xb7cd11be8f286f0057201da04e1fa23fb9dbeb07469dbc137e4cfade1762342f"
+    },
+    "signature": "0x6a760c63531e5f0419bf69302725cd273c2e41ada52195601b39a922536f86f81b2d3c19f782c6ac10e9dbd459499164ffc2b3abcdcd32739db4f6726e0f839e1c",
+    "signer": "0x5fD42e4AD10D9A4D684C7460378FEB03f8E6C7bB",
+    "domain": {
+      "name": "MERCERY CommerceKernel",
+      "version": "2",
+      "chainId": 44005,
+      "verifyingContract": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2"
+    },
+    "primaryType": "QuoteTerms",
+    "service": {
+      "id": "operating-report",
+      "version": "report-1.0.0"
+    },
+    "inputDigest": "0079fdbd89595a294068b3b995b14c3af25a0b10ed52e71e601a8ab3e0fb7ab5",
+    "inputType": "csv",
+    "chainId": 44005,
+    "kernelAddress": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+    "tokenAddress": "0x456569838f1d43009a91eba4263147afd7233483",
+    "tokenDecimals": 6,
+    "funded": false,
+    "paymentStatus": "not_funded",
+    "fundingNote": "This response is a signed quote only. No funding or payment is asserted."
+  },
+  "topUp": {
+    "from": "0xe7DDfC3244c1FE0a619a7a8B763d872B9154313b",
+    "amount": "120000"
+  },
+  "jobBody": "{\"orderId\":\"0x7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d\",\"fundingTxHash\":\"0x3e0ae24478a8136ea9b44716e9058fb705049ce3ca3ff87e1125d21a33c22c98\",\"serviceId\":\"operating-report\",\"input\":\"date,category,amount,description\\n2026-12-10,treasury,0.10,V4 treasury deposit 0x6bda304225717d9c98260301575c3df2ac5a0d331b57a96bef462659889fbaa6\\n2026-12-10,treasury,0.02,V4 treasury deposit 0xec2efd8e608b98fc7a3ad4ed4108dcb3ac2b585edd6d70062595370368ba21cf\\n2026-12-10,treasury,0.03,V4 treasury deposit 0x0db9407ee5252216e65027f0176b5a56635d33d7c79fb768618f647838ffdb21\\n\",\"inputType\":\"csv\"}",
+  "jobKey": "service-7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d",
+  "deliverySubmissionStarted": true,
+  "jobId": "d1fee04b-9207-41d9-a549-43ca5b586fc5",
+  "job": {
+    "jobId": "d1fee04b-9207-41d9-a549-43ca5b586fc5",
+    "orderId": "0x7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d",
+    "serviceId": "operating-report",
+    "serviceVersion": "report-1.0.0",
+    "state": "completed",
+    "artifactUrl": "/v1/artifacts/d1fee04b-9207-41d9-a549-43ca5b586fc5%3Aresult",
+    "inputDigest": "0079fdbd89595a294068b3b995b14c3af25a0b10ed52e71e601a8ab3e0fb7ab5",
+    "outputDigest": "e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+    "funding": {
+      "verified": true,
+      "chainId": 44005,
+      "transactionHash": "0x3e0ae24478a8136ea9b44716e9058fb705049ce3ca3ff87e1125d21a33c22c98",
+      "orderId": "0x7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d",
+      "quoteId": "0xd535474a7fe6b3ba5a8ce67d904b12c034872878262b0034f7a118165f46b8de",
+      "amountUnits": "120000",
+      "blockNumber": 5337734,
+      "blockHash": "0x75ed79ab1f807b306bf9e5149feb730ffdad51a135a8237f54263be3c1dd5403",
+      "confirmations": 190,
+      "canonical": true
+    },
+    "artifacts": [
+      {
+        "id": "d1fee04b-9207-41d9-a549-43ca5b586fc5:0",
+        "name": "operating-report.html",
+        "contentType": "text/html; charset=utf-8",
+        "digest": "f95ad58c91ccea9e0951dbbe77fe9a2c5a3bb7e8ccb94641f18eceac57171617",
+        "sizeBytes": 751,
+        "artifactUrl": "/v1/artifacts/d1fee04b-9207-41d9-a549-43ca5b586fc5%3A0"
+      },
+      {
+        "id": "d1fee04b-9207-41d9-a549-43ca5b586fc5:1",
+        "name": "operating-report.json",
+        "contentType": "application/json",
+        "digest": "fa2bf743c56b28b792f920d841ce132a5b44e79c822a1b09289e70191e50539f",
+        "sizeBytes": 1539,
+        "artifactUrl": "/v1/artifacts/d1fee04b-9207-41d9-a549-43ca5b586fc5%3A1"
+      },
+      {
+        "id": "d1fee04b-9207-41d9-a549-43ca5b586fc5:result",
+        "name": "service-result.json",
+        "contentType": "application/json",
+        "digest": "8af5369327da2c561e28f448c798d240ea3332172e54f49fe154d0835056f277",
+        "sizeBytes": 1074,
+        "artifactUrl": "/v1/artifacts/d1fee04b-9207-41d9-a549-43ca5b586fc5%3Aresult"
+      }
+    ],
+    "result": {
+      "serviceId": "operating-report",
+      "serviceVersion": "report-1.0.0",
+      "inputDigest": "0079fdbd89595a294068b3b995b14c3af25a0b10ed52e71e601a8ab3e0fb7ab5",
+      "outputDigest": "e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+      "artifacts": [
+        {
+          "id": "d1fee04b-9207-41d9-a549-43ca5b586fc5:0",
+          "name": "operating-report.html",
+          "contentType": "text/html; charset=utf-8",
+          "digest": "f95ad58c91ccea9e0951dbbe77fe9a2c5a3bb7e8ccb94641f18eceac57171617",
+          "sizeBytes": 751,
+          "artifactUrl": "/v1/artifacts/d1fee04b-9207-41d9-a549-43ca5b586fc5%3A0"
+        },
+        {
+          "id": "d1fee04b-9207-41d9-a549-43ca5b586fc5:1",
+          "name": "operating-report.json",
+          "contentType": "application/json",
+          "digest": "fa2bf743c56b28b792f920d841ce132a5b44e79c822a1b09289e70191e50539f",
+          "sizeBytes": 1539,
+          "artifactUrl": "/v1/artifacts/d1fee04b-9207-41d9-a549-43ca5b586fc5%3A1"
+        }
+      ],
+      "rowCount": 3,
+      "duplicateRowsRemoved": 0,
+      "totalCents": 15,
+      "totalsByCategory": {
+        "treasury": 15
+      },
+      "anomalies": []
+    },
+    "delivery": {
+      "status": "confirmed",
+      "transactionHash": "0x0d74210543956a0a9891f59effc5fc952a508fc47ef513ced4b43d7d141e8e41",
+      "deliveryHash": "0xe65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+      "canonical": true,
+      "confirmations": 4,
+      "receiptStatus": "success",
+      "blockNumber": 5337926,
+      "blockHash": "0xa00daace4b934770965bfa58ed2065e17f0a4149fe71625567cc9a4ccec3afbe",
+      "event": "DeliverySubmitted"
+    },
+    "payoutStatus": "not_observed",
+    "payoutAsserted": false,
+    "payoutNote": "This API verifies order funding, runs the service, and records delivery; it does not observe or assert any supplier payout."
+  },
+  "publicEvidence": {
+    "privateSigningBytesOmitted": true,
+    "note": "Signed transaction bytes and idempotency secrets are intentionally excluded; hashes, canonical receipts, terms, artifacts, and replay evidence remain independently verifiable."
+  }
+}

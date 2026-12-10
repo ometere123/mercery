@@ -338,11 +338,23 @@ after(async () => {
 async function post(route, body, session, key) {
   const headers = { "content-type": "application/json", authorization: "Bearer " + session.sessionToken };
   if (key) headers["idempotency-key"] = key;
-  return fetch(baseUrl + route, { method: "POST", headers, body: JSON.stringify(body) });
+  const init = { method: "POST", headers, body: JSON.stringify(body) };
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try { return await fetch(baseUrl + route, init); }
+    catch (error) { lastError = error; if (attempt < 2) await delay(100 * (attempt + 1)); }
+  }
+  throw lastError;
 }
 
 async function get(route, session) {
-  return fetch(baseUrl + route, { headers: { authorization: "Bearer " + session.sessionToken } });
+  const init = { headers: { authorization: "Bearer " + session.sessionToken } };
+  let lastError;
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try { return await fetch(baseUrl + route, init); }
+    catch (error) { lastError = error; if (attempt < 2) await delay(100 * (attempt + 1)); }
+  }
+  throw lastError;
 }
 
 async function login(account) {
@@ -897,4 +909,62 @@ test("owner ticks a confirmed normalization purchase through recovered delivery 
   } finally {
     rpcState.commercialTxs = null;
   }
+});
+
+test("external owner publishes immutable versions and a provider delivers through a wallet-signed purchase", async () => {
+  const supplierId = "2";
+  const ownerSession = supplierOwnerSessions[1];
+  const debtorSession = supplierOwnerSessions[0];
+  const operatorSession = await login(providers[1]);
+  const manifest = { businessId: supplierId, slug: "external-audit", version: "1.0.0", name: "External audit",
+    description: "Provider-operated audit", priceUnits: "30000", inputSchema: { type: "object" }, outputSchema: { type: "object" } };
+  const registry = "/v1/registry/services";
+  assert.equal((await post(registry, manifest, operatorSession, "registry-operator-denied")).status, 404);
+  const published = await post(registry, manifest, ownerSession, "registry-publish-01");
+  const first = await published.json();
+  assert.equal(published.status, 201, JSON.stringify(first));
+  assert.equal((await post(registry, { ...manifest, priceUnits: "30001" }, ownerSession, "registry-conflict-01")).status, 409);
+  const next = await post(registry, { ...manifest, version: "1.1.0" }, ownerSession, "registry-publish-02");
+  assert.equal(next.status, 201);
+  assert.notEqual((await next.json()).serviceId, first.serviceId);
+  const discovery = await (await get(`${registry}?businessId=2`, debtorSession)).json();
+  assert.equal(discovery.services.filter(item => item.slug === manifest.slug).length, 2);
+  assert.equal((await (await get(`${registry}/${first.serviceId}`, debtorSession)).json()).manifest.priceUnits, "30000");
+
+  const purchaseId = makeHash(988001);
+  const route = `/v1/registry/purchases/${purchaseId}`;
+  rpcState.fixture = null;
+  rpcState.purchase = { purchaseId, debtorBusinessId: 1n, supplierBusinessId: 2n,
+    serviceHash: first.serviceId, inputHash: makeHash(988002), deliveryHash: makeHash(0), status: 2 };
+  rpcState.deliveryMode = "success";
+  rpcState.deliveryTx = null; rpcState.deliveryReceipt = null; rpcState.deliveryLog = null;
+  const payload = { contentType: "application/json", content: '{"findings":[]}' };
+  const before = rpcState.deliverySendCount;
+  assert.equal((await post(`${route}/prepare`, payload, debtorSession, "registry-delivery-denied")).status, 404);
+  const prepared = await post(`${route}/prepare`, payload, operatorSession, "registry-delivery-01");
+  const result = await prepared.json();
+  assert.equal(prepared.status, 200, JSON.stringify(result));
+  assert.equal(result.outputHash, keccak256(stringToHex(payload.content)));
+  assert.equal(rpcState.deliverySendCount, before);
+  assert.equal((await post(`${route}/prepare`, { ...payload, content: "{}" }, ownerSession, "registry-conflict-02")).status, 409);
+  assert.equal((await get(`${route}/artifact`, debtorSession)).status, 404);
+  const rawTx = await providers[1].signTransaction({ chainId: 44005, to: result.to, data: result.data,
+    value: 0n, gasPrice: 1n, gas: 150000n, nonce: 1, type: "legacy" });
+  const sent = await fetch(rpcUrl, { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_sendRawTransaction", params: [rawTx] }) });
+  assert.equal((await sent.json()).result, keccak256(rawTx));
+  const confirmation = await post(`${route}/confirm`, { transactionHash: keccak256(rawTx) }, ownerSession, "registry-confirm-01");
+  assert.equal(confirmation.status, 200, await confirmation.text());
+  assert.equal((await get(`${route}/artifact`, strangerSession)).status, 404);
+  const artifact = await get(`${route}/artifact`, debtorSession);
+  const output = await artifact.json();
+  assert.equal(artifact.status, 200, JSON.stringify(output));
+  assert.equal(output.content, payload.content);
+  const originalInput = rpcState.purchase.inputHash;
+  rpcState.purchase.inputHash = makeHash(988003);
+  assert.equal((await get(`${route}/artifact`, debtorSession)).status, 404);
+  rpcState.purchase.inputHash = originalInput;
+  rpcState.revokedBusiness = 2;
+  try { assert.equal((await get(`${route}/artifact`, operatorSession)).status, 404); }
+  finally { rpcState.revokedBusiness = undefined; }
 });

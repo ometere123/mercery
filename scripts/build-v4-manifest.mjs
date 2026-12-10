@@ -55,6 +55,10 @@ const restrictedClearingPath = "evidence/v4-restricted-clearing-2026-12-10.json"
 const restrictedClearing = await readJsonOptional(restrictedClearingPath);
 const paidReportPath = "evidence/v4-paid-report-2026-12-10.json";
 const paidReport = await readJsonOptional(paidReportPath);
+const externalAgentsPath = "evidence/v4-external-agents-2026-12-10.json";
+const externalAgents = await readJsonOptional(externalAgentsPath);
+const externalExpiryPath = "evidence/v4-external-agent-expiry-2026-12-10.json";
+const externalExpiry = await readJsonOptional(externalExpiryPath);
 const purchaseExceptionsPath = "evidence/v4-purchase-exceptions-2026-12-10.json";
 const purchaseExceptions = await readJsonOptional(purchaseExceptionsPath);
 const supplementalTransactions = new Map();
@@ -67,6 +71,12 @@ for (const [label, transaction] of Object.entries(purchaseExceptions?.steps ?? {
 }
 for (const [label, purchase] of Object.entries(purchaseExceptions?.purchases ?? {})) {
   if (purchase.delivery?.hash) supplementalTransactions.set(purchase.delivery.hash, `V4 purchase exception ${label} Worker delivery`);
+}
+for (const [label, receipt] of Object.entries(externalAgents?.purchase?.receipts ?? {})) {
+  if (receipt?.hash) supplementalTransactions.set(receipt.hash, `External agent purchase ${label}`);
+}
+for (const [label, hash] of Object.entries(externalExpiry?.receipts ?? {})) {
+  if (hash) supplementalTransactions.set(hash, `External agent expired-purchase ${label}`);
 }
 const refundFixturePath = "evidence/v4-refund-fixtures-2026-12-10.json";
 const refundFixtures = await readJsonOptional(refundFixturePath);
@@ -297,6 +307,8 @@ const manifest = {
     ...(refundFixtures ? { refundFixtures: refundFixturePath } : {}),
     ...(purchaseExceptions ? { purchaseExceptions: purchaseExceptionsPath } : {}),
     ...(paidReport ? { paidReport: paidReportPath } : {}),
+    ...(externalAgents ? { externalAgents: externalAgentsPath } : {}),
+    ...(externalExpiry ? { externalAgentExpiry: externalExpiryPath } : {}),
     ...(restrictedClearing?.clearing ? { restrictedClearing: restrictedClearing.clearing, restrictedClearingEvidence: restrictedClearingPath } : {}),
     releaseConfiguration: { observedAtBlock: Number(latestBlock), businesses: businessStates, servicePermissions, quoteRecipientPermissions, approvedSuppliers },
     verifiedAt: new Date().toISOString(),

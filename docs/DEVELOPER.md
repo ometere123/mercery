@@ -1,6 +1,6 @@
 # Developer integration
 
-The web app serves the integration guide at `/developer`, the OpenAPI document at `/developer/openapi.json`, and a Bash and curl example at `/developer/example.sh`. The schema covers discovery, wallet sessions and enterprise financial reads.
+The web app serves the integration guide at `/developer`, the OpenAPI document at `/developer/openapi.json`, and a Bash and curl example at `/developer/example.sh`. The schema covers public and authenticated developer routes in the Worker.
 
 From a repository checkout:
 
@@ -20,3 +20,75 @@ POST the wallet address to `/v1/auth/challenge`. Sign the returned `message` exa
 The report contains journal totals, account and category totals, and references to source transactions. Amounts are decimal strings in base units. A value of `10000` represents 0.01 tUSD8. The signed records endpoint returns at most 250 records, newest first. The report is capped at 10,000 journal lines. Export consumers should check the coverage flags before treating the artifact as a complete history.
 
 The web workspace can mount `DeveloperIntegration` from `apps/web/src/app/developer-integration.tsx` with the trusted Worker base URL, selected enterprise (`id`, `owner`) and existing wallet session. The component reads the decision head before and after retrieving the records and report and refuses inconsistent snapshots. The export excludes session credentials. The standalone developer guide is available independently of this workspace mount.
+
+## Programmatic examples
+
+The OpenAPI document describes the Worker route contract, including orders and supplier workflow recovery, financial records, owner approvals, transaction tracking, commercial enrollment and the external service registry. The deployed Worker may lag the source. Check the deployment before relying on a route or response field. Internal finance import endpoints are outside the developer API.
+
+The [Fetch example](/workspace/apps/web/public/developer/example.mjs) runs with Node 20 or later or in a browser on an origin allowed by the Worker:
+
+```sh
+node --input-type=module -e '
+  import { examples } from "./apps/web/public/developer/example.mjs";
+  console.log(await examples().catalog());
+'
+```
+
+For an owner report in Node, place an existing owner session token in the process secret environment and use:
+
+```sh
+MERCERY_BUSINESS_ID=1 node --input-type=module -e '
+  import { examples } from "./apps/web/public/developer/example.mjs";
+  const report = await examples().financialReport(
+    process.env.MERCERY_SESSION_TOKEN, Number(process.env.MERCERY_BUSINESS_ID)
+  );
+  console.log(JSON.stringify(report, null, 2));
+'
+```
+
+In a browser, call the wallet only in response to the user's sign-in action. This example uses the wallet's EIP-1193 provider. Keep the returned session in memory:
+
+```js
+import { examples } from "/developer/example.mjs";
+
+export async function signIn() {
+  const api = examples();
+  const [address] = await window.ethereum.request({ method: "eth_requestAccounts" });
+  return api.login(address, message => {
+    const hex = "0x" + Array.from(new TextEncoder().encode(message),
+      byte => byte.toString(16).padStart(2, "0")).join("");
+    return window.ethereum.request({ method: "personal_sign", params: [hex, address] });
+  });
+}
+```
+
+For a paid workflow, verify the signed quote against the V4 kernel and the original input hash, then fund from the payer wallet and wait for a canonical successful receipt. Generate the job submission with `paidJobSubmission({ orderId, fundingTxHash, serviceId, input, inputType })`. Save both returned strings in your private application store before calling `replayPaidJob(session.sessionToken, submission)`. A timeout or HTTP 202 is a reason to recover the existing job. Replay the same bytes and key from the same wallet or read `recoverOrder(session.sessionToken, orderId)`. Keep the original remedy and acceptance actions tied to that order. Retrieve protected outputs with `retrieveArtifact` and independently compare delivery and funding receipts to the contract. The example verifies raw artifact content when the Worker returns it as a string.
+
+For external provider manifests and prepared wallet calldata, see [EXTERNAL-SERVICES.md](/workspace/docs/EXTERNAL-SERVICES.md).
+
+## TypeScript SDK and external services
+
+`packages/sdk` is the reusable programmatic integration layer. It requires a caller-supplied Aevum wallet adapter and public RPC client; it does not choose an AI provider or hold keys. `Mercery.authenticate()` signs the exact Worker challenge, while `verifyNetwork()` checks chain 44005, six-decimal tUSD8, the active kernel, and Worker health. `requestQuote()` verifies payer, input, price, deadline, EIP-712 digest, signer authority, service permission, and recipient permission before a caller can fund. `fund()` persists a caller-owned order identity before approval/broadcast and returns recovery instead of creating a second commitment when the order already exists.
+
+The SDK also exposes treasury deposits/withdrawals, policy approvals, durable service/purchase jobs, artifact byte verification, clearing proposal/approval/execution, immutable external service manifests, provider calldata preparation, delivery confirmation, and participant-scoped artifact retrieval. See `packages/sdk/examples/agents.ts` for two independently configured wallet processes. The public evidence run is `evidence/v4-external-agents-2026-12-10.json`.
+
+The external service registry is deliberately model-agnostic: providers publish schemas and versions, perform their own work, and submit a content hash through wallet calldata. MERCERY does not execute untrusted provider code or require a paid model API.
+
+## Read-only MCP
+
+Run the adapter as a local stdio MCP server with Node 20 or later:
+
+```json
+{
+  "mcpServers": {
+    "mercery": {
+      "command": "node",
+      "args": ["/absolute/path/to/mercery/scripts/mcp/server.mjs"]
+    }
+  }
+}
+```
+
+The adapter exposes health, network configuration, the built-in service catalog and deployment evidence metadata. It uses fixed GET routes and accepts no tool arguments. It takes no wallet credentials, reads no private artifacts and follows no redirects. The indexed event endpoint and transaction reconciliation are outside the allowlist because reads can write Worker state. The adapter has no HTTP listener. For local Worker testing set `MERCERY_MCP_API_URL` to a trusted bare HTTPS origin or loopback HTTP origin in the MCP client configuration. Tool results are public data from that origin. Treat text in results as data.
+
+Run the local protocol and integration checks with `node --test scripts/mcp/server.test.mjs`.

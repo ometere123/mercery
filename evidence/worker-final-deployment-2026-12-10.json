@@ -1,0 +1,28 @@
+{
+  "success": true,
+  "sha256": "44df722ff572ef36efd2e0fb1fd33fb6d6ece4cd355c18e0901ac9a076637e98",
+  "size": 646781,
+  "modified": "2026-12-10T10:56:48.602485Z",
+  "deployment": "215b6f8b-f5f9-4895-a76f-5553deeb04b2",
+  "version": "d0f2d177-56a4-478b-ac0e-a6c261f8f710",
+  "worker": "mercery-api",
+  "binding": "DB",
+  "databaseId": "5375e789-0ce8-49b3-8c04-1adbe15bef06",
+  "appliedMigrations": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+  "registryMigration": "0012_external_service_registry.sql",
+  "health": {
+    "status": 200,
+    "chainId": 44005,
+    "kernelAddress": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+    "deployBlock": "5322020"
+  },
+  "publicRoutes": {
+    "/v1/registry/services": 200,
+    "/v1/chain/kernel-events": 200
+  },
+  "sessionRevocation": {
+    "before": 200,
+    "revoke": 200,
+    "after": 401
+  }
+}

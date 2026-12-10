@@ -1,0 +1,8 @@
+{
+  "artifactId": "c9fd3a5f-5047-47c3-9922-a6ac439acc14:1",
+  "contentType": "application/json",
+  "digest": "c266de0ae0b4b9c081794a70eb7f48fdf0830343f79a8dd183de9cf99e2a5888",
+  "sizeBytes": 1071,
+  "createdAt": "2026-12-10T06:13:21.733Z",
+  "content": "{\n  \"rowCount\": 3,\n  \"duplicateRowsRemoved\": 0,\n  \"rows\": [\n    {\n      \"date\": \"2026-12-10\",\n      \"category\": \"treasury\",\n      \"description\": \"V4 treasury deposit 0x6bda304225717d9c98260301575c3df2ac5a0d331b57a96bef462659889fbaa6\",\n      \"amountCents\": 10\n    },\n    {\n      \"date\": \"2026-12-10\",\n      \"category\": \"treasury\",\n      \"description\": \"V4 treasury deposit 0xec2efd8e608b98fc7a3ad4ed4108dcb3ac2b585edd6d70062595370368ba21cf\",\n      \"amountCents\": 2\n    },\n    {\n      \"date\": \"2026-12-10\",\n      \"category\": \"treasury\",\n      \"description\": \"V4 treasury deposit 0x0db9407ee5252216e65027f0176b5a56635d33d7c79fb768618f647838ffdb21\",\n      \"amountCents\": 3\n    }\n  ],\n  \"outputCsv\": \"date,category,description,amount_cents\\n2026-12-10,treasury,V4 treasury deposit 0x6bda304225717d9c98260301575c3df2ac5a0d331b57a96bef462659889fbaa6,10\\n2026-12-10,treasury,V4 treasury deposit 0xec2efd8e608b98fc7a3ad4ed4108dcb3ac2b585edd6d70062595370368ba21cf,2\\n2026-12-10,treasury,V4 treasury deposit 0x0db9407ee5252216e65027f0176b5a56635d33d7c79fb768618f647838ffdb21,3\\n\"\n}\n"
+}

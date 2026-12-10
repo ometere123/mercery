@@ -129,13 +129,13 @@
   },
   "verification": {
     "confirmations": 2,
-    "observedLatestBlock": 5337425,
+    "observedLatestBlock": 5347294,
     "currentEscrowUnits": "0",
     "currentKernelTokenBalanceUnits": "0",
     "currentVaultBalances": [
       {
         "businessId": 1,
-        "units": "2000"
+        "units": "105000"
       },
       {
         "businessId": 2,
@@ -143,7 +143,7 @@
       },
       {
         "businessId": 3,
-        "units": "35000"
+        "units": "25000"
       }
     ],
     "transactions": [
@@ -1976,11 +1976,1853 @@
         "args": [
           "0xc8906ddd4691098d575f16be2d6c22d5d7d44d087f9abe1a3875634ff51a60da"
         ]
+      },
+      {
+        "label": "clear V4 vault 1 to establish liquidity test",
+        "hash": "0x1f3f2ce5bb1b312a562a0ebccf6cca3ea32fe792d96b98ac367c7eb2e03d50d7",
+        "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+        "to": "0x82167c889538194a908605bcc485486b4ea458c6",
+        "calldata": "0x3bf7284b000000000000000000000000f21b7189455bb980086108edc88e8047fe2ecba800000000000000000000000000000000000000000000000000000000000038a4",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0x82167c889538194A908605bCC485486B4Ea458C6",
+              "to": "0xf21b7189455BB980086108edC88e8047fe2ecba8",
+              "amount": "14500"
+            },
+            "count": 1
+          },
+          {
+            "contract": "vault:1",
+            "signature": "Withdrawn(address,uint256)",
+            "args": {
+              "to": "0xf21b7189455BB980086108edC88e8047fe2ecba8",
+              "amount": "14500"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0x82167c889538194A908605bCC485486B4Ea458C6",
+            "to": "0xf21b7189455BB980086108edC88e8047fe2ecba8",
+            "amountUnits": "14500"
+          }
+        ],
+        "functionName": "withdrawFree",
+        "args": [
+          "0xf21b7189455BB980086108edC88e8047fe2ecba8",
+          "14500"
+        ]
+      },
+      {
+        "label": "clear V4 vault 2 to establish liquidity test",
+        "hash": "0x9c70ae548cd2a4fbe0abad7640bed820ae55c94c3ccb1b397bb051fc527de850",
+        "from": "0x2876ac3b9b8a2b87c77c5f435d61c0427a020273",
+        "to": "0x622d9d5b2de7ec3ee7f4cf487bb396bf766a7eee",
+        "calldata": "0x3bf7284b0000000000000000000000002876ac3b9b8a2b87c77c5f435d61c0427a0202730000000000000000000000000000000000000000000000000000000000004e20",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0x622d9d5b2De7eC3eE7f4CF487Bb396bF766A7eEE",
+              "to": "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273",
+              "amount": "20000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "vault:2",
+            "signature": "Withdrawn(address,uint256)",
+            "args": {
+              "to": "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273",
+              "amount": "20000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0x622d9d5b2De7eC3eE7f4CF487Bb396bF766A7eEE",
+            "to": "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273",
+            "amountUnits": "20000"
+          }
+        ],
+        "functionName": "withdrawFree",
+        "args": [
+          "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273",
+          "20000"
+        ]
+      },
+      {
+        "label": "clear V4 vault 3 to establish liquidity test",
+        "hash": "0x7ba93da8bf847d3c4aaa7d816fd3049317c8d9f64f0bb5c8f9ca20450984d357",
+        "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+        "to": "0x4646fa7dfc1362cc2c9c9cb6a7aa53caae0f2fda",
+        "calldata": "0x3bf7284b000000000000000000000000f4a51288b9e6f5a04d467154a053c843a84bfd4200000000000000000000000000000000000000000000000000000000000057e4",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+              "to": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+              "amount": "22500"
+            },
+            "count": 1
+          },
+          {
+            "contract": "vault:3",
+            "signature": "Withdrawn(address,uint256)",
+            "args": {
+              "to": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+              "amount": "22500"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+            "to": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+            "amountUnits": "22500"
+          }
+        ],
+        "functionName": "withdrawFree",
+        "args": [
+          "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+          "22500"
+        ]
+      },
+      {
+        "label": "approve exact V4 clearing residual",
+        "hash": "0xe2b5f68c03478b360ef19d593e3ec53e5a02e45c349fc9096f3c96972f3c30db",
+        "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+        "to": "0x456569838f1d43009a91eba4263147afd7233483",
+        "calldata": "0x095ea7b300000000000000000000000082167c889538194a908605bcc485486b4ea458c60000000000000000000000000000000000000000000000000000000000007530",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Approval(address,address,uint256)",
+            "args": {
+              "owner": "0xf21b7189455BB980086108edC88e8047fe2ecba8",
+              "spender": "0x82167c889538194A908605bCC485486B4Ea458C6",
+              "value": "30000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": []
+      },
+      {
+        "label": "fund V4 net debtor with exact 0.030000 tUSD8 residual",
+        "hash": "0xc3cacd3dae1ca0943a736fd59ea1e88ecc36fbac7b21c7da11c75cd36eb04c7e",
+        "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+        "to": "0x82167c889538194a908605bcc485486b4ea458c6",
+        "calldata": "0xb6b55f250000000000000000000000000000000000000000000000000000000000007530",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0xf21b7189455BB980086108edC88e8047fe2ecba8",
+              "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+              "amount": "30000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "vault:1",
+            "signature": "Deposited(address,uint256)",
+            "args": {
+              "from": "0xf21b7189455BB980086108edC88e8047fe2ecba8",
+              "amount": "30000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0xf21b7189455BB980086108edC88e8047fe2ecba8",
+            "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+            "amountUnits": "30000"
+          }
+        ],
+        "functionName": "deposit",
+        "args": [
+          "30000"
+        ]
+      },
+      {
+        "label": "commit V4 purchase 1->2 normalize-csv",
+        "hash": "0xa3cfc756c58ff7d660a2f9f8c217bd32b2b76cb28d8f9bdbf84d33e693292e78",
+        "from": "0x5fd42e4ad10d9a4d684c7460378feb03f8e6c7bb",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x87131a208b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed00000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000afc8000000000000000000000000000000000000000000000000000000006b1a5f03000000000000000000000000000000000000000000000000000000006b1a7b230000000000000000000000000000000000000000000000000000000000001c20000000000000000000000000000000000000000000000000000000006b1b9463a381ea1103f61397adaabe5c9397d748ffab1b0530d5da8ebbb4cd52b5fbfe0d578d35c44066a8008145bf030eb6cd5975a86144ddc20ec776850b069f9415e10000000000000000000000000000000000000000000000000000000000000000",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "PurchaseCommitted(bytes32,uint256,uint256,uint256)",
+            "args": {
+              "purchaseId": "0x8b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed",
+              "debtor": "1",
+              "creditor": "2",
+              "amount": "45000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "commitPurchaseV2",
+        "args": [
+          "0x8b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed",
+          "1",
+          "2",
+          "45000",
+          "1796890371",
+          "1796897571",
+          "7200",
+          "1796969571",
+          "0xa381ea1103f61397adaabe5c9397d748ffab1b0530d5da8ebbb4cd52b5fbfe0d",
+          "0x578d35c44066a8008145bf030eb6cd5975a86144ddc20ec776850b069f9415e1",
+          false
+        ]
+      },
+      {
+        "label": "supplier 2 accepts V4 purchase normalize-csv",
+        "hash": "0x48d15bfaf47867594b126c0ac3ce34b4c326905d063b20fdbeeb2c23f3c1f172",
+        "from": "0x2876ac3b9b8a2b87c77c5f435d61c0427a020273",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x9984ed948b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed",
+        "events": [],
+        "transfers": [],
+        "functionName": "acceptPurchase",
+        "args": [
+          "0x8b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed"
+        ]
+      },
+      {
+        "label": "supplier 2 canonical PurchaseDelivered normalize-csv",
+        "hash": "0x8001bd3306a586043ee5ed8f8f0c5aa57898e11491ff1fa923285efcd809f635",
+        "from": "0x04acc1dfa7c76a46b752b9c8dfd2903d3c8f9b6c",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x0448080e8b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bedf01739f3bdf628b73ed321f4ff2cd0ff0562a4f569bd7e3c2a74fd7738dda1ab",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "PurchaseDelivered(bytes32,bytes32)",
+            "args": {
+              "purchaseId": "0x8b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed",
+              "deliveryHash": "0xf01739f3bdf628b73ed321f4ff2cd0ff0562a4f569bd7e3c2a74fd7738dda1ab"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "deliverPurchase",
+        "args": [
+          "0x8b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed",
+          "0xf01739f3bdf628b73ed321f4ff2cd0ff0562a4f569bd7e3c2a74fd7738dda1ab"
+        ]
+      },
+      {
+        "label": "debtor 1 accepts V4 delivered normalize-csv",
+        "hash": "0x939b499aaf4e0b082f7cbd7d2d72ebbda1fc3ae35f53697ffd8f3d56cab10f61",
+        "from": "0x5fd42e4ad10d9a4d684c7460378feb03f8e6c7bb",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0xe10e2d5b8b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "ObligationAccepted(bytes32,uint256)",
+            "args": {
+              "obligationId": "0x8b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed",
+              "amount": "45000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "acceptDeliveredPurchase",
+        "args": [
+          "0x8b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed"
+        ]
+      },
+      {
+        "label": "commit V4 purchase 2->3 assurance-check",
+        "hash": "0xe086f18d745df1d4ed051e1b8cebf13ea6924b44c9290a49bc1de703d7a3723a",
+        "from": "0x04acc1dfa7c76a46b752b9c8dfd2903d3c8f9b6c",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x87131a20be5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db0000000000000000000000000000000000000000000000000000000000000002000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000061a8000000000000000000000000000000000000000000000000000000006b1a5f03000000000000000000000000000000000000000000000000000000006b1a7b230000000000000000000000000000000000000000000000000000000000001c20000000000000000000000000000000000000000000000000000000006b1b9463f7d215811e6aa322d83cec272b91a4e9abe91a00507bb4d628af753db041161e15c4386375597511d55439c3a7ce15d4ee309e3fc6b2bbaf931c778e4cdba4590000000000000000000000000000000000000000000000000000000000000000",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "PurchaseCommitted(bytes32,uint256,uint256,uint256)",
+            "args": {
+              "purchaseId": "0xbe5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db",
+              "debtor": "2",
+              "creditor": "3",
+              "amount": "25000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "commitPurchaseV2",
+        "args": [
+          "0xbe5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db",
+          "2",
+          "3",
+          "25000",
+          "1796890371",
+          "1796897571",
+          "7200",
+          "1796969571",
+          "0xf7d215811e6aa322d83cec272b91a4e9abe91a00507bb4d628af753db041161e",
+          "0x15c4386375597511d55439c3a7ce15d4ee309e3fc6b2bbaf931c778e4cdba459",
+          false
+        ]
+      },
+      {
+        "label": "supplier 3 accepts V4 purchase assurance-check",
+        "hash": "0xf6377e53b741f1433d8559b14794d3a7922eebdca51d0bb2f5a2eacff06faee6",
+        "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x9984ed94be5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db",
+        "events": [],
+        "transfers": [],
+        "functionName": "acceptPurchase",
+        "args": [
+          "0xbe5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db"
+        ]
+      },
+      {
+        "label": "supplier 3 canonical PurchaseDelivered assurance-check",
+        "hash": "0x0d84d9030532e2af785e9b09ab46276df989640f0ef1370e09543aff6076c00e",
+        "from": "0x4a23964fa6a6164fe97dd2002a694bf43a9204c1",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x0448080ebe5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4dbc577cb038ba57ba854f7992e810eaff4bdd2021d3464c16faf7a58a50b870ce9",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "PurchaseDelivered(bytes32,bytes32)",
+            "args": {
+              "purchaseId": "0xbe5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db",
+              "deliveryHash": "0xc577cb038ba57ba854f7992e810eaff4bdd2021d3464c16faf7a58a50b870ce9"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "deliverPurchase",
+        "args": [
+          "0xbe5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db",
+          "0xc577cb038ba57ba854f7992e810eaff4bdd2021d3464c16faf7a58a50b870ce9"
+        ]
+      },
+      {
+        "label": "debtor 2 accepts V4 delivered assurance-check",
+        "hash": "0x05bcf2c9c9a2039e1c6d3a021d3b0aecf86bffa83db3250f663cc60a1a257e6a",
+        "from": "0x04acc1dfa7c76a46b752b9c8dfd2903d3c8f9b6c",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0xe10e2d5bbe5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "ObligationAccepted(bytes32,uint256)",
+            "args": {
+              "obligationId": "0xbe5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db",
+              "amount": "25000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "acceptDeliveredPurchase",
+        "args": [
+          "0xbe5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db"
+        ]
+      },
+      {
+        "label": "commit V4 purchase 3->1 operating-report",
+        "hash": "0xd26102f453cb90e841c8d0b67c63075c2885d9f5fb88499aaac61e66350e7736",
+        "from": "0x4a23964fa6a6164fe97dd2002a694bf43a9204c1",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x87131a209e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000003a98000000000000000000000000000000000000000000000000000000006b1a5f03000000000000000000000000000000000000000000000000000000006b1a7b230000000000000000000000000000000000000000000000000000000000001c20000000000000000000000000000000000000000000000000000000006b1b9463f258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6578d35c44066a8008145bf030eb6cd5975a86144ddc20ec776850b069f9415e10000000000000000000000000000000000000000000000000000000000000000",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "PurchaseCommitted(bytes32,uint256,uint256,uint256)",
+            "args": {
+              "purchaseId": "0x9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65",
+              "debtor": "3",
+              "creditor": "1",
+              "amount": "15000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "commitPurchaseV2",
+        "args": [
+          "0x9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65",
+          "3",
+          "1",
+          "15000",
+          "1796890371",
+          "1796897571",
+          "7200",
+          "1796969571",
+          "0xf258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6",
+          "0x578d35c44066a8008145bf030eb6cd5975a86144ddc20ec776850b069f9415e1",
+          false
+        ]
+      },
+      {
+        "label": "supplier 1 accepts V4 purchase operating-report",
+        "hash": "0xe927d1c5f646fb29148b45718075b588ce94278b1fc431775d66e42a06ab1c0c",
+        "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x9984ed949e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65",
+        "events": [],
+        "transfers": [],
+        "functionName": "acceptPurchase",
+        "args": [
+          "0x9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65"
+        ]
+      },
+      {
+        "label": "supplier 1 canonical PurchaseDelivered operating-report",
+        "hash": "0x48978edfb5d7fb52504820f73ce40b55aa549552665becad5f35d4af6e9ff6dc",
+        "from": "0x5fd42e4ad10d9a4d684c7460378feb03f8e6c7bb",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x0448080e9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "PurchaseDelivered(bytes32,bytes32)",
+            "args": {
+              "purchaseId": "0x9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65",
+              "deliveryHash": "0xe65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "deliverPurchase",
+        "args": [
+          "0x9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65",
+          "0xe65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a"
+        ]
+      },
+      {
+        "label": "debtor 3 accepts V4 delivered operating-report",
+        "hash": "0x8c40196a65b9671983b93dacdf56e31246065d7c77aec0e1f4cd3d5a19ba5339",
+        "from": "0x4a23964fa6a6164fe97dd2002a694bf43a9204c1",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0xe10e2d5b9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "ObligationAccepted(bytes32,uint256)",
+            "args": {
+              "obligationId": "0x9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65",
+              "amount": "15000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "acceptDeliveredPurchase",
+        "args": [
+          "0x9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65"
+        ]
+      },
+      {
+        "label": "clearing approval business 1",
+        "hash": "0x5cf41e1427315f2893a372498ed99910cf39383376d8ad6d056a3fe27d78e35c",
+        "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0xc7c7b1970000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000006b1a5fefe630716209b4e1b5208dae3ee8884de8e76d62dd901a547b60c34b933e0a871600000000000000000000000000000000000000000000000000000000000000038b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65be5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "BatchApproved(bytes32,uint256,uint256)",
+            "args": {
+              "batchHash": "0x9047c26aef2eb10ec003df47f248c2b8dd2581d1b2baadbf15b8f9855215568f",
+              "businessId": "1",
+              "epoch": "2"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "approveBatch",
+        "args": [
+          [
+            "0x8b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed",
+            "0x9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65",
+            "0xbe5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db"
+          ],
+          "1796890607",
+          "0xe630716209b4e1b5208dae3ee8884de8e76d62dd901a547b60c34b933e0a8716"
+        ]
+      },
+      {
+        "label": "clearing approval business 2",
+        "hash": "0x25643b62e560066289a8e7fbcc230f04f38d98cc6ac1c9d3d49159a53c16a23e",
+        "from": "0x2876ac3b9b8a2b87c77c5f435d61c0427a020273",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0xc7c7b1970000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000006b1a5fefe630716209b4e1b5208dae3ee8884de8e76d62dd901a547b60c34b933e0a871600000000000000000000000000000000000000000000000000000000000000038b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65be5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "BatchApproved(bytes32,uint256,uint256)",
+            "args": {
+              "batchHash": "0x9047c26aef2eb10ec003df47f248c2b8dd2581d1b2baadbf15b8f9855215568f",
+              "businessId": "2",
+              "epoch": "2"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "approveBatch",
+        "args": [
+          [
+            "0x8b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed",
+            "0x9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65",
+            "0xbe5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db"
+          ],
+          "1796890607",
+          "0xe630716209b4e1b5208dae3ee8884de8e76d62dd901a547b60c34b933e0a8716"
+        ]
+      },
+      {
+        "label": "clearing approval business 3",
+        "hash": "0x847de5e882e6d9a41f79d7dbb7e6132920d3cfce6f3a340e273fbea213b1a20c",
+        "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0xc7c7b1970000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000006b1a5fefe630716209b4e1b5208dae3ee8884de8e76d62dd901a547b60c34b933e0a871600000000000000000000000000000000000000000000000000000000000000038b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65be5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "BatchApproved(bytes32,uint256,uint256)",
+            "args": {
+              "batchHash": "0x9047c26aef2eb10ec003df47f248c2b8dd2581d1b2baadbf15b8f9855215568f",
+              "businessId": "3",
+              "epoch": "2"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "approveBatch",
+        "args": [
+          [
+            "0x8b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed",
+            "0x9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65",
+            "0xbe5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db"
+          ],
+          "1796890607",
+          "0xe630716209b4e1b5208dae3ee8884de8e76d62dd901a547b60c34b933e0a8716"
+        ]
+      },
+      {
+        "label": "execute V4 atomic net settlement batch",
+        "hash": "0x932f10acd4ec4e3fe360ce690d5abcf875cfd26706af44bb3f7c2889d7d88fee",
+        "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x9465e09a0000000000000000000000000000000000000000000000000000000000000060000000000000000000000000000000000000000000000000000000006b1a5fefe630716209b4e1b5208dae3ee8884de8e76d62dd901a547b60c34b933e0a871600000000000000000000000000000000000000000000000000000000000000038b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65be5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0x82167c889538194A908605bCC485486B4Ea458C6",
+              "to": "0x622d9d5b2De7eC3eE7f4CF487Bb396bF766A7eEE",
+              "amount": "20000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "vault:1",
+            "signature": "KernelTransfer(address,uint256)",
+            "args": {
+              "to": "0x622d9d5b2De7eC3eE7f4CF487Bb396bF766A7eEE",
+              "amount": "20000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0x82167c889538194A908605bCC485486B4Ea458C6",
+              "to": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+              "amount": "10000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "vault:1",
+            "signature": "KernelTransfer(address,uint256)",
+            "args": {
+              "to": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+              "amount": "10000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "BatchExecuted(bytes32,uint256,uint256)",
+            "args": {
+              "batchHash": "0x9047c26aef2eb10ec003df47f248c2b8dd2581d1b2baadbf15b8f9855215568f",
+              "gross": "85000",
+              "residual": "30000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0x82167c889538194A908605bCC485486B4Ea458C6",
+            "to": "0x622d9d5b2De7eC3eE7f4CF487Bb396bF766A7eEE",
+            "amountUnits": "20000"
+          },
+          {
+            "from": "0x82167c889538194A908605bCC485486B4Ea458C6",
+            "to": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+            "amountUnits": "10000"
+          }
+        ],
+        "functionName": "executeBatch",
+        "args": [
+          [
+            "0x8b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed",
+            "0x9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65",
+            "0xbe5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db"
+          ],
+          "1796890607",
+          "0xe630716209b4e1b5208dae3ee8884de8e76d62dd901a547b60c34b933e0a8716"
+        ]
+      },
+      {
+        "label": "V4 paid report topUp",
+        "hash": "0x2a90dda3df96fd80d6e9e82d87886858d9eb118566cfb793dc2f353282c0bf03",
+        "from": "0xe7ddfc3244c1fe0a619a7a8b763d872b9154313b",
+        "to": "0x456569838f1d43009a91eba4263147afd7233483",
+        "calldata": "0xa9059cbb0000000000000000000000009ee56b65c32bfefc6276e4a4a54de9d2b08a6db0000000000000000000000000000000000000000000000000000000000001d4c0",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0xe7DDfC3244c1FE0a619a7a8B763d872B9154313b",
+              "to": "0x9ee56B65c32BFefC6276E4a4a54dE9D2b08A6Db0",
+              "amount": "120000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0xe7DDfC3244c1FE0a619a7a8B763d872B9154313b",
+            "to": "0x9ee56B65c32BFefC6276E4a4a54dE9D2b08A6Db0",
+            "amountUnits": "120000"
+          }
+        ]
+      },
+      {
+        "label": "V4 paid report approval",
+        "hash": "0x12527ee86a23e54be5a2c15b2852dc6fecd0c5a258bdf6190f9655e543aee8ec",
+        "from": "0x9ee56b65c32bfefc6276e4a4a54de9d2b08a6db0",
+        "to": "0x456569838f1d43009a91eba4263147afd7233483",
+        "calldata": "0x095ea7b3000000000000000000000000aba1d5dd4d2753e1f91172d8f0551e9ea987cba2000000000000000000000000000000000000000000000000000000000001d4c0",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Approval(address,address,uint256)",
+            "args": {
+              "owner": "0x9ee56B65c32BFefC6276E4a4a54dE9D2b08A6Db0",
+              "spender": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+              "value": "120000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": []
+      },
+      {
+        "label": "V4 paid report funding",
+        "hash": "0x3e0ae24478a8136ea9b44716e9058fb705049ce3ca3ff87e1125d21a33c22c98",
+        "from": "0x9ee56b65c32bfefc6276e4a4a54de9d2b08a6db0",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x141b166f00000000000000000000000000000000000000000000000000000000000000010000000000000000000000009ee56b65c32bfefc6276e4a4a54de9d2b08a6db0f258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6578d35c44066a8008145bf030eb6cd5975a86144ddc20ec776850b069f9415e1000000000000000000000000000000000000000000000000000000000001d4c00000000000000000000000000000000000000000000000000000000000004e200000000000000000000000004646fa7dfc1362cc2c9c9cb6a7aa53caae0f2fda000000000000000000000000456569838f1d43009a91eba4263147afd7233483000000000000000000000000000000000000000000000000000000006b1b93c00000000000000000000000000000000000000000000000000000000000001c20b7cd11be8f286f0057201da04e1fa23fb9dbeb07469dbc137e4cfade1762342f00000000000000000000000000000000000000000000000000000000000001a07f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d00000000000000000000000000000000000000000000000000000000000000416a760c63531e5f0419bf69302725cd273c2e41ada52195601b39a922536f86f81b2d3c19f782c6ac10e9dbd459499164ffc2b3abcdcd32739db4f6726e0f839e1c00000000000000000000000000000000000000000000000000000000000000",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "QuoteCreated(bytes32,uint256,uint256)",
+            "args": {
+              "quoteId": "0xd535474a7fe6b3ba5a8ce67d904b12c034872878262b0034f7a118165f46b8de",
+              "providerBusinessId": "1",
+              "price": "120000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0x9ee56B65c32BFefC6276E4a4a54dE9D2b08A6Db0",
+              "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+              "amount": "120000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "OrderFunded(bytes32,bytes32,uint256)",
+            "args": {
+              "orderId": "0x7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d",
+              "quoteId": "0xd535474a7fe6b3ba5a8ce67d904b12c034872878262b0034f7a118165f46b8de",
+              "amount": "120000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0x9ee56B65c32BFefC6276E4a4a54dE9D2b08A6Db0",
+            "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+            "amountUnits": "120000"
+          }
+        ],
+        "functionName": "fundOrderWithQuote",
+        "args": [
+          {
+            "providerBusinessId": "1",
+            "payer": "0x9ee56B65c32BFefC6276E4a4a54dE9D2b08A6Db0",
+            "serviceId": "0xf258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6",
+            "inputHash": "0x578d35c44066a8008145bf030eb6cd5975a86144ddc20ec776850b069f9415e1",
+            "price": "120000",
+            "milestoneAmount": "20000",
+            "milestoneRecipient": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+            "tokenAddress": "0x456569838f1d43009A91ebA4263147Afd7233483",
+            "deliveryDeadline": "1796969408",
+            "acceptanceWindow": "7200",
+            "salt": "0xb7cd11be8f286f0057201da04e1fa23fb9dbeb07469dbc137e4cfade1762342f"
+          },
+          "0x6a760c63531e5f0419bf69302725cd273c2e41ada52195601b39a922536f86f81b2d3c19f782c6ac10e9dbd459499164ffc2b3abcdcd32739db4f6726e0f839e1c",
+          "0x7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d"
+        ]
+      },
+      {
+        "label": "V4 paid report delivery",
+        "hash": "0x0d74210543956a0a9891f59effc5fc952a508fc47ef513ced4b43d7d141e8e41",
+        "from": "0x5fd42e4ad10d9a4d684c7460378feb03f8e6c7bb",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x94e8b0287f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1de65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "DeliverySubmitted(bytes32,bytes32)",
+            "args": {
+              "orderId": "0x7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d",
+              "deliveryHash": "0xe65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "submitDelivery",
+        "args": [
+          "0x7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d",
+          "0xe65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a"
+        ]
+      },
+      {
+        "label": "V4 paid report milestone",
+        "hash": "0xafa32628309f47c3fc4222ab2db7db990169cdd207319e8e6733efa984f89789",
+        "from": "0x9ee56b65c32bfefc6276e4a4a54de9d2b08a6db0",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x552a32b37f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+              "to": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+              "amount": "20000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "MilestoneAccepted(bytes32,uint256)",
+            "args": {
+              "orderId": "0x7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d",
+              "amount": "20000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+            "to": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+            "amountUnits": "20000"
+          }
+        ],
+        "functionName": "acceptMilestone",
+        "args": [
+          "0x7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d"
+        ]
+      },
+      {
+        "label": "V4 paid report redeliver",
+        "hash": "0x48fe29c18fceeab4f3b6b889f6f8dbb0249cdd16b54e4ffacc27b596bf566254",
+        "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x94e8b0287f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1de65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "DeliverySubmitted(bytes32,bytes32)",
+            "args": {
+              "orderId": "0x7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d",
+              "deliveryHash": "0xe65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "submitDelivery",
+        "args": [
+          "0x7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d",
+          "0xe65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a"
+        ]
+      },
+      {
+        "label": "V4 paid report accept",
+        "hash": "0xeda2754e5e05759d8ba3a260f6fa751886423f98d35e8c962fa289702ecd6a97",
+        "from": "0x9ee56b65c32bfefc6276e4a4a54de9d2b08a6db0",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x7e7af29e7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+              "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+              "amount": "100000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "OrderCompleted(bytes32,uint256)",
+            "args": {
+              "orderId": "0x7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d",
+              "amount": "100000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+            "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+            "amountUnits": "100000"
+          }
+        ],
+        "functionName": "acceptFinal",
+        "args": [
+          "0x7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d"
+        ]
+      },
+      {
+        "label": "V4 purchase exception immediate:commit",
+        "hash": "0x6b1a3adc0314a129994920afa48de4e329416c1424b6885eb6d24752ba52bb99",
+        "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x87131a20effc0de40959595e0988b74e88189043615dd0f5cfbac26af19c0b4721edde97000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000001388000000000000000000000000000000000000000000000000000000006b1a4815000000000000000000000000000000000000000000000000000000006b1a4f1d0000000000000000000000000000000000000000000000000000000000000708000000000000000000000000000000000000000000000000000000006b1b928df258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6f276c05f9575edcc11ca0dd31a9f0e06eaf818f20fbd437c5c9e8f4a72a474fc0000000000000000000000000000000000000000000000000000000000000001",
+        "events": [
+          {
+            "contract": "vault:3",
+            "signature": "KernelReservationUpdated(uint256)",
+            "args": {
+              "amount": "5000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "PurchaseCommitted(bytes32,uint256,uint256,uint256)",
+            "args": {
+              "purchaseId": "0xeffc0de40959595e0988b74e88189043615dd0f5cfbac26af19c0b4721edde97",
+              "debtor": "3",
+              "creditor": "1",
+              "amount": "5000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "commitPurchaseV2",
+        "args": [
+          "0xeffc0de40959595e0988b74e88189043615dd0f5cfbac26af19c0b4721edde97",
+          "3",
+          "1",
+          "5000",
+          "1796884501",
+          "1796886301",
+          "1800",
+          "1796969101",
+          "0xf258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6",
+          "0xf276c05f9575edcc11ca0dd31a9f0e06eaf818f20fbd437c5c9e8f4a72a474fc",
+          true
+        ]
+      },
+      {
+        "label": "V4 purchase exception immediate:supplier-accept",
+        "hash": "0x852523cac575a38f849ebd03f92c89009b17eb682f67cd072b1dad95c7930878",
+        "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x9984ed94effc0de40959595e0988b74e88189043615dd0f5cfbac26af19c0b4721edde97",
+        "events": [],
+        "transfers": [],
+        "functionName": "acceptPurchase",
+        "args": [
+          "0xeffc0de40959595e0988b74e88189043615dd0f5cfbac26af19c0b4721edde97"
+        ]
+      },
+      {
+        "label": "V4 purchase exception immediate:buyer-accept",
+        "hash": "0x721785deba55ff48564157796faef47b24aed9978650d5a4534a82a8875c0ab9",
+        "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0xe10e2d5beffc0de40959595e0988b74e88189043615dd0f5cfbac26af19c0b4721edde97",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+              "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+              "amount": "5000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "vault:3",
+            "signature": "KernelTransfer(address,uint256)",
+            "args": {
+              "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+              "amount": "5000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "vault:3",
+            "signature": "KernelReservationUpdated(uint256)",
+            "args": {
+              "amount": "0"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "DirectSettlement(bytes32,uint256)",
+            "args": {
+              "obligationId": "0xeffc0de40959595e0988b74e88189043615dd0f5cfbac26af19c0b4721edde97",
+              "amount": "5000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+            "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+            "amountUnits": "5000"
+          }
+        ],
+        "functionName": "acceptDeliveredPurchase",
+        "args": [
+          "0xeffc0de40959595e0988b74e88189043615dd0f5cfbac26af19c0b4721edde97"
+        ]
+      },
+      {
+        "label": "V4 purchase exception direct:commit",
+        "hash": "0x1701894a8d7d51f1fd0fb94b26a451ee9a15b8c815d248054039a34aacd58fee",
+        "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x87131a20349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000001388000000000000000000000000000000000000000000000000000000006b1a4863000000000000000000000000000000000000000000000000000000006b1a4f6b0000000000000000000000000000000000000000000000000000000000000708000000000000000000000000000000000000000000000000000000006b1b92dbf258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6950a683f930607d9c2f00672063b80b7f710cf495a139f7b9593484fcb6d118f0000000000000000000000000000000000000000000000000000000000000000",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "PurchaseCommitted(bytes32,uint256,uint256,uint256)",
+            "args": {
+              "purchaseId": "0x349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325",
+              "debtor": "3",
+              "creditor": "1",
+              "amount": "5000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "commitPurchaseV2",
+        "args": [
+          "0x349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325",
+          "3",
+          "1",
+          "5000",
+          "1796884579",
+          "1796886379",
+          "1800",
+          "1796969179",
+          "0xf258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6",
+          "0x950a683f930607d9c2f00672063b80b7f710cf495a139f7b9593484fcb6d118f",
+          false
+        ]
+      },
+      {
+        "label": "V4 purchase exception direct:supplier-accept",
+        "hash": "0xf7274b19807fe1823f7f1c169b5d516061da765e89d922e5c07ab409c6c0e1d0",
+        "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x9984ed94349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325",
+        "events": [],
+        "transfers": [],
+        "functionName": "acceptPurchase",
+        "args": [
+          "0x349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325"
+        ]
+      },
+      {
+        "label": "V4 purchase exception direct:buyer-accept",
+        "hash": "0xc229c3f9eb6b36797251b3fb813e4dc67a03831117952ffa38261b5041a73d49",
+        "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0xe10e2d5b349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "ObligationAccepted(bytes32,uint256)",
+            "args": {
+              "obligationId": "0x349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325",
+              "amount": "5000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "acceptDeliveredPurchase",
+        "args": [
+          "0x349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325"
+        ]
+      },
+      {
+        "label": "V4 purchase exception direct:settle",
+        "hash": "0xc8c682164acf31ad1ce23fe0a18496a859b559baeb08b60c1b0c0952007f0229",
+        "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0xeb12284f349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+              "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+              "amount": "5000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "vault:3",
+            "signature": "KernelTransfer(address,uint256)",
+            "args": {
+              "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+              "amount": "5000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "DirectSettlement(bytes32,uint256)",
+            "args": {
+              "obligationId": "0x349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325",
+              "amount": "5000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+            "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+            "amountUnits": "5000"
+          }
+        ],
+        "functionName": "settleDirect",
+        "args": [
+          "0x349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325"
+        ]
+      },
+      {
+        "label": "V4 purchase exception mutual:commit",
+        "hash": "0x7dca70b5cc546656fa5f095c1c6c3dc6a1ac09a7fa05d947f793385652104eb5",
+        "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x87131a2022810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000001388000000000000000000000000000000000000000000000000000000006b1a48a0000000000000000000000000000000000000000000000000000000006b1a4fa80000000000000000000000000000000000000000000000000000000000000708000000000000000000000000000000000000000000000000000000006b1b9318f258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6e46dc6db28438ef17261e328e7810138a8e911874fa77a30b8d24cbda59e49eb0000000000000000000000000000000000000000000000000000000000000000",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "PurchaseCommitted(bytes32,uint256,uint256,uint256)",
+            "args": {
+              "purchaseId": "0x22810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03",
+              "debtor": "3",
+              "creditor": "1",
+              "amount": "5000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "commitPurchaseV2",
+        "args": [
+          "0x22810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03",
+          "3",
+          "1",
+          "5000",
+          "1796884640",
+          "1796886440",
+          "1800",
+          "1796969240",
+          "0xf258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6",
+          "0xe46dc6db28438ef17261e328e7810138a8e911874fa77a30b8d24cbda59e49eb",
+          false
+        ]
+      },
+      {
+        "label": "V4 purchase exception mutual:supplier-accept",
+        "hash": "0x0224807b93dc1896e2bf803ca0ccdcd768ca16a29e4bd6e24b5d5ea39a198edb",
+        "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x9984ed9422810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03",
+        "events": [],
+        "transfers": [],
+        "functionName": "acceptPurchase",
+        "args": [
+          "0x22810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03"
+        ]
+      },
+      {
+        "label": "V4 purchase exception mutual:buyer-accept",
+        "hash": "0x50a74286e67bb46e7943f6c46c3dbc315edc64d2b8269a825b9fc470704af4fa",
+        "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0xe10e2d5b22810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "ObligationAccepted(bytes32,uint256)",
+            "args": {
+              "obligationId": "0x22810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03",
+              "amount": "5000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "acceptDeliveredPurchase",
+        "args": [
+          "0x22810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03"
+        ]
+      },
+      {
+        "label": "V4 purchase exception mutual:propose",
+        "hash": "0xa640fd93b50069b645d3f07e3ae6370b06ce7439c92fad6ef70cc2368634d3d8",
+        "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x972779c022810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a0300000000000000000000000000000000000000000000000000000000000009c4",
+        "events": [],
+        "transfers": [],
+        "functionName": "proposeMutualResolution",
+        "args": [
+          "0x22810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03",
+          "2500"
+        ]
+      },
+      {
+        "label": "V4 purchase exception mutual:resolve",
+        "hash": "0x451250593ed67313b6cfe7296adda8d892a0232f394bdbb05166d4d37e09859b",
+        "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x3430a02622810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a0300000000000000000000000000000000000000000000000000000000000009c4",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+              "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+              "amount": "2500"
+            },
+            "count": 1
+          },
+          {
+            "contract": "vault:3",
+            "signature": "KernelTransfer(address,uint256)",
+            "args": {
+              "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+              "amount": "2500"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "PurchaseResolved(bytes32,uint256,uint256)",
+            "args": {
+              "purchaseId": "0x22810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03",
+              "payment": "2500",
+              "discharged": "5000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+            "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+            "amountUnits": "2500"
+          }
+        ],
+        "functionName": "approveMutualResolution",
+        "args": [
+          "0x22810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03",
+          "2500"
+        ]
+      },
+      {
+        "label": "V4 purchase exception cancel:commit",
+        "hash": "0x4387add581927a386a13ea245aa2bdbaeb09491076b8a2732e921ed367a36f62",
+        "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x87131a2013500503f69e74626cbe2059d09666cb98e376b011af0858e07cc2eb58bf8332000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000001388000000000000000000000000000000000000000000000000000000006b1a48e8000000000000000000000000000000000000000000000000000000006b1a4ff00000000000000000000000000000000000000000000000000000000000000708000000000000000000000000000000000000000000000000000000006b1b9360f258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6120109e9f8cd5546e952b408b6764e836d062f423f0ac3173800d6f429cab25c0000000000000000000000000000000000000000000000000000000000000001",
+        "events": [
+          {
+            "contract": "vault:3",
+            "signature": "KernelReservationUpdated(uint256)",
+            "args": {
+              "amount": "5000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "PurchaseCommitted(bytes32,uint256,uint256,uint256)",
+            "args": {
+              "purchaseId": "0x13500503f69e74626cbe2059d09666cb98e376b011af0858e07cc2eb58bf8332",
+              "debtor": "3",
+              "creditor": "1",
+              "amount": "5000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "commitPurchaseV2",
+        "args": [
+          "0x13500503f69e74626cbe2059d09666cb98e376b011af0858e07cc2eb58bf8332",
+          "3",
+          "1",
+          "5000",
+          "1796884712",
+          "1796886512",
+          "1800",
+          "1796969312",
+          "0xf258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6",
+          "0x120109e9f8cd5546e952b408b6764e836d062f423f0ac3173800d6f429cab25c",
+          true
+        ]
+      },
+      {
+        "label": "V4 purchase exception cancel:close",
+        "hash": "0x92a61609070168b0408c8d74d13026a1d53d9bf5801ffcb4968c029e5394e8f7",
+        "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x4e9f8fbd13500503f69e74626cbe2059d09666cb98e376b011af0858e07cc2eb58bf8332",
+        "events": [
+          {
+            "contract": "vault:3",
+            "signature": "KernelReservationUpdated(uint256)",
+            "args": {
+              "amount": "0"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "PurchaseCancelled(bytes32,uint256,uint256)",
+            "args": {
+              "purchaseId": "0x13500503f69e74626cbe2059d09666cb98e376b011af0858e07cc2eb58bf8332",
+              "releasedExposure": "5000",
+              "releasedReserve": "5000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "cancelPendingPurchase",
+        "args": [
+          "0x13500503f69e74626cbe2059d09666cb98e376b011af0858e07cc2eb58bf8332"
+        ]
+      },
+      {
+        "label": "V4 purchase exception expire:commit",
+        "hash": "0xf5c56aa705344910cd960f7d2f9377e2fa47c99d4f31ed8883c60d495ac68a9d",
+        "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x87131a20d59cd8a6f1e1670a0441f929405970c99f2175148e70b875d5b422b8c38c294f000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000001388000000000000000000000000000000000000000000000000000000006b1a4259000000000000000000000000000000000000000000000000000000006b1a500f0000000000000000000000000000000000000000000000000000000000000708000000000000000000000000000000000000000000000000000000006b1b937ff258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6120109e9f8cd5546e952b408b6764e836d062f423f0ac3173800d6f429cab25c0000000000000000000000000000000000000000000000000000000000000001",
+        "events": [
+          {
+            "contract": "vault:3",
+            "signature": "KernelReservationUpdated(uint256)",
+            "args": {
+              "amount": "5000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "PurchaseCommitted(bytes32,uint256,uint256,uint256)",
+            "args": {
+              "purchaseId": "0xd59cd8a6f1e1670a0441f929405970c99f2175148e70b875d5b422b8c38c294f",
+              "debtor": "3",
+              "creditor": "1",
+              "amount": "5000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "commitPurchaseV2",
+        "args": [
+          "0xd59cd8a6f1e1670a0441f929405970c99f2175148e70b875d5b422b8c38c294f",
+          "3",
+          "1",
+          "5000",
+          "1796883033",
+          "1796886543",
+          "1800",
+          "1796969343",
+          "0xf258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6",
+          "0x120109e9f8cd5546e952b408b6764e836d062f423f0ac3173800d6f429cab25c",
+          true
+        ]
+      },
+      {
+        "label": "V4 purchase exception expire:close",
+        "hash": "0x9c6195834e6471eeef3ee54b96138873bd11837a274503ab36c0a8eab42f3e88",
+        "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x08118d6dd59cd8a6f1e1670a0441f929405970c99f2175148e70b875d5b422b8c38c294f",
+        "events": [
+          {
+            "contract": "vault:3",
+            "signature": "KernelReservationUpdated(uint256)",
+            "args": {
+              "amount": "0"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "PurchaseCancelled(bytes32,uint256,uint256)",
+            "args": {
+              "purchaseId": "0xd59cd8a6f1e1670a0441f929405970c99f2175148e70b875d5b422b8c38c294f",
+              "releasedExposure": "5000",
+              "releasedReserve": "5000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "expirePendingPurchase",
+        "args": [
+          "0xd59cd8a6f1e1670a0441f929405970c99f2175148e70b875d5b422b8c38c294f"
+        ]
+      },
+      {
+        "label": "V4 purchase exception immediate Worker delivery",
+        "hash": "0x18942d6920ec7f79f120ca953f83c539a76229252fc6012686368d9475d54f72",
+        "from": "0x5fd42e4ad10d9a4d684c7460378feb03f8e6c7bb",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x0448080eeffc0de40959595e0988b74e88189043615dd0f5cfbac26af19c0b4721edde97105d4252c0f1506129c27b591bc13f588468a846d178b4a6d7fc4facdcfe0935",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "PurchaseDelivered(bytes32,bytes32)",
+            "args": {
+              "purchaseId": "0xeffc0de40959595e0988b74e88189043615dd0f5cfbac26af19c0b4721edde97",
+              "deliveryHash": "0x105d4252c0f1506129c27b591bc13f588468a846d178b4a6d7fc4facdcfe0935"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "deliverPurchase",
+        "args": [
+          "0xeffc0de40959595e0988b74e88189043615dd0f5cfbac26af19c0b4721edde97",
+          "0x105d4252c0f1506129c27b591bc13f588468a846d178b4a6d7fc4facdcfe0935"
+        ]
+      },
+      {
+        "label": "V4 purchase exception direct Worker delivery",
+        "hash": "0x7a620ae3624f8790d71edfa0ba0343b59ef0621418af6bf9b5c058abdbe13f22",
+        "from": "0x5fd42e4ad10d9a4d684c7460378feb03f8e6c7bb",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x0448080e349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc13253f45964c360104aa5f2f8aec715a688b6c0c82d3a56cd3002a0fe5c014729ab0",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "PurchaseDelivered(bytes32,bytes32)",
+            "args": {
+              "purchaseId": "0x349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325",
+              "deliveryHash": "0x3f45964c360104aa5f2f8aec715a688b6c0c82d3a56cd3002a0fe5c014729ab0"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "deliverPurchase",
+        "args": [
+          "0x349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325",
+          "0x3f45964c360104aa5f2f8aec715a688b6c0c82d3a56cd3002a0fe5c014729ab0"
+        ]
+      },
+      {
+        "label": "V4 purchase exception mutual Worker delivery",
+        "hash": "0x851616a912255c143bdd7c1ceb25544f3a4bdae33d32a24a8bbbc82df86aa52d",
+        "from": "0x5fd42e4ad10d9a4d684c7460378feb03f8e6c7bb",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x0448080e22810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03dcb414acfcbb0d29b1af45d1e6eb268aef1e675645c671123e9238fa2b5e70d6",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "PurchaseDelivered(bytes32,bytes32)",
+            "args": {
+              "purchaseId": "0x22810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03",
+              "deliveryHash": "0xdcb414acfcbb0d29b1af45d1e6eb268aef1e675645c671123e9238fa2b5e70d6"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "deliverPurchase",
+        "args": [
+          "0x22810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03",
+          "0xdcb414acfcbb0d29b1af45d1e6eb268aef1e675645c671123e9238fa2b5e70d6"
+        ]
+      },
+      {
+        "label": "External agent purchase commit",
+        "hash": "0x32f6ba8f360893cc4ccc46f426fdeb08d110ee501bea00d205efd63897146a40",
+        "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x87131a2004b86f0ecc9c9d861d4d09fbb54031db3dbfc1f99b5dfa8d25763b1bd970f5b4000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000001388000000000000000000000000000000000000000000000000000000006b1a9142000000000000000000000000000000000000000000000000000000006b1a9f520000000000000000000000000000000000000000000000000000000000000e10000000000000000000000000000000000000000000000000000000006b1abb72f258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6b63ce7c4aab8c3fd0ee5073454515b469e7a0b6e9de53816864b7477f6176f3f0000000000000000000000000000000000000000000000000000000000000001",
+        "events": [
+          {
+            "contract": "vault:3",
+            "signature": "KernelReservationUpdated(uint256)",
+            "args": {
+              "amount": "10000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "PurchaseCommitted(bytes32,uint256,uint256,uint256)",
+            "args": {
+              "purchaseId": "0x04b86f0ecc9c9d861d4d09fbb54031db3dbfc1f99b5dfa8d25763b1bd970f5b4",
+              "debtor": "3",
+              "creditor": "1",
+              "amount": "5000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "commitPurchaseV2",
+        "args": [
+          "0x04b86f0ecc9c9d861d4d09fbb54031db3dbfc1f99b5dfa8d25763b1bd970f5b4",
+          "3",
+          "1",
+          "5000",
+          "1796903234",
+          "1796906834",
+          "3600",
+          "1796914034",
+          "0xf258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6",
+          "0xb63ce7c4aab8c3fd0ee5073454515b469e7a0b6e9de53816864b7477f6176f3f",
+          true
+        ]
+      },
+      {
+        "label": "External agent purchase supplierAccept",
+        "hash": "0x7849eeb8af01f0d15ac54cdfc4a16e9fef2bf6dc116ac2a38251e50411177295",
+        "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x9984ed9404b86f0ecc9c9d861d4d09fbb54031db3dbfc1f99b5dfa8d25763b1bd970f5b4",
+        "events": [],
+        "transfers": [],
+        "functionName": "acceptPurchase",
+        "args": [
+          "0x04b86f0ecc9c9d861d4d09fbb54031db3dbfc1f99b5dfa8d25763b1bd970f5b4"
+        ]
+      },
+      {
+        "label": "External agent purchase delivery",
+        "hash": "0xb09fbc7af35578202596bf570bc61c5c43885d98aecd4826fe9681460111a11c",
+        "from": "0x5fd42e4ad10d9a4d684c7460378feb03f8e6c7bb",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x0448080e04b86f0ecc9c9d861d4d09fbb54031db3dbfc1f99b5dfa8d25763b1bd970f5b4e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "PurchaseDelivered(bytes32,bytes32)",
+            "args": {
+              "purchaseId": "0x04b86f0ecc9c9d861d4d09fbb54031db3dbfc1f99b5dfa8d25763b1bd970f5b4",
+              "deliveryHash": "0xe65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "deliverPurchase",
+        "args": [
+          "0x04b86f0ecc9c9d861d4d09fbb54031db3dbfc1f99b5dfa8d25763b1bd970f5b4",
+          "0xe65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a"
+        ]
+      },
+      {
+        "label": "External agent purchase payment",
+        "hash": "0x70d4eeb0b0d4ae1bb86e31e981c9eb8b7cf7391d24eb4cbec1c789564fe75002",
+        "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0xe10e2d5b04b86f0ecc9c9d861d4d09fbb54031db3dbfc1f99b5dfa8d25763b1bd970f5b4",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+              "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+              "amount": "5000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "vault:3",
+            "signature": "KernelTransfer(address,uint256)",
+            "args": {
+              "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+              "amount": "5000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "vault:3",
+            "signature": "KernelReservationUpdated(uint256)",
+            "args": {
+              "amount": "5000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "DirectSettlement(bytes32,uint256)",
+            "args": {
+              "obligationId": "0x04b86f0ecc9c9d861d4d09fbb54031db3dbfc1f99b5dfa8d25763b1bd970f5b4",
+              "amount": "5000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+            "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+            "amountUnits": "5000"
+          }
+        ],
+        "functionName": "acceptDeliveredPurchase",
+        "args": [
+          "0x04b86f0ecc9c9d861d4d09fbb54031db3dbfc1f99b5dfa8d25763b1bd970f5b4"
+        ]
+      },
+      {
+        "label": "External agent expired-purchase commit",
+        "hash": "0x12add0e2a5325cf3d17622122499f0c9a8c578320dad730d70ac033770e69b99",
+        "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x87131a2039a609617017c715e9573a2ab8a52631e25ec5ae4feab03b476b83f6cb57e6d1000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000001388000000000000000000000000000000000000000000000000000000006b1a52b0000000000000000000000000000000000000000000000000000000006b1a60c00000000000000000000000000000000000000000000000000000000000000e10000000000000000000000000000000000000000000000000000000006b1a7ce0f258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6b63ce7c4aab8c3fd0ee5073454515b469e7a0b6e9de53816864b7477f6176f3f0000000000000000000000000000000000000000000000000000000000000001",
+        "events": [
+          {
+            "contract": "vault:3",
+            "signature": "KernelReservationUpdated(uint256)",
+            "args": {
+              "amount": "5000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "PurchaseCommitted(bytes32,uint256,uint256,uint256)",
+            "args": {
+              "purchaseId": "0x39a609617017c715e9573a2ab8a52631e25ec5ae4feab03b476b83f6cb57e6d1",
+              "debtor": "3",
+              "creditor": "1",
+              "amount": "5000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "commitPurchaseV2",
+        "args": [
+          "0x39a609617017c715e9573a2ab8a52631e25ec5ae4feab03b476b83f6cb57e6d1",
+          "3",
+          "1",
+          "5000",
+          "1796887216",
+          "1796890816",
+          "3600",
+          "1796898016",
+          "0xf258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6",
+          "0xb63ce7c4aab8c3fd0ee5073454515b469e7a0b6e9de53816864b7477f6176f3f",
+          true
+        ]
+      },
+      {
+        "label": "External agent expired-purchase supplierAccept",
+        "hash": "0xe3f3a405c2c7214de40f699da65a02816e17d37c47f452ac7c9643cdb2de4d9d",
+        "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x9984ed9439a609617017c715e9573a2ab8a52631e25ec5ae4feab03b476b83f6cb57e6d1",
+        "events": [],
+        "transfers": [],
+        "functionName": "acceptPurchase",
+        "args": [
+          "0x39a609617017c715e9573a2ab8a52631e25ec5ae4feab03b476b83f6cb57e6d1"
+        ]
+      },
+      {
+        "label": "External agent expired-purchase delivery",
+        "hash": "0x66344b82872b5404c9dd5496af69d48f464bec1290a3a23155d4cb371a9cb6ff",
+        "from": "0x5fd42e4ad10d9a4d684c7460378feb03f8e6c7bb",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x0448080e39a609617017c715e9573a2ab8a52631e25ec5ae4feab03b476b83f6cb57e6d1e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "PurchaseDelivered(bytes32,bytes32)",
+            "args": {
+              "purchaseId": "0x39a609617017c715e9573a2ab8a52631e25ec5ae4feab03b476b83f6cb57e6d1",
+              "deliveryHash": "0xe65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "deliverPurchase",
+        "args": [
+          "0x39a609617017c715e9573a2ab8a52631e25ec5ae4feab03b476b83f6cb57e6d1",
+          "0xe65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a"
+        ]
       }
     ],
     "refundFixtures": "evidence/v4-refund-fixtures-2026-12-10.json",
+    "purchaseExceptions": "evidence/v4-purchase-exceptions-2026-12-10.json",
+    "paidReport": "evidence/v4-paid-report-2026-12-10.json",
+    "externalAgents": "evidence/v4-external-agents-2026-12-10.json",
+    "externalAgentExpiry": "evidence/v4-external-agent-expiry-2026-12-10.json",
+    "restrictedClearing": {
+      "batchHash": "0x9047c26aef2eb10ec003df47f248c2b8dd2581d1b2baadbf15b8f9855215568f",
+      "expiry": "1796890607",
+      "salt": "0xe630716209b4e1b5208dae3ee8884de8e76d62dd901a547b60c34b933e0a8716",
+      "approvals": [
+        {
+          "businessId": 1,
+          "txHash": "0x5cf41e1427315f2893a372498ed99910cf39383376d8ad6d056a3fe27d78e35c"
+        },
+        {
+          "businessId": 2,
+          "txHash": "0x25643b62e560066289a8e7fbcc230f04f38d98cc6ac1c9d3d49159a53c16a23e"
+        },
+        {
+          "businessId": 3,
+          "txHash": "0x847de5e882e6d9a41f79d7dbb7e6132920d3cfce6f3a340e273fbea213b1a20c"
+        }
+      ],
+      "executeTx": "0x932f10acd4ec4e3fe360ce690d5abcf875cfd26706af44bb3f7c2889d7d88fee",
+      "executeBlock": 5337885,
+      "beforeBlock": 5337884,
+      "obligations": [
+        {
+          "id": "0x8b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed",
+          "debtorBusinessId": 1,
+          "creditorBusinessId": 2,
+          "amountUnits": "45000",
+          "statusBefore": "Accepted",
+          "serviceId": "normalize-csv",
+          "jobId": "c9fd3a5f-5047-47c3-9922-a6ac439acc14",
+          "artifactDigest": "f01739f3bdf628b73ed321f4ff2cd0ff0562a4f569bd7e3c2a74fd7738dda1ab"
+        },
+        {
+          "id": "0x9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65",
+          "debtorBusinessId": 3,
+          "creditorBusinessId": 1,
+          "amountUnits": "15000",
+          "statusBefore": "Accepted",
+          "serviceId": "operating-report",
+          "jobId": "1d548b88-4634-4041-858d-142f379562c4",
+          "artifactDigest": "e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a"
+        },
+        {
+          "id": "0xbe5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db",
+          "debtorBusinessId": 2,
+          "creditorBusinessId": 3,
+          "amountUnits": "25000",
+          "statusBefore": "Accepted",
+          "serviceId": "assurance-check",
+          "jobId": "1a5e17c9-0074-4dd4-a0f4-260b9043c59d",
+          "artifactDigest": "c577cb038ba57ba854f7992e810eaff4bdd2021d3464c16faf7a58a50b870ce9"
+        }
+      ],
+      "grossUnits": "85000",
+      "residualUnits": "30000",
+      "transferVolumeReductionUnits": "55000",
+      "fullSettlementLiquidityUnits": "85000",
+      "restrictedEscrowUnits": "120000",
+      "restrictedOrderId": "0x7f3132c8060bbbe10ee853e8203078ee76ebd4bdd99f39b330e16f9f044fff1d",
+      "restrictedEscrowBefore": "120000",
+      "restrictedEscrowAfter": "120000",
+      "restrictedOrderBefore": [
+        "0xd535474a7fe6b3ba5a8ce67d904b12c034872878262b0034f7a118165f46b8de",
+        "0x9ee56B65c32BFefC6276E4a4a54dE9D2b08A6Db0",
+        "1",
+        "120000",
+        "20000",
+        "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+        "0",
+        "0",
+        "1796969408",
+        "0",
+        "0x578d35c44066a8008145bf030eb6cd5975a86144ddc20ec776850b069f9415e1",
+        "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "0",
+        1,
+        false
+      ],
+      "restrictedOrderAfter": [
+        "0xd535474a7fe6b3ba5a8ce67d904b12c034872878262b0034f7a118165f46b8de",
+        "0x9ee56B65c32BFefC6276E4a4a54dE9D2b08A6Db0",
+        "1",
+        "120000",
+        "20000",
+        "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+        "0",
+        "0",
+        "1796969408",
+        "0",
+        "0x578d35c44066a8008145bf030eb6cd5975a86144ddc20ec776850b069f9415e1",
+        "0x0000000000000000000000000000000000000000000000000000000000000000",
+        "0",
+        1,
+        false
+      ],
+      "beforeVaultBalances": [
+        {
+          "businessId": 1,
+          "units": "30000"
+        },
+        {
+          "businessId": 2,
+          "units": "0"
+        },
+        {
+          "businessId": 3,
+          "units": "0"
+        }
+      ],
+      "afterVaultBalances": [
+        {
+          "businessId": 1,
+          "units": "0"
+        },
+        {
+          "businessId": 2,
+          "units": "20000"
+        },
+        {
+          "businessId": 3,
+          "units": "10000"
+        }
+      ],
+      "residualFunding": {
+        "businessId": 1,
+        "from": "0xf21b7189455BB980086108edC88e8047fe2ecba8",
+        "txHash": "0xc3cacd3dae1ca0943a736fd59ea1e88ecc36fbac7b21c7da11c75cd36eb04c7e",
+        "amountUnits": "30000",
+        "priorVaultBalanceUnits": "0",
+        "balanceAfterDepositUnits": "30000",
+        "tokenApprovalTxHash": "0xe2b5f68c03478b360ef19d593e3ec53e5a02e45c349fc9096f3c96972f3c30db"
+      },
+      "purchases": [
+        {
+          "purchaseId": "0x8b5c9c61e025bfcae4cb2bd6d4f4d401822291f63fe96b3815fccfc272625bed",
+          "status": "Accepted",
+          "amountUnits": "45000",
+          "inputHash": "0x578d35c44066a8008145bf030eb6cd5975a86144ddc20ec776850b069f9415e1",
+          "outputDigest": "f01739f3bdf628b73ed321f4ff2cd0ff0562a4f569bd7e3c2a74fd7738dda1ab",
+          "jobId": "c9fd3a5f-5047-47c3-9922-a6ac439acc14"
+        },
+        {
+          "purchaseId": "0xbe5212ef83ab56d8e2345258c7e22787ffe9cb021c137873f76cb7d8d4c3b4db",
+          "status": "Accepted",
+          "amountUnits": "25000",
+          "inputHash": "0x15c4386375597511d55439c3a7ce15d4ee309e3fc6b2bbaf931c778e4cdba459",
+          "outputDigest": "c577cb038ba57ba854f7992e810eaff4bdd2021d3464c16faf7a58a50b870ce9",
+          "jobId": "1a5e17c9-0074-4dd4-a0f4-260b9043c59d"
+        },
+        {
+          "purchaseId": "0x9e849d02ea44addd5d6e1ef6ff904a3e49173e40df3b7f21927e5baebd209c65",
+          "status": "Accepted",
+          "amountUnits": "15000",
+          "inputHash": "0x578d35c44066a8008145bf030eb6cd5975a86144ddc20ec776850b069f9415e1",
+          "outputDigest": "e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+          "jobId": "1d548b88-4634-4041-858d-142f379562c4"
+        }
+      ],
+      "afterFreeCash": [
+        "0",
+        "20000",
+        "10000"
+      ]
+    },
+    "restrictedClearingEvidence": "evidence/v4-restricted-clearing-2026-12-10.json",
     "releaseConfiguration": {
-      "observedAtBlock": 5337425,
+      "observedAtBlock": 5347294,
       "businesses": [
         {
           "businessId": 1,
@@ -1991,7 +3833,7 @@
           "operatorPerPurchaseCapUnits": "200000",
           "operatorExposureCapUnits": "200000",
           "operatorCumulativeCapUnits": "300000",
-          "operatorCumulativeCommittedUnits": "45000",
+          "operatorCumulativeCommittedUnits": "90000",
           "operatorExpiry": 1804637024,
           "active": true
         },
@@ -2004,7 +3846,7 @@
           "operatorPerPurchaseCapUnits": "200000",
           "operatorExposureCapUnits": "200000",
           "operatorCumulativeCapUnits": "300000",
-          "operatorCumulativeCommittedUnits": "25000",
+          "operatorCumulativeCommittedUnits": "50000",
           "operatorExpiry": 1804637024,
           "active": true
         },
@@ -2017,7 +3859,7 @@
           "operatorPerPurchaseCapUnits": "200000",
           "operatorExposureCapUnits": "200000",
           "operatorCumulativeCapUnits": "300000",
-          "operatorCumulativeCommittedUnits": "15000",
+          "operatorCumulativeCommittedUnits": "30000",
           "operatorExpiry": 1804637024,
           "active": true
         }
@@ -2067,7 +3909,7 @@
         }
       ]
     },
-    "verifiedAt": "2026-12-10T05:59:46.549Z",
+    "verifiedAt": "2026-12-10T11:05:19.758Z",
     "treasuryMigration": "evidence/v3-v4-treasury-migration.json",
     "clearing": {
       "batchHash": "0xf047a51adbaf6f59d4633fb9936cfcd128e3b8f6c25195d7313b7894ad8df98a",

@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "MERCERY Developer API",
-    "version": "1.0.0",
-    "description": "Public discovery, wallet authentication and enterprise-owner financial reads. tUSD8 amounts are decimal strings in base units (six decimals)."
+    "version": "1.1.0",
+    "description": "Worker HTTP contract for the source release. Check /v1/health for deployed capabilities. Monetary amounts are decimal strings in tUSD8 base units (six decimals). Wallet transactions use the on-chain ABI."
   },
   "servers": [
     {
@@ -13,10 +13,11 @@
   "paths": {
     "/v1/services": {
       "get": {
-        "summary": "List services",
+        "operationId": "listServices",
+        "summary": "List service versions and indicative prices",
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
@@ -28,7 +29,7 @@
                     "services": {
                       "type": "array",
                       "items": {
-                        "type": "object"
+                        "$ref": "#/components/schemas/Service"
                       }
                     }
                   }
@@ -41,7 +42,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -51,14 +52,48 @@
     },
     "/v1/network": {
       "get": {
-        "summary": "Read Aevum network facts",
+        "operationId": "getNetwork",
+        "summary": "Read observed Aevum configuration",
         "responses": {
           "200": {
-            "description": "Success",
+            "description": "Successful response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "required": [
+                    "chainId",
+                    "rpcUrl",
+                    "token",
+                    "explorer",
+                    "gasToken",
+                    "tokenDecimals",
+                    "canonical"
+                  ],
+                  "properties": {
+                    "chainId": {
+                      "type": "integer"
+                    },
+                    "rpcUrl": {
+                      "type": "string"
+                    },
+                    "token": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{40}$"
+                    },
+                    "explorer": {
+                      "type": "string"
+                    },
+                    "gasToken": {
+                      "type": "string"
+                    },
+                    "tokenDecimals": {
+                      "type": "integer"
+                    },
+                    "canonical": {
+                      "type": "boolean"
+                    }
+                  }
                 }
               }
             }
@@ -68,7 +103,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -112,7 +147,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -136,7 +171,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "createChallenge"
       }
     },
     "/v1/auth/verify": {
@@ -180,7 +216,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -213,7 +249,8 @@
               }
             }
           }
-        }
+        },
+        "operationId": "verifyChallenge"
       }
     },
     "/v1/financial/head": {
@@ -259,7 +296,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -267,8 +304,8 @@
           "401": {
             "description": "Invalid or expired session"
           },
-          "403": {
-            "description": "Enterprise owner required"
+          "404": {
+            "description": "Enterprise missing or hidden from this wallet"
           }
         },
         "security": [
@@ -287,7 +324,8 @@
               "maximum": 9007199254740991
             }
           }
-        ]
+        ],
+        "operationId": "getFinancialHead"
       }
     },
     "/v1/financial/records": {
@@ -394,7 +432,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -402,8 +440,8 @@
           "401": {
             "description": "Invalid or expired session"
           },
-          "403": {
-            "description": "Enterprise owner required"
+          "404": {
+            "description": "Enterprise missing or hidden from this wallet"
           }
         },
         "security": [
@@ -422,7 +460,378 @@
               "maximum": 9007199254740991
             }
           }
-        ]
+        ],
+        "operationId": "listFinancialRecords"
+      },
+      "post": {
+        "operationId": "createFinancialRecord",
+        "summary": "Record a signed, balanced journal for a canonical event",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "decisionId",
+                    "businessId",
+                    "sequence",
+                    "previousHash",
+                    "recordHash",
+                    "payloadHash",
+                    "ownerAddress",
+                    "chainBinding",
+                    "journalEntries",
+                    "signature"
+                  ],
+                  "properties": {
+                    "decisionId": {
+                      "type": "string"
+                    },
+                    "businessId": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "sequence": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "previousHash": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$",
+                      "nullable": true
+                    },
+                    "recordHash": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$"
+                    },
+                    "payloadHash": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$"
+                    },
+                    "ownerAddress": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{40}$"
+                    },
+                    "chainBinding": {
+                      "type": "object",
+                      "required": [
+                        "chainId",
+                        "transactionHash",
+                        "blockNumber",
+                        "blockHash",
+                        "logIndex",
+                        "eventName",
+                        "amountUnits",
+                        "canonical",
+                        "confirmations"
+                      ],
+                      "properties": {
+                        "chainId": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "transactionHash": {
+                          "type": "string",
+                          "pattern": "^0x[0-9a-fA-F]{64}$"
+                        },
+                        "blockNumber": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "blockHash": {
+                          "type": "string",
+                          "pattern": "^0x[0-9a-fA-F]{64}$"
+                        },
+                        "logIndex": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "eventName": {
+                          "type": "string"
+                        },
+                        "amountUnits": {
+                          "type": "string"
+                        },
+                        "canonical": {
+                          "type": "boolean"
+                        },
+                        "confirmations": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "journalEntries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "signature": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "decisionId",
+                    "businessId",
+                    "sequence",
+                    "previousHash",
+                    "recordHash",
+                    "payloadHash",
+                    "ownerAddress",
+                    "chainBinding",
+                    "journalEntries",
+                    "signature"
+                  ],
+                  "properties": {
+                    "decisionId": {
+                      "type": "string"
+                    },
+                    "businessId": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "sequence": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "previousHash": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$",
+                      "nullable": true
+                    },
+                    "recordHash": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$"
+                    },
+                    "payloadHash": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$"
+                    },
+                    "ownerAddress": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{40}$"
+                    },
+                    "chainBinding": {
+                      "type": "object",
+                      "required": [
+                        "chainId",
+                        "transactionHash",
+                        "blockNumber",
+                        "blockHash",
+                        "logIndex",
+                        "eventName",
+                        "amountUnits",
+                        "canonical",
+                        "confirmations"
+                      ],
+                      "properties": {
+                        "chainId": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "transactionHash": {
+                          "type": "string",
+                          "pattern": "^0x[0-9a-fA-F]{64}$"
+                        },
+                        "blockNumber": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "blockHash": {
+                          "type": "string",
+                          "pattern": "^0x[0-9a-fA-F]{64}$"
+                        },
+                        "logIndex": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "eventName": {
+                          "type": "string"
+                        },
+                        "amountUnits": {
+                          "type": "string"
+                        },
+                        "canonical": {
+                          "type": "boolean"
+                        },
+                        "confirmations": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      }
+                    },
+                    "journalEntries": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      }
+                    },
+                    "signature": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted or processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pending"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "description": "Persist this key and the exact UTF-8 request body before sending. The same actor must replay both unchanged."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "businessId",
+                  "transactionHash",
+                  "logIndex",
+                  "previousHash",
+                  "recordedAt",
+                  "decision",
+                  "entries",
+                  "signature"
+                ],
+                "properties": {
+                  "businessId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "transactionHash": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{64}$"
+                  },
+                  "logIndex": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "previousHash": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{64}$",
+                    "nullable": true
+                  },
+                  "recordedAt": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "decision": {
+                    "type": "object",
+                    "required": [
+                      "policyVersion",
+                      "inputDigest",
+                      "reasonCode",
+                      "action"
+                    ],
+                    "properties": {
+                      "policyVersion": {
+                        "type": "string"
+                      },
+                      "inputDigest": {
+                        "type": "string",
+                        "pattern": "^0x[0-9a-fA-F]{64}$"
+                      },
+                      "reasonCode": {
+                        "type": "string"
+                      },
+                      "action": {}
+                    }
+                  },
+                  "entries": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "account",
+                        "direction",
+                        "amountUnits",
+                        "category"
+                      ],
+                      "properties": {
+                        "account": {
+                          "type": "string"
+                        },
+                        "direction": {
+                          "type": "string",
+                          "enum": [
+                            "debit",
+                            "credit"
+                          ]
+                        },
+                        "amountUnits": {
+                          "type": "string",
+                          "pattern": "^[1-9][0-9]{0,77}$"
+                        },
+                        "category": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "minItems": 2,
+                    "maxItems": 50
+                  },
+                  "signature": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{130}$"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/financial/report": {
@@ -581,7 +990,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -589,8 +998,8 @@
           "401": {
             "description": "Invalid or expired session"
           },
-          "403": {
-            "description": "Enterprise owner required"
+          "404": {
+            "description": "Enterprise missing or hidden from this wallet"
           }
         },
         "security": [
@@ -627,6 +1036,2463 @@
               "format": "date-time"
             }
           }
+        ],
+        "operationId": "getFinancialReport"
+      }
+    },
+    "/v1/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Read Worker health and advertised capabilities",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "service",
+                    "now",
+                    "chainId",
+                    "kernelAddress",
+                    "deployBlock",
+                    "capabilities"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "service": {
+                      "type": "string"
+                    },
+                    "now": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "chainId": {
+                      "type": "integer"
+                    },
+                    "kernelAddress": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{40}$",
+                      "nullable": true
+                    },
+                    "deployBlock": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "capabilities": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/evidence": {
+      "get": {
+        "operationId": "getEvidence",
+        "summary": "Read public deployment evidence metadata",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "chainId",
+                    "token",
+                    "kernel",
+                    "explorer",
+                    "confirmations",
+                    "services"
+                  ],
+                  "properties": {
+                    "chainId": {
+                      "type": "integer"
+                    },
+                    "token": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{40}$"
+                    },
+                    "kernel": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{40}$",
+                      "nullable": true
+                    },
+                    "explorer": {
+                      "type": "string"
+                    },
+                    "confirmations": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "services": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Service"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/chain/kernel-events": {
+      "get": {
+        "operationId": "listIndexedKernelEvents",
+        "summary": "Read recent indexed kernel events",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "checkpoint",
+                    "logs"
+                  ],
+                  "properties": {
+                    "checkpoint": {
+                      "type": "object",
+                      "required": [
+                        "to_block",
+                        "block_hash"
+                      ],
+                      "properties": {
+                        "to_block": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "block_hash": {
+                          "type": "string",
+                          "pattern": "^0x[0-9a-fA-F]{64}$"
+                        }
+                      },
+                      "nullable": true
+                    },
+                    "logs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      },
+                      "maxItems": 100
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Reading this endpoint can schedule index maintenance. Use the chain RPC for an independent canonical receipt check."
+      }
+    },
+    "/v1/auth/revoke": {
+      "post": {
+        "operationId": "revokeSession",
+        "summary": "Revoke the current bearer session",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "revoked"
+                  ],
+                  "properties": {
+                    "revoked": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ]
+      }
+    },
+    "/v1/quotes": {
+      "post": {
+        "operationId": "createQuote",
+        "summary": "Issue signed EIP-712 terms",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "state",
+                    "quoteId",
+                    "digest",
+                    "terms",
+                    "signature",
+                    "signer",
+                    "domain",
+                    "primaryType",
+                    "service",
+                    "inputDigest",
+                    "inputType",
+                    "chainId",
+                    "kernelAddress",
+                    "tokenAddress",
+                    "tokenDecimals",
+                    "funded",
+                    "paymentStatus",
+                    "fundingNote"
+                  ],
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "signed"
+                      ]
+                    },
+                    "quoteId": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$"
+                    },
+                    "digest": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$"
+                    },
+                    "terms": {
+                      "$ref": "#/components/schemas/QuoteTerms"
+                    },
+                    "signature": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{130}$"
+                    },
+                    "signer": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{40}$"
+                    },
+                    "domain": {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "version",
+                        "chainId",
+                        "verifyingContract"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "chainId": {
+                          "type": "integer"
+                        },
+                        "verifyingContract": {
+                          "type": "string",
+                          "pattern": "^0x[0-9a-fA-F]{40}$"
+                        }
+                      }
+                    },
+                    "primaryType": {
+                      "type": "string",
+                      "enum": [
+                        "QuoteTerms"
+                      ]
+                    },
+                    "service": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "version"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "enum": [
+                            "operating-report",
+                            "normalize-csv",
+                            "assurance-check"
+                          ]
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "inputDigest": {
+                      "type": "string",
+                      "pattern": "^[0-9a-fA-F]{64}$"
+                    },
+                    "inputType": {
+                      "type": "string",
+                      "enum": [
+                        "csv",
+                        "json"
+                      ]
+                    },
+                    "chainId": {
+                      "type": "integer"
+                    },
+                    "kernelAddress": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{40}$"
+                    },
+                    "tokenAddress": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{40}$"
+                    },
+                    "tokenDecimals": {
+                      "type": "integer"
+                    },
+                    "funded": {
+                      "type": "boolean"
+                    },
+                    "paymentStatus": {
+                      "type": "string"
+                    },
+                    "fundingNote": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "state",
+                    "quoteId",
+                    "digest",
+                    "terms",
+                    "signature",
+                    "signer",
+                    "domain",
+                    "primaryType",
+                    "service",
+                    "inputDigest",
+                    "inputType",
+                    "chainId",
+                    "kernelAddress",
+                    "tokenAddress",
+                    "tokenDecimals",
+                    "funded",
+                    "paymentStatus",
+                    "fundingNote"
+                  ],
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "signed"
+                      ]
+                    },
+                    "quoteId": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$"
+                    },
+                    "digest": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$"
+                    },
+                    "terms": {
+                      "$ref": "#/components/schemas/QuoteTerms"
+                    },
+                    "signature": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{130}$"
+                    },
+                    "signer": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{40}$"
+                    },
+                    "domain": {
+                      "type": "object",
+                      "required": [
+                        "name",
+                        "version",
+                        "chainId",
+                        "verifyingContract"
+                      ],
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "version": {
+                          "type": "string"
+                        },
+                        "chainId": {
+                          "type": "integer"
+                        },
+                        "verifyingContract": {
+                          "type": "string",
+                          "pattern": "^0x[0-9a-fA-F]{40}$"
+                        }
+                      }
+                    },
+                    "primaryType": {
+                      "type": "string",
+                      "enum": [
+                        "QuoteTerms"
+                      ]
+                    },
+                    "service": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "version"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "enum": [
+                            "operating-report",
+                            "normalize-csv",
+                            "assurance-check"
+                          ]
+                        },
+                        "version": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "inputDigest": {
+                      "type": "string",
+                      "pattern": "^[0-9a-fA-F]{64}$"
+                    },
+                    "inputType": {
+                      "type": "string",
+                      "enum": [
+                        "csv",
+                        "json"
+                      ]
+                    },
+                    "chainId": {
+                      "type": "integer"
+                    },
+                    "kernelAddress": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{40}$"
+                    },
+                    "tokenAddress": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{40}$"
+                    },
+                    "tokenDecimals": {
+                      "type": "integer"
+                    },
+                    "funded": {
+                      "type": "boolean"
+                    },
+                    "paymentStatus": {
+                      "type": "string"
+                    },
+                    "fundingNote": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted or processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pending"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "description": "Persist this key and the exact UTF-8 request body before sending. The same actor must replay both unchanged."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "serviceId",
+                  "input",
+                  "inputType"
+                ],
+                "properties": {
+                  "serviceId": {
+                    "type": "string",
+                    "enum": [
+                      "operating-report",
+                      "normalize-csv",
+                      "assurance-check"
+                    ]
+                  },
+                  "input": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "inputType": {
+                    "type": "string",
+                    "enum": [
+                      "csv",
+                      "json"
+                    ]
+                  },
+                  "payer": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{40}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "The quote does not fund an order. Verify the typed data, then fund the exact signed terms with the payer wallet."
+      }
+    },
+    "/v1/jobs/report": {
+      "post": {
+        "operationId": "submitPreview",
+        "summary": "Submit an unpriced report preview",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted or processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pending"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "description": "Persist this key and the exact UTF-8 request body before sending. The same actor must replay both unchanged."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "input"
+                ],
+                "properties": {
+                  "input": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "inputType": {
+                    "type": "string",
+                    "enum": [
+                      "csv",
+                      "json"
+                    ]
+                  },
+                  "orderId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/jobs/service": {
+      "post": {
+        "operationId": "submitPaidJob",
+        "summary": "Execute or recover a funded service job",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted or processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pending"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "description": "Persist this key and the exact UTF-8 request body before sending. The same actor must replay both unchanged."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "orderId",
+                  "fundingTxHash",
+                  "serviceId",
+                  "input",
+                  "inputType"
+                ],
+                "properties": {
+                  "orderId": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{64}$"
+                  },
+                  "fundingTxHash": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{64}$"
+                  },
+                  "serviceId": {
+                    "type": "string",
+                    "enum": [
+                      "operating-report",
+                      "normalize-csv",
+                      "assurance-check"
+                    ]
+                  },
+                  "input": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "inputType": {
+                    "type": "string",
+                    "enum": [
+                      "csv",
+                      "json"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/jobs/purchase": {
+      "post": {
+        "operationId": "submitSupplierJob",
+        "summary": "Execute or recover a committed supplier job",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted or processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pending"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "description": "Persist this key and the exact UTF-8 request body before sending. The same actor must replay both unchanged."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "purchaseId",
+                  "input",
+                  "inputType"
+                ],
+                "properties": {
+                  "purchaseId": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{64}$"
+                  },
+                  "input": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "inputType": {
+                    "type": "string",
+                    "enum": [
+                      "csv",
+                      "json"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/jobs/{jobId}": {
+      "get": {
+        "operationId": "getJob",
+        "summary": "Read an authorized Job",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ]
+      }
+    },
+    "/v1/artifacts/{artifactId}": {
+      "get": {
+        "operationId": "getArtifact",
+        "summary": "Read an authorized Artifact",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Artifact"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "artifactId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ]
+      }
+    },
+    "/v1/orders/{orderId}/workflow": {
+      "get": {
+        "operationId": "getOrderWorkflow",
+        "summary": "Read an authorized OrderWorkflow",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-fA-F]{64}$"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/purchases/{purchaseId}/workflow": {
+      "get": {
+        "operationId": "getPurchaseWorkflow",
+        "summary": "Read an authorized PurchaseWorkflow",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "purchaseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-fA-F]{64}$"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/chain/transactions/{txHash}": {
+      "get": {
+        "operationId": "getTrackedTransaction",
+        "summary": "Read an authorized TrackedTransaction",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "chainId",
+                    "transactionHash",
+                    "state",
+                    "sender",
+                    "confirmations",
+                    "requiredConfirmations",
+                    "canonical",
+                    "blockNumber",
+                    "blockHash",
+                    "receiptStatus",
+                    "receipt"
+                  ],
+                  "properties": {
+                    "chainId": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "transactionHash": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "sender": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{40}$"
+                    },
+                    "confirmations": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "requiredConfirmations": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "canonical": {
+                      "type": "boolean"
+                    },
+                    "blockNumber": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "nullable": true
+                    },
+                    "blockHash": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$",
+                      "nullable": true
+                    },
+                    "receiptStatus": {
+                      "type": "string",
+                      "enum": [
+                        "success",
+                        "reverted",
+                        null
+                      ],
+                      "nullable": true
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "txHash",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-fA-F]{64}$"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/chain/transactions": {
+      "post": {
+        "operationId": "trackTransaction",
+        "summary": "Track and reconcile an existing transaction",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "chainId",
+                    "transactionHash",
+                    "state",
+                    "sender",
+                    "confirmations",
+                    "requiredConfirmations",
+                    "canonical",
+                    "blockNumber",
+                    "blockHash",
+                    "receiptStatus",
+                    "receipt",
+                    "explorerUrl"
+                  ],
+                  "properties": {
+                    "chainId": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "transactionHash": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "sender": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{40}$"
+                    },
+                    "confirmations": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "requiredConfirmations": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "canonical": {
+                      "type": "boolean"
+                    },
+                    "blockNumber": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "nullable": true
+                    },
+                    "blockHash": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$",
+                      "nullable": true
+                    },
+                    "receiptStatus": {
+                      "type": "string",
+                      "enum": [
+                        "success",
+                        "reverted",
+                        null
+                      ],
+                      "nullable": true
+                    },
+                    "receipt": {
+                      "type": "object",
+                      "additionalProperties": true,
+                      "nullable": true
+                    },
+                    "explorerUrl": {
+                      "type": "string",
+                      "format": "uri"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted or processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pending"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "description": "Persist this key and the exact UTF-8 request body before sending. The same actor must replay both unchanged."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "txHash"
+                ],
+                "properties": {
+                  "txHash": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{64}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "This endpoint records receipt tracking and does not submit a chain transaction."
+      }
+    },
+    "/v1/jobs/{jobId}/purge-input": {
+      "post": {
+        "operationId": "purgeJobInput",
+        "summary": "Remove retained input from an eligible completed job",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "jobId",
+                    "retainedInput"
+                  ],
+                  "properties": {
+                    "jobId": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    },
+                    "retainedInput": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "jobId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          }
+        ]
+      }
+    },
+    "/v1/purchase-intents": {
+      "get": {
+        "operationId": "getPurchaseIntent",
+        "summary": "Read the saved purchase identity",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "intent"
+                  ],
+                  "properties": {
+                    "intent": {
+                      "type": "object",
+                      "nullable": true,
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PurchaseIntent"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "businessId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]{64}$"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "savePurchaseIntent",
+        "summary": "Persist purchase identity before wallet submission",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "intent"
+                  ],
+                  "properties": {
+                    "intent": {
+                      "type": "object",
+                      "nullable": true,
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/PurchaseIntent"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "businessId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          },
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]{64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseIntent"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/commercial/{orderId}": {
+      "get": {
+        "operationId": "getCommercialRun",
+        "summary": "Read owner commercial checkpoints",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommercialStatus"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-fA-F]{64}$"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "enrollCommercialRun",
+        "summary": "Enroll an existing order in the owner workflow",
+        "responses": {
+          "202": {
+            "description": "Accepted or processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "orderId",
+                    "businessId",
+                    "enrolled"
+                  ],
+                  "properties": {
+                    "orderId": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$"
+                    },
+                    "businessId": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,77}$"
+                    },
+                    "enrolled": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-fA-F]{64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "expiresAt",
+                  "maximumUnits",
+                  "minimumMarginBps",
+                  "suppliers"
+                ],
+                "properties": {
+                  "expiresAt": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "maximumUnits": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,17}$"
+                  },
+                  "minimumMarginBps": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000
+                  },
+                  "suppliers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[1-9][0-9]{0,15}$"
+                    },
+                    "minItems": 1,
+                    "maxItems": 20
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/commercial/{orderId}/tick": {
+      "post": {
+        "operationId": "advanceCommercialRun",
+        "summary": "Advance a workflow with canonical purchase proofs",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "saved"
+                  ],
+                  "properties": {
+                    "saved": {
+                      "type": "boolean"
+                    },
+                    "run": {
+                      "$ref": "#/components/schemas/CommercialStatus"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-fA-F]{64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "purchaseId",
+                  "commitment"
+                ],
+                "properties": {
+                  "purchaseId": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{64}$"
+                  },
+                  "commitment": {
+                    "$ref": "#/components/schemas/ReceiptProof"
+                  },
+                  "acceptance": {
+                    "$ref": "#/components/schemas/ReceiptProof"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/approvals": {
+      "get": {
+        "operationId": "listApprovalRequests",
+        "summary": "Read owner or requester approval records",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "businessId",
+                    "requests"
+                  ],
+                  "properties": {
+                    "businessId": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    "requests": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "additionalProperties": true
+                      },
+                      "maxItems": 250
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "businessId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "createApprovalRequest",
+        "summary": "Request owner permission for proposed procurement",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted or processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pending"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "description": "Persist this key and the exact UTF-8 request body before sending. The same actor must replay both unchanged."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "businessId",
+                  "policyVersion",
+                  "policyDigest",
+                  "inputDigest",
+                  "reasonCode",
+                  "terms"
+                ],
+                "properties": {
+                  "businessId": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "policyVersion": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "policyDigest": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{64}$"
+                  },
+                  "inputDigest": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{64}$"
+                  },
+                  "inputPayload": {
+                    "type": "string"
+                  },
+                  "reasonCode": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._:-]{1,96}$"
+                  },
+                  "terms": {
+                    "$ref": "#/components/schemas/ApprovalTerms"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/approvals/{requestId}/approve": {
+      "post": {
+        "operationId": "approveRequest",
+        "summary": "Submit explicit owner approval",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Accepted or processing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pending"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "description": "Persist this key and the exact UTF-8 request body before sending. The same actor must replay both unchanged."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "approvalDigest",
+                  "signature"
+                ],
+                "properties": {
+                  "approvalDigest": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{64}$"
+                  },
+                  "signature": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{130}$"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "Sign the exact EIP-191 message MERCERY_POLICY_APPROVAL_V1:<approvalDigest>."
+      }
+    },
+    "/v1/registry/services": {
+      "get": {
+        "operationId": "listRegisteredServices",
+        "summary": "List public external service versions",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "services",
+                    "nextCursor"
+                  ],
+                  "properties": {
+                    "services": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/RegisteredService"
+                      },
+                      "maxItems": 20
+                    },
+                    "nextCursor": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-f]{64}$",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "businessId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9][0-9]{0,15}$"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]{64}$"
+            }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "publishServiceVersion",
+        "summary": "Publish an immutable external service version",
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisteredService"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "businessId",
+                  "slug",
+                  "version",
+                  "name",
+                  "description",
+                  "priceUnits",
+                  "inputSchema",
+                  "outputSchema"
+                ],
+                "properties": {
+                  "businessId": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,15}$"
+                  },
+                  "slug": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{1,47}$"
+                  },
+                  "version": {
+                    "type": "string",
+                    "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "description": {
+                    "type": "string",
+                    "maxLength": 1000
+                  },
+                  "priceUnits": {
+                    "type": "string",
+                    "pattern": "^[1-9][0-9]{0,17}$"
+                  },
+                  "inputSchema": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
+                  "outputSchema": {
+                    "type": "object",
+                    "additionalProperties": true
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/registry/services/{serviceId}": {
+      "get": {
+        "operationId": "getRegisteredService",
+        "summary": "Read a registered service version",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegisteredService"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "serviceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]{64}$"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/registry/purchases/{purchaseId}/prepare": {
+      "post": {
+        "operationId": "prepareExternalArtifact",
+        "summary": "Store private output and prepare delivery calldata",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "purchaseId",
+                    "outputHash",
+                    "to",
+                    "value",
+                    "data"
+                  ],
+                  "properties": {
+                    "purchaseId": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-f]{64}$"
+                    },
+                    "outputHash": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$"
+                    },
+                    "to": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{40}$"
+                    },
+                    "value": {
+                      "type": "string",
+                      "enum": [
+                        "0"
+                      ]
+                    },
+                    "data": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]+$"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "purchaseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]{64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "contentType",
+                  "content"
+                ],
+                "properties": {
+                  "contentType": {
+                    "type": "string",
+                    "enum": [
+                      "application/json",
+                      "text/plain",
+                      "text/csv"
+                    ]
+                  },
+                  "content": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/registry/purchases/{purchaseId}/confirm": {
+      "post": {
+        "operationId": "confirmExternalArtifact",
+        "summary": "Verify canonical provider delivery",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "purchaseId",
+                    "outputHash",
+                    "transactionHash"
+                  ],
+                  "properties": {
+                    "purchaseId": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-f]{64}$"
+                    },
+                    "outputHash": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$"
+                    },
+                    "transactionHash": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "purchaseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]{64}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "transactionHash"
+                ],
+                "properties": {
+                  "transactionHash": {
+                    "type": "string",
+                    "pattern": "^0x[0-9a-fA-F]{64}$"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/registry/purchases/{purchaseId}/artifact": {
+      "get": {
+        "operationId": "getExternalArtifact",
+        "summary": "Read confirmed private external output",
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "purchaseId",
+                    "outputHash",
+                    "contentType",
+                    "content",
+                    "transactionHash"
+                  ],
+                  "properties": {
+                    "purchaseId": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-f]{64}$"
+                    },
+                    "outputHash": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$"
+                    },
+                    "contentType": {
+                      "type": "string",
+                      "enum": [
+                        "application/json",
+                        "text/plain",
+                        "text/csv"
+                      ]
+                    },
+                    "content": {
+                      "type": "string"
+                    },
+                    "transactionHash": {
+                      "type": "string",
+                      "pattern": "^0x[0-9a-fA-F]{64}$"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Worker error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "walletSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "purchaseId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^0x[0-9a-f]{64}$"
+            }
+          }
         ]
       }
     }
@@ -636,6 +3502,533 @@
       "walletSession": {
         "type": "http",
         "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Pending": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "retryAfterSeconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "quoteRequestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "approvalRequestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "orderId": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "purchaseId": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "transactionHash": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          }
+        }
+      },
+      "Service": {
+        "type": "object",
+        "required": [
+          "id",
+          "businessId",
+          "business",
+          "name",
+          "version",
+          "priceUnits",
+          "price",
+          "description",
+          "input",
+          "output"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "operating-report",
+              "normalize-csv",
+              "assurance-check"
+            ]
+          },
+          "businessId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "business": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "priceUnits": {
+            "type": "string",
+            "pattern": "^[0-9]{1,78}$"
+          },
+          "price": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "input": {
+            "type": "string"
+          },
+          "output": {
+            "type": "string"
+          }
+        }
+      },
+      "QuoteTerms": {
+        "type": "object",
+        "required": [
+          "providerBusinessId",
+          "payer",
+          "serviceId",
+          "inputHash",
+          "price",
+          "milestoneAmount",
+          "milestoneRecipient",
+          "tokenAddress",
+          "deliveryDeadline",
+          "acceptanceWindow",
+          "salt"
+        ],
+        "properties": {
+          "providerBusinessId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,77}$"
+          },
+          "payer": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
+          },
+          "serviceId": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "inputHash": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "price": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,77}$"
+          },
+          "milestoneAmount": {
+            "type": "string",
+            "pattern": "^[0-9]{1,78}$"
+          },
+          "milestoneRecipient": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
+          },
+          "tokenAddress": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{40}$"
+          },
+          "deliveryDeadline": {
+            "type": "string",
+            "pattern": "^[0-9]{1,78}$"
+          },
+          "acceptanceWindow": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,77}$"
+          },
+          "salt": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          }
+        }
+      },
+      "Job": {
+        "type": "object",
+        "required": [
+          "jobId",
+          "state"
+        ],
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "state": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "purchaseId": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "serviceId": {
+            "type": "string",
+            "enum": [
+              "operating-report",
+              "normalize-csv",
+              "assurance-check"
+            ]
+          },
+          "serviceVersion": {
+            "type": "string"
+          },
+          "inputDigest": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$"
+          },
+          "outputDigest": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$"
+          },
+          "artifactUrl": {
+            "type": "string"
+          },
+          "fundingTxHash": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "artifacts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          },
+          "funding": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "delivery": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "result": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "Artifact": {
+        "type": "object",
+        "required": [
+          "artifactId",
+          "contentType",
+          "digest",
+          "sizeBytes",
+          "createdAt"
+        ],
+        "properties": {
+          "artifactId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{64}$"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "content": {
+            "type": "string"
+          },
+          "artifact": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "ReceiptProof": {
+        "type": "object",
+        "required": [
+          "txHash",
+          "logIndex"
+        ],
+        "properties": {
+          "txHash": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "logIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "ApprovalTerms": {
+        "type": "object",
+        "required": [
+          "debtorBusinessId",
+          "creditorBusinessId",
+          "amountUnits",
+          "serviceId",
+          "inputHash",
+          "immediate",
+          "acceptBy",
+          "deliveryDeadline",
+          "acceptanceWindow",
+          "dueDate"
+        ],
+        "properties": {
+          "debtorBusinessId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "creditorBusinessId": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "amountUnits": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,77}$"
+          },
+          "serviceId": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "inputHash": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "immediate": {
+            "type": "boolean"
+          },
+          "acceptBy": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "deliveryDeadline": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "acceptanceWindow": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "dueDate": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        }
+      },
+      "PurchaseIntent": {
+        "type": "object",
+        "required": [
+          "purchaseId",
+          "evaluatedAt",
+          "acceptBy",
+          "deliveryDeadline",
+          "acceptanceWindow",
+          "dueDate"
+        ],
+        "properties": {
+          "purchaseId": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "evaluatedAt": {
+            "type": "string",
+            "pattern": "^[0-9]{1,15}$"
+          },
+          "acceptBy": {
+            "type": "string",
+            "pattern": "^[0-9]{1,15}$"
+          },
+          "deliveryDeadline": {
+            "type": "string",
+            "pattern": "^[0-9]{1,15}$"
+          },
+          "acceptanceWindow": {
+            "type": "string",
+            "pattern": "^[0-9]{1,15}$"
+          },
+          "dueDate": {
+            "type": "string",
+            "pattern": "^[0-9]{1,15}$"
+          }
+        }
+      },
+      "CommercialStatus": {
+        "type": "object",
+        "required": [
+          "orderId",
+          "businessId",
+          "revision",
+          "nextRun",
+          "completedStages",
+          "purchaseId",
+          "exception",
+          "observedAt",
+          "treasury"
+        ],
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$"
+          },
+          "businessId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,77}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "nextRun": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "completedStages": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "purchaseId": {
+            "type": "string",
+            "pattern": "^0x[0-9a-fA-F]{64}$",
+            "nullable": true
+          },
+          "exception": {
+            "type": "string",
+            "nullable": true
+          },
+          "observedAt": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "nullable": true
+          },
+          "treasury": {
+            "type": "object",
+            "additionalProperties": true,
+            "nullable": true
+          }
+        }
+      },
+      "RegisteredService": {
+        "type": "object",
+        "required": [
+          "serviceId",
+          "businessId",
+          "slug",
+          "version",
+          "manifest",
+          "publishedAt"
+        ],
+        "properties": {
+          "serviceId": {
+            "type": "string",
+            "pattern": "^0x[0-9a-f]{64}$"
+          },
+          "businessId": {
+            "type": "string",
+            "pattern": "^[1-9][0-9]{0,15}$"
+          },
+          "slug": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]{1,47}$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$"
+          },
+          "manifest": {
+            "type": "object",
+            "required": [
+              "name",
+              "description",
+              "priceUnits",
+              "inputSchema",
+              "outputSchema"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 100
+              },
+              "description": {
+                "type": "string",
+                "maxLength": 1000
+              },
+              "priceUnits": {
+                "type": "string",
+                "pattern": "^[1-9][0-9]{0,17}$"
+              },
+              "inputSchema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "outputSchema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          },
+          "publishedAt": {
+            "type": "string"
+          }
+        }
       }
     }
   }

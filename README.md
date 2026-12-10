@@ -13,13 +13,13 @@ MERCERY is a commercial workflow for enterprises that buy, perform, validate, ac
 - Active V4 CommerceKernel 0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2 (deployment block 5322020)
 - EVM target Shanghai
 
-The active deployment, corrected V4 vaults, and 51 receipt records are in deployments/aevum-44005.json. V3 and earlier receipts remain archived. Owner-authorized treasury migration receipts are in evidence/v3-v4-treasury-migration.json. 1 tUSD8 is 1,000,000 base units; 10,000 base units is 0.010000 tUSD8.
+The active deployment, corrected V4 vaults, and final receipt records are in deployments/aevum-44005.json. V3 and earlier receipts remain archived. Owner-authorized treasury migration receipts are in evidence/v3-v4-treasury-migration.json. 1 tUSD8 is 1,000,000 base units; 10,000 base units is 0.010000 tUSD8.
 
 ## Evidence and release status
 
-The corrected V4 kernel is deployed and verified. Its manifest records 51 deployment, configuration, migration, purchase, delivery, acceptance, approval, and settlement receipts. The public-customer verifier rechecks the unique 25,000-unit order from exact approval through final acceptance, canonical events, token balance effects, gas, and durable same-order replay after a lost response. It independently confirms the three-enterprise liquidity-constrained clearing: 85,000 units gross, 30,000 residual, 55,000 units of transfer-volume reduction, conserved balances, and zero V4 restricted escrow before/after. QDay source verification passed byte-for-byte. V3 evidence remains archived. See EVIDENCE.md and PROGRESS.md for the evidence and remaining acceptance gates.
+The corrected V4 kernel is deployed and verified. Its final manifest records 114 deployment, configuration, migration, purchase, delivery, acceptance, approval, settlement, refund, exception, and external-agent receipts. The public-customer verifier rechecks the unique 25,000-unit order from exact approval through final acceptance, canonical events, token balance effects, gas, and durable same-order replay after a lost response. It independently confirms the three-enterprise liquidity-constrained clearing: 85,000 units gross, 30,000 residual, 55,000 units of transfer-volume reduction, conserved balances, and restricted-escrow isolation. QDay source verification passed byte-for-byte. V3 evidence remains archived. See EVIDENCE.md and PROGRESS.md for the evidence and remaining acceptance gates.
 
-The V4 supplier workflows created real normalization, assurance, and operating-report artifacts. Six owner-signed V4 financial records link the accepted obligations to balanced enterprise journals; verify them with `node scripts/verify-v4-financial-records.mjs`. The public customer lifecycle evidence is in `evidence/v4-public-customer-checkout-2026-12-10.json`; independently recheck it with `node scripts/verify-public-customer-checkout.mjs`. Worker recovery deployment and preserved bindings are recorded in `evidence/worker-recovery-deployment-2026-12-10.json`. Historical signed records and refund evidence can be rechecked with `pnpm evidence:verify`. The V4 chain check is `pnpm live:verify`; public wallet balances can be refreshed with `pnpm balances:verify`. Vercel production was rebuilt from the pushed `main` source and the public alias returned HTTP 200. The whole-product gate remains incomplete while V4 refund/mutual resolution, pending-purchase exception paths, broader authenticated public workflows, and additional public financial-path coverage remain outstanding.
+The V4 supplier workflows created real normalization, assurance, and operating-report artifacts. Six owner-signed V4 financial records link the accepted obligations to balanced enterprise journals; verify them with `node scripts/verify-v4-financial-records.mjs`. The public customer lifecycle evidence is in `evidence/v4-public-customer-checkout-2026-12-10.json`; independently recheck it with `node scripts/verify-public-customer-checkout.mjs`. The programmatic two-wallet SDK lifecycle is in `evidence/v4-external-agents-2026-12-10.json`. Worker recovery deployment and preserved bindings are recorded in `evidence/worker-final-deployment-2026-12-10.json`. Historical signed records and refund evidence can be rechecked with `pnpm evidence:verify`. The V4 chain check is `pnpm live:verify`; public wallet balances can be refreshed with `pnpm balances:verify`. Vercel production was rebuilt from the validated `main` source and the public alias returned HTTP 200. The whole-product gate remains incomplete where PROGRESS.md identifies public UI exception and bilateral-cancellation evidence gaps.
 
 ## Repository map
 
@@ -32,6 +32,7 @@ The V4 supplier workflows created real normalization, assurance, and operating-r
 - deployments: current and historical deployment manifests
 - evidence: live transaction, recovery, deliverable, journal, approval, and refund records
 - scripts: deployment/evidence builders, chain and financial verifiers, migration reconciliation
+- packages/sdk: typed, model-agnostic TypeScript integration client for wallets, quotes, funding, jobs, treasury, clearing, and external services
 - deployments/abis: V4 kernel and vault ABIs with SHA-256 manifest
 
 ## Local verification
@@ -47,3 +48,5 @@ See SECURITY.md. The testnet tUSD8 is not claimed to be redeemable or to have re
 The sequential liquidity comparison is reproducible with `node --test scripts/sequential-liquidity.test.mjs`. The continuation acceptance matrix in PROGRESS.md records the remaining public and operational requirements.
 
 The developer guide and authenticated financial export are available from the application. See [developer documentation](docs/DEVELOPER.md) for the OpenAPI schema, example commands, and report coverage limits.
+
+External software agents can use the public TypeScript SDK and OpenAPI contract without the frontend. The runnable two-wallet example is `packages/sdk/examples/agents.ts`; the read-only MCP adapter is `scripts/mcp/server.mjs`. Every financial action remains wallet-signed and subject to on-chain policy.

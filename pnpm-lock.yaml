@@ -73,6 +73,19 @@ importers:
         specifier: ^5.7.3
         version: 5.9.3
 
+  packages/sdk:
+    dependencies:
+      '@mercery/protocol':
+        specifier: workspace:*
+        version: link:../protocol
+      viem:
+        specifier: ^2.21.54
+        version: 2.58.10(typescript@5.9.3)(zod@3.22.3)
+    devDependencies:
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+
   packages/workers:
     dependencies:
       '@mercery/commerce':

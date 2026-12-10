@@ -1,0 +1,8 @@
+{
+  "artifactId": "1a5e17c9-0074-4dd4-a0f4-260b9043c59d:1",
+  "contentType": "text/html; charset=utf-8",
+  "digest": "c40926238eec17bfdf60fa22bcb121cdc5452665272c9eda612ffda377737087",
+  "sizeBytes": 732,
+  "createdAt": "2026-12-10T06:14:29.290Z",
+  "content": "<!doctype html><meta charset=\"utf-8\"><title>MERCERY assurance report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.status{padding:12px;background:#e6f5ed;border-radius:8px}</style><h1>Financial evidence assurance</h1><p class=\"status\">PASS · 0 findings</p><p>Checked 3 transactions, 3 token events, 3 journal entries and 3 balance effects.</p><table><tr><th>Code</th><th>Transaction</th><th>Finding</th></tr></table><p>This deterministic adapter checks only the evidence supplied in the request; it does not query an RPC or independently prove chain canonicality.</p>"
+}

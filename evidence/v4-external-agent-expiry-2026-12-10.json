@@ -1,0 +1,11 @@
+{
+  "network": { "chainId": 44005, "kernel": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2" },
+  "purchaseId": "0x39a609617017c715e9573a2ab8a52631e25ec5ae4feab03b476b83f6cb57e6d1",
+  "amountUnits": "5000",
+  "receipts": {
+    "commit": "0x12add0e2a5325cf3d17622122499f0c9a8c578320dad730d70ac033770e69b99",
+    "supplierAccept": "0xe3f3a405c2c7214de40f699da65a02816e17d37c47f452ac7c9643cdb2de4d9d",
+    "delivery": "0x66344b82872b5404c9dd5496af69d48f464bec1290a3a23155d4cb371a9cb6ff"
+  },
+  "assertion": "The buyer acceptance was attempted after its immutable acceptance deadline and reverted; the successful commit, supplier acceptance, and delivery receipts remain covered for canonical event indexing. No payment was made."
+}

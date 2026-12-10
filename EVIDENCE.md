@@ -156,3 +156,11 @@ Two dedicated Aevum refund fixtures used 10,000 base units each. The full refund
 ```sh
 node scripts/live-v4-refund-fixtures.mjs verify evidence/v4-refund-fixtures-2026-12-10.json
 ```
+
+## Final continuation evidence
+
+The final manifest refresh at `deployments/aevum-44005.json` rechecked 114 successful receipts against Aevum, including the two-wallet external-agent lifecycle and its expiry negative path. `evidence/v4-external-agents-2026-12-10.json` records buyer C and supplier A using separate wallets, a 5,000-base-unit immediate purchase, the exact canonical commit/acceptance/delivery/direct-settlement receipts, the delivery-pending recovery, and vault balances C 30,000 → 25,000 and A 100,000 → 105,000. The first recovery request returned `202 in_progress`; the later response returned the same durable job and delivery without another funding or delivery transaction. `evidence/v4-external-agent-expiry-2026-12-10.json` records the separate committed purchase whose late acceptance was rejected after its immutable deadline.
+
+The final Worker upload is recorded in `evidence/worker-final-deployment-2026-12-10.json`. It preserves the existing `mercery-api` Worker, D1 database, secret bindings, V4 configuration, and applies additive migration `0012_external_service_registry.sql`. Live `/v1/health`, `/v1/registry/services`, and `/v1/chain/kernel-events` checks returned HTTP 200 after deployment. The public registry and provider-delivery routes are implemented and locally tested; no production registry publication is claimed in the live-agent evidence.
+
+The paid-report export `evidence/v4-paid-report-2026-12-10.json` intentionally excludes replayable signed transaction bytes while retaining public quote terms, hashes, receipts, artifacts, recovery identifiers, and accounting inputs. The interrupted customer lifecycle retains the nonzero restricted escrow during the V4 atomic clearing evidence and the exact milestone recipient.

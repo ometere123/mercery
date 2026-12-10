@@ -1,3 +1,4 @@
+import { externalRegistry, RegistryError } from "./service-registry";
 import { parseTickProof, reconciledProcurement, type TickProof } from "./commercial-driver";
 import { checkpointCommercialRun } from "./commercial-workflow";
 import { advanceKernelIndex, latestIndexedKernelEvents } from "./kernel-event-index";
@@ -202,6 +203,8 @@ export default { async fetch(request: Request, env: Env, ctx: ExecutionContext):
       return json(await latestIndexedKernelEvents(requireDb(env), kernelIndexScope(env)), 200, origin);
     }
     if (url.pathname === "/v1/network" && request.method === "GET") return json(await network(env), 200, origin);
+    const registryRoute = /^\/v1\/registry\/(services(?:\/0x[0-9a-f]{64})?|purchases\/0x[0-9a-f]{64}\/(prepare|confirm|artifact))$/.exec(url.pathname);
+    if (registryRoute) return await handleExternalRegistry(request, env, origin, registryRoute[1]);
     if (url.pathname === "/v1/services" && request.method === "GET") return json({ services }, 200, origin);
     if (url.pathname === "/v1/auth/challenge" && request.method === "POST") return json(await createChallenge(request, env), 200, origin);
     if (url.pathname === "/v1/auth/revoke" && request.method === "POST") {
@@ -329,6 +332,60 @@ function kernelIndexScope(env: Env) {
   return `${env.CHAIN_ID}:${env.KERNEL_ADDRESS?.toLowerCase()}`;
 }
 
+
+async function handleExternalRegistry(request: Request, env: Env, origin: string, route: string) {
+  if (!env.KERNEL_ADDRESS) throw new ApiError(503, "kernel_address_not_configured");
+  const registry = externalRegistry(requireDb(env), { chainId: Number(env.CHAIN_ID), kernel: env.KERNEL_ADDRESS }, {
+    async business(id) {
+      const tuple = await readKernelTuple(env, "businesses", [BigInt(id)]);
+      return { owner: String(tuple[0]), active: Boolean(tuple[11]), operator: String(tuple[6]), operatorExpiry: BigInt(tuple[7] as bigint) };
+    },
+    async purchase(id) {
+      const tuple = await readKernelTuple(env, "purchases", [id]);
+      return { debtor: String(tuple[0]), supplier: String(tuple[1]), serviceId: String(tuple[8]).toLowerCase(),
+        deadline: BigInt(tuple[5] as bigint), inputHash: String(tuple[9]).toLowerCase(),
+        outputHash: String(tuple[10]).toLowerCase(), status: Number(tuple[16]) };
+    },
+    async verifyDelivery(hash, purchaseId, outputHash) {
+      const tx = await rpc<RpcTransaction | null>(env, "eth_getTransactionByHash", [hash]);
+      return Boolean(tx?.hash.toLowerCase() === hash &&
+        (await inspectSupplierDelivery(env, hash, purchaseId, outputHash, tx.from)).status === "confirmed");
+    }
+  });
+  const [resource, id, action] = route.split("/");
+  const body = async (limit: number): Promise<unknown> => {
+    try { return JSON.parse(await readText(request, limit)); }
+    catch (error) { if (error instanceof ApiError) throw error; throw new ApiError(400, "invalid_json"); }
+  };
+  try {
+    if (resource === "services" && request.method === "GET") {
+      if (id) return json(await registry.get(id), 200, origin);
+      const query = new URL(request.url).searchParams;
+      return json(await registry.list(query.get("businessId"), query.get("after")), 200, origin);
+    }
+    const principal = await authenticate(request, env);
+    if (Number.parseInt(await rpc<string>(env, "eth_chainId", []), 16) !== Number(env.CHAIN_ID)) {
+      throw new ApiError(503, "rpc_chain_id_mismatch");
+    }
+    if (resource === "services" && !id && request.method === "POST") {
+      return json(await registry.publish(principal.walletAddress, await body(16384)), 201, origin);
+    }
+    if (resource === "purchases" && action === "prepare" && request.method === "POST") {
+      return json(await registry.prepare(principal.walletAddress, id, await body(65536)), 200, origin);
+    }
+    if (resource === "purchases" && action === "confirm" && request.method === "POST") {
+      const input = await body(1024) as { transactionHash?: unknown } | null;
+      return json(await registry.confirm(principal.walletAddress, id, input?.transactionHash), 200, origin);
+    }
+    if (resource === "purchases" && action === "artifact" && request.method === "GET") {
+      return json(await registry.artifact(principal.walletAddress, id), 200, origin);
+    }
+    throw new ApiError(405, "method_not_allowed");
+  } catch (error) {
+    if (error instanceof RegistryError) throw new ApiError(error.status, error.code);
+    throw error;
+  }
+}
 
 function requireDb(env: Env): D1Database {
   if (!env.DB) throw new ApiError(503, "database_unavailable");

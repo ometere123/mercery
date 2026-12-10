@@ -1,0 +1,136 @@
+{
+  "generatedAt": "2026-12-10T10:54:49.721Z",
+  "network": {
+    "chainId": 44005,
+    "rpcUrl": "https://rpc-test.qday.info",
+    "kernel": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+    "token": "0x456569838f1d43009A91ebA4263147Afd7233483",
+    "tokenDecimals": 6
+  },
+  "agents": {
+    "buyer": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+    "supplier": "0xf21b7189455BB980086108edC88e8047fe2ecba8",
+    "buyerBusinessId": "3",
+    "supplierBusinessId": "1",
+    "buyerPolicyMaxUnits": "5000",
+    "supplierPolicyMinUnits": "5000"
+  },
+  "service": {
+    "id": "operating-report",
+    "inputHash": "0xb63ce7c4aab8c3fd0ee5073454515b469e7a0b6e9de53816864b7477f6176f3f",
+    "outputDigest": "e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+    "deliverableVerifiedBy": [
+      "Worker durable purchase job",
+      "SDK keccak256 artifact check",
+      "on-chain deliveryHash"
+    ]
+  },
+  "purchase": {
+    "purchaseId": "0x04b86f0ecc9c9d861d4d09fbb54031db3dbfc1f99b5dfa8d25763b1bd970f5b4",
+    "amountUnits": "5000",
+    "immediate": true,
+    "finalStatus": 5,
+    "receipts": {
+      "commit": {
+        "hash": "0x32f6ba8f360893cc4ccc46f426fdeb08d110ee501bea00d205efd63897146a40",
+        "blockNumber": 5346579,
+        "blockHash": "0xed26e94b6e20364941d09141a9289c76027265f77369681f993c9bea9daa40db",
+        "gasUsed": "290861",
+        "status": "success",
+        "transfers": [],
+        "events": [
+          {
+            "name": "PurchaseCommitted",
+            "args": {
+              "purchaseId": "0x04b86f0ecc9c9d861d4d09fbb54031db3dbfc1f99b5dfa8d25763b1bd970f5b4",
+              "debtor": "3",
+              "creditor": "1",
+              "amount": "5000"
+            }
+          }
+        ]
+      },
+      "supplierAccept": {
+        "hash": "0x7849eeb8af01f0d15ac54cdfc4a16e9fef2bf6dc116ac2a38251e50411177295",
+        "blockNumber": 5346617,
+        "blockHash": "0x952b0a8d4f8dd91a10468f9f1865226855f6352fe04ffab6eaf5f8456866919b",
+        "gasUsed": "42826",
+        "status": "success",
+        "transfers": [],
+        "events": []
+      },
+      "delivery": {
+        "hash": "0xb09fbc7af35578202596bf570bc61c5c43885d98aecd4826fe9681460111a11c",
+        "blockNumber": 5346647,
+        "blockHash": "0x0e64cb6cd66dccd78cb5c842959ad21cd8dcdeac279edb6dbc7d51937d991193",
+        "gasUsed": "67476",
+        "status": "success",
+        "transfers": [],
+        "events": [
+          {
+            "name": "PurchaseDelivered",
+            "args": {
+              "purchaseId": "0x04b86f0ecc9c9d861d4d09fbb54031db3dbfc1f99b5dfa8d25763b1bd970f5b4",
+              "deliveryHash": "0xe65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a"
+            }
+          }
+        ]
+      },
+      "payment": {
+        "hash": "0x70d4eeb0b0d4ae1bb86e31e981c9eb8b7cf7391d24eb4cbec1c789564fe75002",
+        "blockNumber": 5346764,
+        "blockHash": "0x765c13257185cdd1db486ca7dc6e37f6df57404e07ffeb0991d6c49c9a4d1a26",
+        "gasUsed": "104132",
+        "status": "success",
+        "transfers": [
+          {
+            "from": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+            "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+            "amountUnits": "5000"
+          }
+        ],
+        "events": [
+          {
+            "name": "DirectSettlement",
+            "args": {
+              "obligationId": "0x04b86f0ecc9c9d861d4d09fbb54031db3dbfc1f99b5dfa8d25763b1bd970f5b4",
+              "amount": "5000"
+            }
+          }
+        ]
+      }
+    },
+    "before": {
+      "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA": "30000",
+      "0x82167c889538194A908605bCC485486B4Ea458C6": "100000",
+      "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2": "0"
+    },
+    "after": {
+      "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA": "25000",
+      "0x82167c889538194A908605bCC485486B4Ea458C6": "105000",
+      "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2": "0"
+    },
+    "buyerVault": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+    "supplierVault": "0x82167c889538194A908605bCC485486B4Ea458C6"
+  },
+  "recovery": {
+    "firstRequest": {
+      "status": 202,
+      "state": "in_progress",
+      "idempotencyKey": "sdk-supplier-04b86f0ecc9c9d861d4d09fbb54031db3dbfc1f99b5dfa8d25763b1bd970f5b4"
+    },
+    "recoveredJobId": "0d45a4b2-e173-48d2-b323-e8680ace91f7",
+    "finalState": "completed",
+    "deliveryTransaction": "0xb09fbc7af35578202596bf570bc61c5c43885d98aecd4826fe9681460111a11c",
+    "duplicateFundingTransactions": 0,
+    "duplicateDeliveryTransactions": 0
+  },
+  "assertions": {
+    "genuineWallets": true,
+    "noPrivilegedRuntimeCredentials": true,
+    "samePurchaseIdentityAcrossRecovery": true,
+    "exactBalanceConservation": true,
+    "exactAmountUnits": true,
+    "canonicalReceipts": true
+  }
+}

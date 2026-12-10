@@ -16,6 +16,8 @@ The V4 kernel source is officially verified by QDay (GUID `aba1d5dd4d2753e1f9117
 - The Worker verifies chain ID, token and decimals, successful canonical receipts, events, transfer logs, balance effects, and owner signatures before storing financial records.
 - D1 idempotency binds authenticated actor and request digest. Durable workflow leases and tenant-scoped artifacts support restart and recovery.
 - Owner-signed decision records are hash chained and contain balanced journal lines linked to source events.
+- The external TypeScript SDK verifies network configuration, quote identity, artifact bytes, registry output hashes, funding limits, and existing-order recovery before requesting or broadcasting a wallet action. It never accepts a private key from the Worker or frontend.
+- Registry manifests are immutable by chain/kernel/service ID. Provider preparation persists the artifact before returning exact wallet calldata; confirmation requires a canonical `PurchaseDelivered` event and matching output hash. Artifact reads recheck the current participant and receipt.
 
 These protections are covered by contract and API tests and by the published live evidence for the specific transactions recorded. They do not establish that every possible threat has been eliminated.
 
@@ -29,12 +31,12 @@ These protections are covered by contract and API tests and by the published liv
 ## Limits and remaining product checks
 
 - V4 has a verified real supplier-workflow cycle, durable delivery recovery, signed financial records, and the liquidity-constrained clearing graph. That V4 batch started with zero restricted customer escrow; a separate historical V3 batch verifies a nonzero 120,000-unit escrow remained unchanged.
-- One actual V4 public customer order was funded once, recovered after an interrupted API response using the same idempotency key/body/job, and delivered and accepted once. A separate verifier checks canonical receipts, exact events and token transfers, runtime, quote/order state, gas, and historical balance effects. The full V4 refund/mutual-resolution and pending-purchase cancellation/expiry lifecycle has not been demonstrated through the public application.
+- One actual V4 public customer order was funded once, recovered after an interrupted API response using the same idempotency key/body/job, and delivered and accepted once. A separate verifier checks canonical receipts, exact events and token transfers, runtime, quote/order state, gas, and historical balance effects. V4 full/partial refund, immediate/direct settlement, cancellation/expiry and mutual-resolution fixtures are independently verified, but the full exception lifecycle has not been demonstrated through the public application.
 - The Playwright workspace tests mock wallet/provider behavior; they do not prove the ordinary public browser wallet lifecycle.
 - The API approval workflow persists a signed owner decision. That record alone does not execute or authorize an on-chain purchase; contract terms and current policy still govern actual spending.
 - Service artifacts are deterministic outputs over submitted input. A digest proves byte identity, not the truth of the input or a real-world claim.
 - This is a testnet product using faucet-issued tokens. No redeemability, investment, regulatory, production custody, or post-quantum security claim is made.
 
-Supplier submission intent and service input are retained in the submitting browser to support recovery. Browser storage retention and cross-device reconciliation remain open. Server-side session revocation from the public sign-out control remains open.
+Supplier submission intent and service input are retained in the submitting browser to support recovery. The Worker also stores a version-scoped supplier intent before provider broadcast and supports authenticated cross-session recovery. Browser storage retention controls and physical mobile-wallet verification remain product-level follow-ups.
 
 Wallet sign-out revokes the authenticated server session. Supplier purchase job and artifact reads recheck the current on-chain owner or active operator after checking the stored participant list. Completed jobs expose an authenticated endpoint to purge the submitting wallet's raw Worker input. Artifacts and audit records follow their own retention policies.
