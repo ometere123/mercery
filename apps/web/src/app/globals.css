@@ -169,7 +169,8 @@ em { font-style:normal; color:var(--lime); }
 .card > .eyebrow + h2,.card > .eyebrow + h3 { margin-top:12px; }
 .section { margin-top:40px; }
 .section .section { margin-top:20px; }
-.section > :is(.grid,.card,.tableWrap,.limitBox,.buttonRow,.eventList,.notice) + :is(.grid,.card,.tableWrap,.limitBox,.eventList):not(.section) { margin-top:20px; }
+.section:not(.grid) > :is(.grid,.card,.tableWrap,.limitBox,.buttonRow,.eventList,.notice) + :is(.grid,.card,.tableWrap,.limitBox,.eventList):not(.section) { margin-top:20px; }
+.card > :is(button,.action,.smallAction) + .footnote,.card > .buttonRow + .footnote { margin-top:12px; display:block; }
 .sectionHeading + :is(.grid,.card,.tableWrap,.eventList) { margin-top:0; }
 .tableWrap > p,.tableWrap > .footnote,.card.empty { padding:18px 20px; margin:0; }
 .tableWrap + .footnote,.grid + .footnote { margin-top:12px; }
