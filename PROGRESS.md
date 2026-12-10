@@ -78,7 +78,7 @@ The verifier separates 85,000 units of simultaneous direct prefunding, 45,000 un
 | Public network and integration | SDK, OpenAPI, examples, financial exports and live multi-wallet evidence are implemented. External registry publication is locally tested; public production registration, UI-driven operator setup, and physical mobile-wallet evidence remain outstanding. |
 | Operational controls | Incremental D1 reconciliation with reorg checkpoints, server-side sign-out, input retention controls and revoked-operator artifact access tests remain outstanding. |
 
-| Package publication | Consumer-safe `@mercery/protocol@0.2.0` and `@mercery/sdk@0.2.0` tarballs pass pack-content inspection and fresh-project installation. The release workflow now uses Node 24/npm trusted publishing and publishes packed artifacts in protocol-before-SDK order. npm publication is not claimed because this environment is not authenticated to the authorized npm owner. |
+| Package publication | Consumer-safe `@mercery/protocol@0.2.0` and `@mercery/sdk@0.2.0` tarballs pass pack-content inspection and fresh-project installation. The release workflow now uses Node 24/npm trusted publishing and publishes packed artifacts in protocol-before-SDK order. npm publication is not claimed because this environment is not authenticated to the authorized npm owner; GitHub Release asset upload also returned HTTP 401 with the available connector credential. |
 
 | Licensing and branding | Root MIT license, package MIT notices, official Mercery naming convention, third-party attribution inventory, and `pnpm license:check` are implemented and tested. |
 
