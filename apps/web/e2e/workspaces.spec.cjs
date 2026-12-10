@@ -14,6 +14,7 @@ const { privateKeyToAccount } = require("viem/accounts");
 
 const PORT = 3187;
 const APP_URL = `http://127.0.0.1:${PORT}`;
+const WORKSPACE_URL = `${APP_URL}/exchange`;
 const API_URL = "http://mercery-api.test";
 const RPC_URL = "http://mercery-rpc.test";
 const KERNEL = "0x1111111111111111111111111111111111111111";
@@ -373,10 +374,12 @@ async function assertResponsiveWorkspaces() {
     const page = await context.newPage();
     page.on("pageerror", error => errors.push(`${width}px: ${error.message}`));
     await page.goto(APP_URL, { waitUntil: "networkidle" });
+    await page.getByRole("heading", { level: 1, name: /Commerce that can/ }).waitFor();
+    await page.goto(WORKSPACE_URL, { waitUntil: "networkidle" });
     const nav = page.getByRole("navigation", { name: "Main workspace navigation" });
     await nav.waitFor();
-    assert.equal(await nav.getByRole("link").count(), 7, `${width}px should expose all seven workspace destinations`);
-    for (const workspace of ["Exchange", "Orders", "Enterprise", "Treasury", "Clearing", "Records", "Developer"]) {
+    assert.equal(await nav.getByRole("link").count(), 8, `${width}px should expose all workspace destinations and settings`);
+    for (const workspace of ["Exchange", "Orders", "Enterprise", "Treasury", "Clearing", "Records"]) {
       const link = nav.getByRole("link", { name: workspace, exact: true });
       await link.click();
       await page.getByRole("heading", { level: 1, name: workspace }).waitFor();
@@ -392,9 +395,40 @@ async function assertResponsiveWorkspaces() {
       assert.deepEqual(unnamedFields, [], `${width}px ${workspace} contains form fields without accessible labels`);
       assert.ok(await page.getByRole("main").count(), `${width}px should have a main landmark`);
     }
+    await nav.getByRole("link", { name: "Developer", exact: true }).click();
+    await page.getByRole("heading", { level: 1, name: /Build on the/ }).waitFor();
+    await page.goto(`${APP_URL}/settings`, { waitUntil: "networkidle" });
+    await page.getByRole("heading", { level: 1, name: /Keep the operating context/ }).waitFor();
     await context.close();
   }
   assert.deepEqual(errors, [], "responsive workspace navigation should not raise page errors");
+}
+
+async function assertDirectRoutesAndHistory() {
+  const routes = [
+    ["/", /Commerce that can/], ["/exchange", "Exchange"], ["/orders", "Orders"],
+    ["/enterprise", "Enterprise"], ["/treasury", "Treasury"], ["/clearing", "Clearing"],
+    ["/records", "Records"], ["/developer", /Build on the/], ["/settings", /Keep the operating context/],
+    ["/orders/order-abc", /Order order-abc/], ["/exchange/service-v1", /Prepare service-v1/]
+  ];
+  for (const width of [320, 768, 1440]) {
+    const context = await browser.newContext({ viewport: { width, height: 900 } });
+    const page = await context.newPage();
+    for (const [path, heading] of routes) {
+      const response = await page.goto(`${APP_URL}${path}`, { waitUntil: "networkidle" });
+      assert.equal(response?.status(), 200, `${width}px ${path} should serve successfully`);
+      await page.getByRole("heading", { level: 1, name: heading }).waitFor();
+      const geometry = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth, body: document.body.scrollWidth }));
+      assert.ok(geometry.document <= geometry.viewport, `${width}px ${path} overflows horizontally: ${JSON.stringify(geometry)}`);
+    }
+    await page.goto(`${APP_URL}/exchange`, { waitUntil: "networkidle" });
+    await page.goto(`${APP_URL}/orders`, { waitUntil: "networkidle" });
+    await page.goBack({ waitUntil: "networkidle" });
+    await page.getByRole("heading", { level: 1, name: "Exchange" }).waitFor();
+    await page.goForward({ waitUntil: "networkidle" });
+    await page.getByRole("heading", { level: 1, name: "Orders" }).waitFor();
+    await context.close();
+  }
 }
 
 async function assertMockedWalletQuoteFlow() {
@@ -404,7 +438,7 @@ async function assertMockedWalletQuoteFlow() {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await installMocks(page);
-  await page.goto(APP_URL, { waitUntil: "networkidle" });
+  await page.goto(WORKSPACE_URL, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Connect wallet" }).click();
   await page.getByRole("button", { name: "Sign in" }).waitFor();
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -427,7 +461,7 @@ async function assertMockedWalletQuoteFlow() {
   assert.deepEqual(persistedOrder.signedQuote.price, { "$mercery:bigint": "120000" }, "signed uint256 quote terms must serialize without losing BigInt precision");
   assert.equal(persistedOrder.buyerSalt.length, 66, "the original buyer salt must be persisted with the quote");
   await page.reload({ waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Connect wallet" }).click();
+  if (await page.getByRole("button", { name: "Connect wallet" }).count()) await page.getByRole("button", { name: "Connect wallet" }).click();
   await page.getByRole("link", { name: "Orders", exact: true }).click();
   await page.waitForFunction(orderId => document.body.innerText.includes(orderId), firstId);
   const recoveredOrderId = (await orderIdLine().innerText()).match(/0x[0-9a-fA-F]{64}/)?.[0];
@@ -451,7 +485,7 @@ async function assertMockedWalletQuoteFlow() {
   const secondPage = await secondContext.newPage();
   secondPage.on("pageerror", error => errors.push(error.message));
   await installMocks(secondPage, { buyer: SECOND_BUYER });
-  await secondPage.goto(APP_URL, { waitUntil: "networkidle" });
+  await secondPage.goto(WORKSPACE_URL, { waitUntil: "networkidle" });
   await secondPage.getByRole("button", { name: "Connect wallet" }).click();
   await secondPage.getByRole("button", { name: "Sign in" }).click();
   await secondPage.getByText(/Wallet signature accepted/).waitFor();
@@ -484,7 +518,7 @@ async function assertSessionGating() {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await installMocks(page);
-  await page.goto(APP_URL, { waitUntil: "networkidle" });
+  await page.goto(WORKSPACE_URL, { waitUntil: "networkidle" });
   await page.getByRole("link", { name: "Orders", exact: true }).click();
   const quoteButton = page.getByRole("button", { name: "Request signed quote" });
   assert.equal(await quoteButton.isDisabled(), true, "quote request must be gated before wallet connection and session authentication");
@@ -511,7 +545,7 @@ async function assertReportIdempotencyAndRecovery() {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await installMocks(page);
-  await page.goto(APP_URL, { waitUntil: "networkidle" });
+  await page.goto(WORKSPACE_URL, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Connect wallet" }).click();
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByText(/Wallet signature accepted/).waitFor();
@@ -549,7 +583,7 @@ async function assertReportIdempotencyAndRecovery() {
   const otherContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const otherPage = await otherContext.newPage();
   await installMocks(otherPage, { buyer: SECOND_BUYER });
-  await otherPage.goto(APP_URL, { waitUntil: "networkidle" });
+  await otherPage.goto(WORKSPACE_URL, { waitUntil: "networkidle" });
   await otherPage.getByRole("button", { name: "Connect wallet" }).click();
   await otherPage.getByRole("button", { name: "Sign in" }).click();
   await otherPage.getByText(/Wallet signature accepted/).waitFor();
@@ -561,7 +595,7 @@ async function assertReportIdempotencyAndRecovery() {
   await otherContext.close();
 
   await page.reload({ waitUntil: "networkidle" });
-  await page.getByRole("button", { name: "Connect wallet" }).click();
+  if (await page.getByRole("button", { name: "Connect wallet" }).count()) await page.getByRole("button", { name: "Connect wallet" }).click();
   await page.getByRole("link", { name: "Records", exact: true }).click();
   await page.getByText(/Job mock-report/).waitFor();
   await page.getByLabel("Worker job ID").fill("mock-report-job-1");
@@ -595,7 +629,7 @@ async function assertTreasuryClearingAndRecordsSurfaces() {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await installMocks(page);
-  await page.goto(APP_URL, { waitUntil: "networkidle" });
+  await page.goto(WORKSPACE_URL, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Connect wallet" }).click();
   await page.getByRole("link", { name: "Treasury", exact: true }).click();
   await page.getByRole("heading", { level: 1, name: "Treasury" }).waitFor();
@@ -627,7 +661,7 @@ async function assertAuthenticatedOwnerActionsAndFinancials() {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await installMocks(page);
-  await page.goto(APP_URL, { waitUntil: "networkidle" });
+  await page.goto(WORKSPACE_URL, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Connect wallet" }).click();
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByText(/Wallet signature accepted/).waitFor();
@@ -705,6 +739,8 @@ async function assertAuthenticatedOwnerActionsAndFinancials() {
     browser = await chromium.launch(launchOptions);
     await assertResponsiveWorkspaces();
     console.log("PASS responsive workspace, overflow, and accessibility checks (320, 390, 768, 1024, 1280, 1440px)");
+    await assertDirectRoutesAndHistory();
+    console.log("PASS direct route access, dynamic deep links, refresh, and browser history checks");
     await assertMockedWalletQuoteFlow();
     console.log("PASS mocked auth and dynamic payer/service/input-specific signed quote identity checks");
     await assertSessionGating();

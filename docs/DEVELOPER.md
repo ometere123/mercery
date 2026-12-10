@@ -2,6 +2,8 @@
 
 The web app serves the integration guide at `/developer`, the OpenAPI document at `/developer/openapi.json`, and a Bash and curl example at `/developer/example.sh`. The schema covers public and authenticated developer routes in the Worker.
 
+The operational application uses native Next.js routes: `/exchange`, `/orders`, `/enterprise`, `/treasury`, `/clearing`, `/records`, and `/settings`. The root `/` is a public landing page; it does not initiate wallet operations. `/developer` combines the public integration guide with the authenticated live capability checks from the operational workspace. Order and service deep links are available at `/orders/[orderId]` and `/exchange/[serviceId]`.
+
 From a repository checkout:
 
 ```bash

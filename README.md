@@ -35,6 +35,22 @@ The V4 supplier workflows created real normalization, assurance, and operating-r
 - packages/sdk: typed, model-agnostic TypeScript integration client for wallets, quotes, funding, jobs, treasury, clearing, and external services
 - deployments/abis: V4 kernel and vault ABIs with SHA-256 manifest
 
+## Web application routes
+
+The Next.js App Router keeps the public product story separate from wallet and financial operations:
+
+- `/` — product landing page with capabilities, network flow, and measured evidence
+- `/exchange` — service marketplace and quote preparation
+- `/orders` and `/orders/[orderId]` — commercial orders, delivery, acceptance, recovery, and refunds
+- `/enterprise` — enterprise identity, services, operator permissions, and policy
+- `/treasury` — wallet and enterprise vault balances, deposits, withdrawals, and limits
+- `/clearing` — participant consent and atomic multilateral settlement
+- `/records` — canonical events, artifacts, transaction reconciliation, and signed financial records
+- `/developer` — SDK, REST/OpenAPI, MCP documentation plus authenticated live integration checks
+- `/exchange/[serviceId]` — versioned service deep link; `/settings` — account and network preferences
+
+Workspace state is wallet-scoped in browser storage and restored only after an explicit wallet connection. Direct URLs, refreshes, and browser history preserve the route and recoverable order/session intent; financial authority still comes from the connected wallet, authenticated session, and contract policy.
+
 ## Local verification
 
 Run pnpm install, pnpm typecheck, pnpm contracts:build, pnpm contracts:test, pnpm build, and pnpm --filter @mercery/web test:e2e. For live evidence, run pnpm live:verify and pnpm evidence:verify.
