@@ -1293,10 +1293,13 @@ export default function Home() {
       inputHash, evaluatedAt: BigInt(Number(savedTerms.evaluatedAt ?? 0)), acceptBy: BigInt(Number(savedTerms.acceptBy)),
       deliveryDeadline: BigInt(Number(savedTerms.deliveryDeadline)), acceptanceWindow: BigInt(Number(savedTerms.acceptanceWindow)), dueDate: BigInt(Number(savedTerms.dueDate))
     } : undefined;
-    let pendingCandidate = approved?.baseKey === proposalBaseKey ? approved : pendingControllerApproval?.baseKey === proposalBaseKey ? pendingControllerApproval : fromSavedRequest;
-    let purchaseId = pendingCandidate?.purchaseId ?? keccak256(stringToHex(`${proposalBaseKey}:${crypto.randomUUID()}`));
-    let evaluatedAt = pendingCandidate?.evaluatedAt ?? BigInt(Math.floor(Date.now() / 1000));
-    let deadlines = pendingCandidate ?? {
+    const pendingCandidate = approved?.baseKey === proposalBaseKey ? approved : pendingControllerApproval?.baseKey === proposalBaseKey ? pendingControllerApproval : fromSavedRequest;
+    const intentKey = `mercery:purchase-intent:${chain.id}:${kernelAddress.toLowerCase()}:${purchasingEnterprise.id}:${creditorId}:${serviceHash}:${inputHash}:${amount}:${purchaseImmediate}`;
+    type PurchaseIntent = { purchaseId: Hash; submittedHash?: Hash; evaluatedAt: bigint; acceptBy: bigint; deliveryDeadline: bigint; acceptanceWindow: bigint; dueDate: bigint };
+    const savedIntent = loadJson<PurchaseIntent | null>(intentKey, null);
+    const purchaseId = savedIntent?.purchaseId ?? pendingCandidate?.purchaseId ?? keccak256(stringToHex(`${proposalBaseKey}:${crypto.randomUUID()}`));
+    const evaluatedAt = savedIntent?.evaluatedAt ?? pendingCandidate?.evaluatedAt ?? BigInt(Math.floor(Date.now() / 1000));
+    const deadlines = savedIntent ?? pendingCandidate ?? {
       acceptBy: evaluatedAt + 12n * 3600n,
       deliveryDeadline: evaluatedAt + 36n * 3600n,
       acceptanceWindow: 12n * 3600n,
@@ -1313,16 +1316,28 @@ export default function Home() {
     }
     setBusy(true); setNotice("");
     try {
-      if (fromSavedRequest && pendingCandidate === fromSavedRequest) {
-        const persistedPurchase = await publicClient.readContract({ address: kernelAddress, abi: workspaceKernelAbi, functionName: "purchases", args: [purchaseId] }) as readonly unknown[];
-        if (Number(persistedPurchase[13]) !== 0) {
-          pendingCandidate = undefined;
-          existingApproval = undefined;
-          purchaseId = keccak256(stringToHex(`${proposalBaseKey}:${crypto.randomUUID()}`));
-          evaluatedAt = BigInt(Math.floor(Date.now() / 1000));
-          deadlines = { acceptBy: evaluatedAt + 12n * 3600n, deliveryDeadline: evaluatedAt + 36n * 3600n, acceptanceWindow: 12n * 3600n, dueDate: evaluatedAt + 48n * 3600n };
+      const persistedPurchase = await publicClient.readContract({ address: kernelAddress, abi: workspaceKernelAbi, functionName: "purchases", args: [purchaseId] });
+      if (Number(persistedPurchase[16]) !== 0) {
+        const logs = await kernelLogsSinceDeployment();
+        const commit = parseEventLogs({ abi: workspaceKernelAbi, logs, eventName: "PurchaseCommitted" })
+          .find(event => event.args.purchaseId.toLowerCase() === purchaseId.toLowerCase() && event.address.toLowerCase() === kernelAddress.toLowerCase());
+        if (!commit) throw new Error(`Purchase ${purchaseId} exists, but its commitment receipt could not be located. No new commitment was sent.`);
+        const receipt = await confirm("Recover supplier purchase", commit.transactionHash);
+        const block = await publicClient.getBlock({ blockNumber: receipt.blockNumber });
+        if (block.hash !== receipt.blockHash) throw new Error("Recovered purchase receipt is no longer canonical.");
+        saveJson(purchaseInputStorageKey(account, purchaseId), { input: purchaseInput, inputType, serviceId: service.id, inputHash } satisfies PurchaseInput);
+        await loadClearing();
+        setNotice(`Recovered supplier purchase ${purchaseId} from transaction ${commit.transactionHash}.`);
+        return;
+      }
+      if (savedIntent?.submittedHash) {
+        const receipt = await publicClient.getTransactionReceipt({ hash: savedIntent.submittedHash });
+        const block = await publicClient.getBlock({ blockNumber: receipt.blockNumber });
+        if (receipt.status !== "reverted" || block.hash !== receipt.blockHash) {
+          throw new Error(`Purchase transaction ${savedIntent.submittedHash} needs reconciliation before retrying.`);
         }
       }
+      if (BigInt(Math.floor(Date.now() / 1000)) >= deadlines.acceptBy) throw new Error("The original purchase intent expired. Check the original purchase before starting new terms.");
       const [supplierIsApproved, businessRaw] = await Promise.all([
         publicClient.readContract({ address: kernelAddress, abi: workspaceKernelAbi, functionName: "approvedSuppliers", args: [BigInt(purchasingEnterprise.id), BigInt(creditorId), serviceHash] }),
         publicClient.readContract({ address: kernelAddress, abi: workspaceKernelAbi, functionName: "businesses", args: [BigInt(purchasingEnterprise.id)] })
@@ -1436,9 +1451,18 @@ export default function Home() {
         if (recoveredOwner.toLowerCase() !== purchasingEnterprise.owner.toLowerCase()) throw new Error("Stored approval signature does not recover the enterprise owner.");
         if (!isOwner && existingApproval.requester.toLowerCase() !== account.toLowerCase()) throw new Error("Only the requesting operator or enterprise owner may retry these approved terms.");
       }
+      const storedIntent = loadJson<PurchaseIntent | null>(intentKey, null);
+      if (storedIntent && storedIntent.purchaseId !== purchaseId) throw new Error("Another tab saved this purchase. Retry to recover its original identity.");
+      const intent = { purchaseId, evaluatedAt, acceptBy: deadlines.acceptBy, deliveryDeadline: deadlines.deliveryDeadline, acceptanceWindow: deadlines.acceptanceWindow, dueDate: deadlines.dueDate };
+      saveJson(intentKey, intent);
+      saveJson(purchaseInputStorageKey(account, purchaseId), { input: purchaseInput, inputType, serviceId: service.id, inputHash } satisfies PurchaseInput);
+      if (loadJson<PurchaseIntent | null>(intentKey, null)?.purchaseId !== purchaseId || !loadJson<PurchaseInput | null>(purchaseInputStorageKey(account, purchaseId), null)) {
+        throw new Error("Enable browser storage to save the purchase intent before submitting it.");
+      }
       const hash = await walletClient().writeContract({ address: kernelAddress, abi: workspaceKernelAbi, functionName: "commitPurchaseV2", args: [purchaseId, BigInt(purchasingEnterprise.id), BigInt(creditorId), amount, deadlines.acceptBy, deadlines.deliveryDeadline, deadlines.acceptanceWindow, deadlines.dueDate, serviceHash, inputHash, purchaseImmediate], account });
+      saveJson(intentKey, { ...intent, submittedHash: hash });
       const receipt = await confirm("Commit supplier purchase", hash, `${formatTusd8(amount)} · ${purchaseImmediate ? "cash reserved" : "deferred"} · controller ${decisionDigest}`);
-      const commit = parseEventLogs({ abi: workspaceKernelAbi, logs: receipt.logs, eventName: "PurchaseCommitted", strict: false }).find(item => String((item.args as { purchaseId?: string }).purchaseId).toLowerCase() === purchaseId.toLowerCase() && Number((item.args as { debtor?: bigint }).debtor) === purchasingEnterprise.id && Number((item.args as { creditor?: bigint }).creditor) === creditorId && BigInt((item.args as { amount?: bigint }).amount ?? -1n) === amount);
+      const commit = parseEventLogs({ abi: workspaceKernelAbi, logs: receipt.logs, eventName: "PurchaseCommitted", strict: false }).find(item => item.address.toLowerCase() === kernelAddress.toLowerCase() && String((item.args as { purchaseId?: string }).purchaseId).toLowerCase() === purchaseId.toLowerCase() && Number((item.args as { debtor?: bigint }).debtor) === purchasingEnterprise.id && Number((item.args as { creditor?: bigint }).creditor) === creditorId && BigInt((item.args as { amount?: bigint }).amount ?? -1n) === amount);
       if (!commit) throw new Error(`Receipt ${hash} did not contain the exact PurchaseCommitted event.`);
       const canonicalBlock = await publicClient.getBlock({ blockNumber: receipt.blockNumber });
       if (receipt.status !== "success" || canonicalBlock.hash.toLowerCase() !== receipt.blockHash.toLowerCase()) throw new Error(`Purchase receipt ${hash} is not canonical and successful.`);

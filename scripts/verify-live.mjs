@@ -1,3 +1,4 @@
+import { minimumSequentialLiquidity } from "./sequential-liquidity.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import { createHash } from "node:crypto";
@@ -929,12 +930,14 @@ async function verifyClearing(rpc, manifest, clearing, txChecks, receipts, kerne
   }
   if (sumBefore !== sumAfter) fail("enterprise tUSD8 cash is not conserved across clearing");
 
+  const openingFreeCash = new Map();
   let fullSettlementLiquidity = 0n;
   for (const [businessId, amount] of debtorNeed) {
     const entry = vaultBalances.find((item) => item.businessId === businessId);
     if (!entry) fail(`clearing references unknown debtor business ${businessId}`);
     const available = await call(rpc, kernelAbi, kernel, "freeCash", [BigInt(businessId)], hex(beforeBlock));
     const free = BigInt(Array.isArray(available) ? available[0] : available);
+    openingFreeCash.set(businessId, free);
     if (businessId === netDebtors[0][0] && free !== totalDebits) fail("net debtor must hold exactly the residual settlement liquidity before clearing");
     if (free >= amount) fail(`business ${businessId} could begin a direct full settlement at the stated prestate`);
     fullSettlementLiquidity += amount;
@@ -1015,15 +1018,22 @@ async function verifyClearing(rpc, manifest, clearing, txChecks, receipts, kerne
   const approvalReceipts = [...receipts.values()].filter((item) => item.check.label.toLowerCase().includes("clearing approval"));
   const approvalGas = approvalReceipts.reduce((sum, item) => sum + BigInt(item.receipt.gasUsed), 0n);
   const executionGas = BigInt(evidence.receipt.gasUsed);
+  const payments = obligations.map(item => ({
+    debtor: Number(item.debtorBusinessId),
+    creditor: Number(item.creditorBusinessId),
+    amount: BigInt(item.amountUnits),
+  }));
   return {
     batchHash,
     grossUnits: gross.toString(),
     residualUnits: totalDebits.toString(),
     transferVolumeUnits: volume.toString(),
     transferVolumeReductionUnits: (gross - volume).toString(),
-    fullSettlementInitialLiquidityUnits: fullSettlementLiquidity.toString(),
+    simultaneousDirectPrefundingUnits: fullSettlementLiquidity.toString(),
+    minimumSequentialDirectLiquidityUnits: minimumSequentialLiquidity(payments).toString(),
+    minimumAdditionalSequentialLiquidityAtObservedBalancesUnits: minimumSequentialLiquidity(payments, openingFreeCash).toString(),
     residualLiquidityUnits: totalDebits.toString(),
-    shortfallUnits: (fullSettlementLiquidity - totalDebits).toString(),
+    simultaneousDirectPrefundingShortfallUnits: (fullSettlementLiquidity - totalDebits).toString(),
     participantApprovalCount: requiredApprovals.size,
     approvalGas: approvalGas.toString(),
     executionGas: executionGas.toString(),

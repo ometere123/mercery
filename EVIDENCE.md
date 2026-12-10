@@ -45,7 +45,7 @@ The generated inputs, outputs, and stored artifact contents are under `evidence/
 At the pre-batch state, only A's enterprise vault held liquidity: exactly 30,000 units. B and C had zero available tUSD8. Gross obligations totaled 85,000 units, so every individual full-settlement simulation failed with only 30,000 units present. All three owners then approved the same batch, which settled atomically:
 
 - Gross obligations: 85,000 units (0.085000 tUSD8); exact residual deposit: 30,000 units (0.030000 tUSD8), from A's zero-balance vault, under an exact 30,000-unit allowance.
-- Atomic tUSD8 transfer volume: 30,000 units (20,000 A→B and 10,000 A→C). Reduction: 55,000 units (64.71%). Full direct-settlement liquidity would have required 85,000 units; atomic settlement required 30,000.
+- Atomic tUSD8 transfer volume: 30,000 units (20,000 A→B and 10,000 A→C). Reduction: 55,000 units (64.71%). Simultaneous direct prefunding requires 85,000 units. Sequential direct settlement needs 45,000 units with receipts reused, including 15,000 additional units at the observed opening balances. Atomic settlement required 30,000.
 - Vault cash changed A 30,000→0, B 0→20,000, C 0→10,000. Total vault cash remained 30,000 units.
 - V4 restricted escrow was 0 before and after this batch. The historical V3 batch separately demonstrated an unchanged 120,000-unit customer escrow, as described below.
 - Clearing approvals: 283,974 gas. Batch execution: 192,692 gas. Approval plus execution: 476,666 gas.
@@ -110,7 +110,7 @@ Batch 0x443650f249c4eeff4454f174e8b683ef22b41161b9e61a350625f4ddf0aa9c57 execute
 | Gross obligations | 85,000 units |
 | Batch transfer volume | 30,000 units |
 | Transfer-volume reduction | 55,000 units, 64.71% |
-| Full individual-settlement initial liquidity | 85,000 units |
+| Simultaneous direct prefunding | 85,000 units |
 | Atomic batch residual liquidity | 30,000 units |
 | Participant owner approvals | 3 transactions; 283,974 gas |
 | Batch execution | 192,626 gas |

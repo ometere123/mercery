@@ -34,3 +34,5 @@ These protections are covered by contract and API tests and by the published liv
 - The API approval workflow persists a signed owner decision. That record alone does not execute or authorize an on-chain purchase; contract terms and current policy still govern actual spending.
 - Service artifacts are deterministic outputs over submitted input. A digest proves byte identity, not the truth of the input or a real-world claim.
 - This is a testnet product using faucet-issued tokens. No redeemability, investment, regulatory, production custody, or post-quantum security claim is made.
+
+Supplier submission intent and service input are retained in the submitting browser to support recovery. Browser storage retention and cross-device reconciliation remain open. Server-side session revocation from the public sign-out control remains open.

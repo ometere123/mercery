@@ -50,3 +50,18 @@ Updated 2026-12-10 UTC. This is an evidence ledger, not a declaration that the w
 - **Full public acceptance matrix:** incomplete. V4 refund and mutual resolution, pending-purchase exception paths, policy negative paths through the public UI, complete ordinary-user access across all workspaces, and extended browser/integration scenarios remain to be exercised.
 
 No whole-product acceptance gate is declared passed.
+
+## V4 continuation acceptance status
+
+Supplier submission now stores the purchase ID, deadlines and original payload before contacting the wallet. A visible receipt or on-chain commitment is reconciled under that ID. Browser storage scopes this intent to the configured network, kernel and commercial terms. Recovery across devices or after browser storage is cleared still needs a server-side intent registry.
+
+The verifier separates 85,000 units of simultaneous direct prefunding, 45,000 units of minimum sequential funding and 30,000 units of atomic settlement cash. At observed balances, sequential direct settlement would need 15,000 additional units.
+
+| Open acceptance requirement | Missing implementation or evidence |
+| --- | --- |
+| Public V4 financial exceptions | Full and partial refunds, immediate procurement, direct settlement, cancellation, expiry, mutual supplier resolution and operator revocation require deployed wallet transaction evidence. |
+| Customer mutual cancellation | The active kernel exposes expiry refunds and supplier mutual resolution. Customer mutual cancellation needs enforceable bilateral authorization and a contract migration design within the EVM runtime size constraint. |
+| Integrated commercial workflow | Standalone deliveries and a settled supplier cycle exist. A durable owner-authorized dependency workflow tying the same funded report to supplier selection, observed costs, escalation and scheduled monitoring is missing. The existing V4 batch had zero restricted escrow. |
+| Financial accounting | Event-derived coverage of cash and liability movements, missing event tracking and exception reconciliation is incomplete. |
+| Public network and integration | Service version registration, reusable integration schemas and examples, financial exports, actual multi-wallet and mobile wallet evidence remain outstanding. |
+| Operational controls | Incremental D1 reconciliation with reorg checkpoints, server-side sign-out, input retention controls and revoked-operator artifact access tests remain outstanding. |
