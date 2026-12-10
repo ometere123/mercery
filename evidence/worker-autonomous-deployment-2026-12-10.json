@@ -19,7 +19,14 @@
   "autonomousExecution": {
     "sourceBehavior": "bounded procurement persists exact signed commitment bytes before broadcast and reconciles the same purchase identity",
     "authorization": "RELAYER_PRIVATE_KEY is usable only when its derived address matches the active debtor business operator, expiry, policy, supplier approval, and provider permission",
-    "productionBroadcast": "not claimed; no eligible debtor-side operator secret was verified in this build environment"
+    "productionBroadcast": "not claimed; the provisioned relayer key is present in the build environment, but its derived address reads businessOfOwner = 0 on the active V4 kernel and is not an eligible debtor-side operator. It was not configured as a Worker secret.",
+    "walletPreflight": {
+      "rpcChainId": 44005,
+      "deployerNativeBalanceTQDAY": "4.299912603139265",
+      "relayerNativeBalanceTQDAY": "0",
+      "relayerActiveDebtorBusinessId": "0",
+      "action": "no transfer or financial broadcast performed"
+    }
   },
   "cron": {
     "requested": "*/10 * * * *",

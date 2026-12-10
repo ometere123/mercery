@@ -2,7 +2,7 @@
 
 Updated 2026-12-10 UTC. This is an evidence ledger, not a declaration that the whole-product acceptance gate has passed.
 
-This continuation adds root MIT licensing, a reproducible dependency-license check, official “Mercery” branding, additive `0014_autonomous_commitments.sql`, and source/deployment support for bounded autonomous procurement. The Worker persists the exact operator-signed commitment before broadcast, verifies the provider’s signed terms and current on-chain policy, and will only use `RELAYER_PRIVATE_KEY` when it matches a live debtor-side operator. The production upload and D1 migration are recorded in `evidence/worker-autonomous-deployment-2026-12-10.json`; no autonomous financial transaction is claimed from this run because no eligible debtor operator secret was verified here.
+This continuation adds root MIT licensing, a reproducible dependency-license check, official “Mercery” branding, additive `0014_autonomous_commitments.sql`, and source/deployment support for bounded autonomous procurement. The Worker persists the exact operator-signed commitment before broadcast, verifies the provider’s signed terms and current on-chain policy, and will only use `RELAYER_PRIVATE_KEY` when it matches a live debtor-side operator. The production upload and D1 migration are recorded in `evidence/worker-autonomous-deployment-2026-12-10.json`; no autonomous financial transaction is claimed because the provisioned relayer key’s derived address has `businessOfOwner = 0` on the active V4 kernel and is therefore not an eligible debtor operator.
 
 ## Evidence-backed status
 
