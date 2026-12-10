@@ -1,0 +1,21 @@
+{
+  "success": true,
+  "worker": "mercery-api",
+  "deploymentId": "524550c08b36437b8ab33bc7505f43d8",
+  "tag": "0c9dcae300ef441c96157bd5be9b3463",
+  "entryPoint": "index.js",
+  "moduleSha256": "92d46148ea5733346f437eedff7f1406e8fccb251a71ab7e8f6ca4e43907e210",
+  "moduleBytes": 671537,
+  "chainId": 44005,
+  "kernel": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+  "token": "0x456569838f1d43009A91ebA4263147Afd7233483",
+  "databaseId": "5375e789-0ce8-49b3-8c04-1adbe15bef06",
+  "appliedAdditiveMigration": "0013_commercial_checkpoints.sql",
+  "preservedSecretBindings": ["SERVICE_A_PRIVATE_KEY", "SERVICE_B_PRIVATE_KEY", "SERVICE_C_PRIVATE_KEY", "SESSION_SECRET", "WORKER_AUTH_SECRET"],
+  "liveChecks": {
+    "endpoint": "https://mercery-api.delealufejoel.workers.dev/mcp",
+    "initialize": { "status": 200, "protocolVersion": "2025-11-25", "server": "mercery-remote" },
+    "toolsList": { "status": 200, "toolCount": 12, "publicVerification": true, "privateTenantReads": true },
+    "financialWritesExposed": false
+  }
+}

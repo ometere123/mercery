@@ -8,6 +8,7 @@ import { decodeEventLog, decodeFunctionData, decodeFunctionResult, encodeFunctio
 import { privateKeyToAccount } from "viem/accounts";
 import { runAssurance, runNormalization, runOperatingReport, SERVICE_VERSIONS, type ServiceArtifact } from "@mercery/workers";
 import { canonicalJson, createDecisionRecord, decisionSignaturePayload, type DecisionBody, type DecisionRecord } from "@mercery/commerce";
+import { handleMcp } from "./mcp";
 
 interface Env {
   DB?: D1Database;
@@ -161,6 +162,7 @@ const tokenTransferAbi = [{ type: "event", name: "Transfer", anonymous: false, i
   { indexed: true, name: "from", type: "address" }, { indexed: true, name: "to", type: "address" }, { indexed: false, name: "value", type: "uint256" }
 ] }] as const;
 const commercialReserveAbi = [{ type: "function", name: "reservedImmediate", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "uint256" }] }] as const;
+const vaultReserveAbi = [{ type: "function", name: "reserveFloor", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] }] as const;
 const tokenBalanceAbi = [{ type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint256" }] }] as const;
 
 const now = () => new Date().toISOString();
@@ -196,6 +198,7 @@ export default { async fetch(request: Request, env: Env, ctx: ExecutionContext):
     }
     if (url.pathname === "/v1/health" && request.method === "GET") return json({ ok: true, service: "mercery-api", now: now(), chainId: Number(env.CHAIN_ID), kernelAddress: env.KERNEL_ADDRESS ?? null, deployBlock: env.DEPLOY_BLOCK ?? null,
       capabilities: ["signed_quotes", "paid_service_jobs", "durable_idempotency", "authenticated_sessions", "supplier_purchase_workflows", "signed_financial_records", "owner_policy_approvals"] }, 200, origin);
+    if (url.pathname === "/mcp") return await handleMcp(request, env, (method, params) => rpc(env, method, params));
     if (url.pathname === "/v1/chain/kernel-events" && request.method === "GET") {
       ctx.waitUntil(refreshReadModels(env).catch(error => {
         console.error("Kernel index refresh failed", error instanceof Error ? error.message : "unknown");
@@ -286,6 +289,8 @@ export default { async fetch(request: Request, env: Env, ctx: ExecutionContext):
   }
 }, async scheduled(_controller: ScheduledController, env: Env) {
   await refreshReadModels(env);
+  try { await reconcileScheduledCommercialRuns(env); }
+  catch (error) { console.error(JSON.stringify({ event: "commercial_scheduler_failed", error: error instanceof Error ? error.message : "unknown" })); }
 } };
 
 async function refreshReadModels(env: Env) {
@@ -2029,11 +2034,33 @@ async function tickOwnerCommercialRun(orderId: string, request: Request, env: En
   let proof: TickProof;
   try { proof = parseTickProof(JSON.parse(raw)); }
   catch { throw new ApiError(400, "invalid_commercial_purchase_proof"); }
+  const timestamp = now();
+  await db.prepare(`INSERT INTO commercial_tick_proofs(chain_id,kernel,order_id,purchase_id,commitment_tx_hash,commitment_log_index,
+      acceptance_tx_hash,acceptance_log_index,created_at,updated_at)
+    VALUES(?,?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(order_id) DO UPDATE SET purchase_id=excluded.purchase_id,commitment_tx_hash=excluded.commitment_tx_hash,
+      commitment_log_index=excluded.commitment_log_index,acceptance_tx_hash=excluded.acceptance_tx_hash,
+      acceptance_log_index=excluded.acceptance_log_index,updated_at=excluded.updated_at
+    WHERE commercial_tick_proofs.chain_id=excluded.chain_id AND commercial_tick_proofs.kernel=excluded.kernel`)
+    .bind(Number(env.CHAIN_ID), env.KERNEL_ADDRESS!.toLowerCase(), orderId, proof.purchaseId,
+      proof.commitment.txHash, proof.commitment.logIndex, proof.acceptance?.txHash ?? null,
+      proof.acceptance?.logIndex ?? null, timestamp, timestamp).run();
   const businessId = Number(status.businessId);
-  const driver = reconciledProcurement(proof, {
+  const driver = commercialDriverFor(env, db, businessId, principal.walletAddress, proof,
+    { request, origin, allowBroadcast: true });
+  const ports = commercialPorts(db, commercialChain(env, db), driver, "tUSD8");
+  const saved = await checkpointCommercialRun(db, orderId, ports, Math.floor(Date.now() / 1000));
+  return json({ saved, run: await getOwnerRunStatus(db, orderId, principal.walletAddress) }, 200, origin);
+}
+
+type CommercialDriverOptions = { request?: Request; origin?: string; allowBroadcast: boolean };
+
+function commercialDriverFor(env: Env, db: D1Database, businessId: number, actorWallet: string,
+  proof: TickProof, options: CommercialDriverOptions) {
+  return reconciledProcurement(proof, {
     async purchase(candidate) {
       const [source, tuple] = await Promise.all([
-        verifyFinancialEvent(env, businessId, candidate.commitment.txHash, candidate.commitment.logIndex, principal.walletAddress),
+        verifyFinancialEvent(env, businessId, candidate.commitment.txHash, candidate.commitment.logIndex, actorWallet),
         readKernelTuple(env, "purchases", [candidate.purchaseId])
       ]);
       if (source.eventName !== "PurchaseCommitted" || String(source.args.purchaseId).toLowerCase() !== candidate.purchaseId ||
@@ -2055,19 +2082,20 @@ async function tickOwnerCommercialRun(orderId: string, request: Request, env: En
       if (saved?.resource_id !== order) throw new ApiError(409, "commercial_purchase_already_bound");
     },
     async deliver(purchaseId, input) {
-      const headers = new Headers(request.headers);
-      headers.delete("content-length");
-      headers.set("content-type", "application/json");
+      if (!options.allowBroadcast || !options.request || !options.origin) return;
+      const headers = new Headers(options.request.headers);
+      headers.delete("content-length"); headers.set("content-type", "application/json");
       headers.set("idempotency-key", `commercial-delivery-${purchaseId}`);
-      let inputType = "csv";
+      let inputType: "csv" | "json" = "csv";
       try { JSON.parse(input); inputType = "json"; } catch { /* CSV input */ }
-      await supplierPurchaseJob(new Request(new URL("/v1/jobs/purchase", request.url), {
+      await supplierPurchaseJob(new Request(new URL("/v1/jobs/purchase", options.request.url), {
         method: "POST", headers, body: JSON.stringify({ purchaseId, input, inputType })
-      }), env, origin);
+      }), env, options.origin);
     },
     async accepted(candidate, amount) {
-      const acceptance = candidate.acceptance!;
-      const source = await verifyFinancialEvent(env, businessId, acceptance.txHash, acceptance.logIndex, principal.walletAddress);
+      const acceptance = candidate.acceptance;
+      if (!acceptance) return null;
+      const source = await verifyFinancialEvent(env, businessId, acceptance.txHash, acceptance.logIndex, actorWallet);
       if (source.eventName !== "ObligationAccepted" ||
           source.receipt.logs.find(log => Number(BigInt(log.logIndex)) === acceptance.logIndex)?.topics[1]?.toLowerCase() !== candidate.purchaseId ||
           source.amount !== amount) throw new ApiError(409, "commercial_acceptance_mismatch");
@@ -2085,9 +2113,35 @@ async function tickOwnerCommercialRun(orderId: string, request: Request, env: En
       return artifact.body;
     }
   });
-  const ports = commercialPorts(db, commercialChain(env, db), driver, "tUSD8");
-  const saved = await checkpointCommercialRun(db, orderId, ports, Math.floor(Date.now() / 1000));
-  return json({ saved, run: await getOwnerRunStatus(db, orderId, principal.walletAddress) }, 200, origin);
+}
+
+async function reconcileScheduledCommercialRuns(env: Env) {
+  const db = requireDb(env); const kernel = env.KERNEL_ADDRESS?.toLowerCase();
+  if (!kernel) return [];
+  const rows = await db.prepare(`SELECT r.order_id,r.business_id,p.purchase_id,p.commitment_tx_hash,p.commitment_log_index,
+      p.acceptance_tx_hash,p.acceptance_log_index,e.owner_address
+    FROM commercial_runs r JOIN commercial_tick_proofs p ON p.order_id=r.order_id
+      JOIN commercial_enrollments e ON e.order_id=r.order_id
+    WHERE r.next_run<=? AND r.lease_until<=? AND p.chain_id=? AND p.kernel=?
+    ORDER BY r.next_run,r.order_id LIMIT 10`).bind(Math.floor(Date.now() / 1000), Math.floor(Date.now() / 1000), Number(env.CHAIN_ID), kernel).all<{
+      order_id: string; business_id: string; purchase_id: string; commitment_tx_hash: string; commitment_log_index: number;
+      acceptance_tx_hash: string | null; acceptance_log_index: number | null; owner_address: string;
+    }>();
+  const outcomes: { orderId: string; status: string }[] = [];
+  for (const row of rows.results) {
+    const proof: TickProof = { purchaseId: row.purchase_id, commitment: { txHash: row.commitment_tx_hash, logIndex: row.commitment_log_index },
+      ...(row.acceptance_tx_hash && row.acceptance_log_index !== null ? { acceptance: { txHash: row.acceptance_tx_hash, logIndex: row.acceptance_log_index } } : {}) };
+    try {
+      const driver = commercialDriverFor(env, db, Number(row.business_id), row.owner_address, proof, { allowBroadcast: false });
+      const ports = commercialPorts(db, commercialChain(env, db), driver, "tUSD8");
+      ports.reconcileOnly = true;
+      const saved = await checkpointCommercialRun(db, row.order_id, ports, Math.floor(Date.now() / 1000));
+      outcomes.push({ orderId: row.order_id, status: saved ? "reconciled" : "busy" });
+    } catch (error) {
+      outcomes.push({ orderId: row.order_id, status: error instanceof Error ? error.message.slice(0, 80) : "retry" });
+    }
+  }
+  return outcomes;
 }
 
 function commercialChain(env: Env, db: D1Database): CommercialChain {
@@ -2108,13 +2162,39 @@ function commercialChain(env: Env, db: D1Database): CommercialChain {
     },
     async treasury(id) {
       const business = await readKernelTuple(env, "businesses", [BigInt(id)]);
-      const [cash, reserved] = await Promise.all([
+      const [cash, reserved, reserveFloor] = await Promise.all([
         tokenBalanceAt(env, String(business[1]), "latest"),
         rpc<`0x${string}`>(env, "eth_call", [{ to: env.KERNEL_ADDRESS,
           data: encodeFunctionData({ abi: commercialReserveAbi, functionName: "reservedImmediate", args: [BigInt(id)] }) }, "latest"])
+        ,rpc<`0x${string}`>(env, "eth_call", [{ to: String(business[1]),
+          data: encodeFunctionData({ abi: vaultReserveAbi, functionName: "reserveFloor" }) }, "latest"])
+          .catch(() => `0x${"0".repeat(64)}` as `0x${string}`)
       ]);
-      return { cash, pending: decodeFunctionResult({ abi: commercialReserveAbi, functionName: "reservedImmediate", data: reserved }),
-        payable: BigInt(business[4] as bigint) };
+      const pending = decodeFunctionResult({ abi: commercialReserveAbi, functionName: "reservedImmediate", data: reserved });
+      const reserves = decodeFunctionResult({ abi: vaultReserveAbi, functionName: "reserveFloor", data: reserveFloor });
+      let cumulativeSpend = 0n;
+      try {
+        const rows = await db.prepare(`SELECT amount_units FROM journal_entries
+          WHERE business_id=? AND category='supplier_service_expense' AND direction='debit' ORDER BY created_at DESC LIMIT 10000`)
+          .bind(Number(id)).all<{ amount_units: string }>();
+        for (const row of rows.results) if (/^[0-9]+$/.test(row.amount_units)) cumulativeSpend += BigInt(row.amount_units);
+      } catch { /* older local fixtures may not include financial columns */ }
+      const openExposure = BigInt(business[4] as bigint);
+      const payable = BigInt(business[4] as bigint);
+      // A journal is authoritative when present. Until an event-derived supplier
+      // expense exists, retain the on-chain exposure as a conservative lower bound
+      // instead of silently presenting zero cumulative expenditure to the controller.
+      if (cumulativeSpend < openExposure) cumulativeSpend = openExposure;
+      let orderSpendToDate = 0n;
+      try {
+        const run = await db.prepare("SELECT state_json FROM commercial_runs WHERE order_id IN (SELECT order_id FROM service_job_orders WHERE payer_address IN (SELECT owner_address FROM businesses WHERE id=?)) ORDER BY next_run DESC LIMIT 1")
+          .bind(Number(id)).first<{ state_json: string }>();
+        if (run) {
+          const state = JSON.parse(run.state_json) as { results?: { settledCost?: string }[] };
+          for (const result of state.results ?? []) if (/^[0-9]+$/.test(String(result.settledCost))) orderSpendToDate += BigInt(String(result.settledCost));
+        }
+      } catch { /* no run yet */ }
+      return { cash, pending: BigInt(pending), payable, reserves: BigInt(reserves), cumulativeSpend, orderSpendToDate };
     }
   };
 }

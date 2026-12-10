@@ -29,6 +29,8 @@ export type Checkpoint = {
 type Run = { order_id: string; business_id: string; state_json: string; revision: number };
 
 export interface CommercialPorts {
+  /** Scheduled reconciliation can force read-only advancement even when funding is active. */
+  reconcileOnly?: boolean;
   funding(run: Run, now: number): Promise<{ active: boolean; revenue: bigint }>;
   quotes(run: Run, stage: Stage, input: string): Promise<Quote[]>;
   facts(run: Run, quote: Quote): Promise<{
@@ -56,7 +58,7 @@ export async function stepCommercialRun(run: Run, state: Checkpoint, ports: Comm
     return { ...state, blocked: reason };
   };
   if (state.intent) {
-    const result = await ports.advance(run, state.intent, input, { reconcileOnly: !funding.active, now });
+    const result = await ports.advance(run, state.intent, input, { reconcileOnly: ports.reconcileOnly === true || !funding.active, now });
     if (result.status === "failed") return block(result.reason);
     if (result.status === "pending") return state;
     if (result.cost !== BigInt(state.intent.amount) || !result.artifact) return block("supplier_result_mismatch");

@@ -17,7 +17,8 @@ const quoteTypes = { QuoteTerms: [
   { name: "salt", type: "bytes32" }
 ] } as const;
 const vaultAbi = parseAbi(["function deposit(uint256)", "function withdrawFree(address,uint256)", "function reserveFloor() view returns (uint256)"]);
-type ServiceInput = { serviceId: string; input: string; inputType: "csv" | "json" };
+export type ServiceInput = { serviceId: string; input: string; inputType: "csv" | "json" };
+export type QuoteVerificationInput = { serviceId: string; inputHash: Hash } | ServiceInput;
 export type QuoteTerms = {
   providerBusinessId: bigint; payer: Address; serviceId: Hash; inputHash: Hash;
   price: bigint; milestoneAmount: bigint; milestoneRecipient: Address; tokenAddress: Address;
@@ -196,10 +197,12 @@ export class Mercery {
     return quote;
   }
 
-  async verifyQuote(quote: SignedQuote, input: ServiceInput, maximum: bigint) {
+  async verifyQuote(quote: SignedQuote, input: QuoteVerificationInput, maximum: bigint,
+    expectedPayer: Address = this.signer.address) {
     const terms = quote.terms;
-    must(same(terms.payer, this.signer.address) && same(terms.tokenAddress, this.token) &&
-      terms.serviceId === hashServiceId(input.serviceId) && terms.inputHash === hashText(input.input), "quote_terms_mismatch");
+    const inputHash = "inputHash" in input ? input.inputHash : hashText(input.input);
+    must(same(terms.payer, expectedPayer) && same(terms.tokenAddress, this.token) &&
+      terms.serviceId === hashServiceId(input.serviceId) && terms.inputHash === inputHash, "quote_terms_mismatch");
     must(terms.price > 0n && terms.price <= maximum && terms.milestoneAmount <= terms.price &&
       terms.acceptanceWindow > 0n, "quote_outside_limits");
     const typed = quoteTypedData(this.kernel, terms);
@@ -222,10 +225,17 @@ export class Mercery {
 
   async signQuote(terms: QuoteTerms): Promise<SignedQuote> {
     must(this.signer.signTypedData, "typed_data_signing_unavailable");
-    must(same(terms.payer, this.signer.address) && same(terms.tokenAddress, this.token), "quote_payer_mismatch");
+    must(terms.payer !== "0x0000000000000000000000000000000000000000" && same(terms.tokenAddress, this.token), "quote_payer_mismatch");
     const typed = quoteTypedData(this.kernel, terms);
     const signature = await this.signer.signTypedData(typed);
     return { quoteId: hashTypedData(typed), signature, terms };
+  }
+
+  /** Sign terms as the authorized provider for a separate customer payer. */
+  async signProviderQuote(terms: QuoteTerms): Promise<SignedQuote> {
+    const quote = await this.signQuote(terms);
+    await this.verifyQuote(quote, { serviceId: terms.serviceId, inputHash: terms.inputHash }, terms.price, terms.payer);
+    return quote;
   }
 
   async confirm(hash: Hash) {
@@ -250,7 +260,7 @@ export class Mercery {
 
   registerEnterprise(name: string) {
     must(name.trim().length > 0, "invalid_business_name");
-    return this.execute("registerBusiness", [this.signer.address, hashText(name.trim())]);
+    return this.execute("registerBusinessForSelf", [hashText(name.trim())]);
   }
 
   async proposeClearing(obligations: readonly Hash[], expiry: bigint, salt: Hash) {

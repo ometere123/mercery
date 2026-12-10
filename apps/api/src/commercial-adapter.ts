@@ -1,11 +1,11 @@
 import { enqueueCommercialRun, type CommercialPorts, type Stage } from "./commercial-workflow";
 import { keccak256, stringToHex } from "viem";
 
-type Terms = { expiresAt: number; maximumUnits: string; minimumMarginBps: number; suppliers: string[] };
+type Terms = { expiresAt: number; maximumUnits: string; maximumCumulativeUnits?: string; minimumMarginBps: number; suppliers: string[] };
 type Order = { owner: string; businessId: string; input: string; active: boolean; revenue: bigint };
 export type CommercialChain = {
   order(id: string): Promise<Order | null>;
-  treasury(id: string): Promise<{ cash: bigint; pending: bigint; payable: bigint }>;
+  treasury(id: string): Promise<{ cash: bigint; pending: bigint; payable: bigint; reserves?: bigint; cumulativeSpend?: bigint; orderSpendToDate?: bigint }>;
 };
 type AdapterErrorCode = "invalid_terms" | "order_unavailable" | "owner_required" | "terms_conflict";
 export class CommercialEnrollmentError extends Error {
@@ -16,7 +16,9 @@ export async function enrollOwnerRun(db: D1Database, chain: CommercialChain, ord
   const terms = body as Partial<Terms> | null;
   if (!terms || !Number.isSafeInteger(terms.expiresAt) || terms.expiresAt! <= now ||
       terms.expiresAt! > now + 86400 || typeof terms.maximumUnits !== "string" ||
-      !/^[1-9][0-9]{0,17}$/.test(terms.maximumUnits) || !Number.isInteger(terms.minimumMarginBps) ||
+      !/^[1-9][0-9]{0,17}$/.test(terms.maximumUnits) ||
+      (terms.maximumCumulativeUnits !== undefined && (typeof terms.maximumCumulativeUnits !== "string" || !/^[1-9][0-9]{0,17}$/.test(terms.maximumCumulativeUnits))) ||
+      !Number.isInteger(terms.minimumMarginBps) ||
       terms.minimumMarginBps! < 0 || terms.minimumMarginBps! > 10000 ||
       !Array.isArray(terms.suppliers) || !terms.suppliers.length || terms.suppliers.length > 20 ||
       terms.suppliers.some(id => typeof id !== "string" || !/^[1-9][0-9]{0,15}$/.test(id))) {
@@ -27,7 +29,8 @@ export async function enrollOwnerRun(db: D1Database, chain: CommercialChain, ord
   if (order.owner.toLowerCase() !== wallet.toLowerCase()) throw new CommercialEnrollmentError("owner_required");
   if (!order.active) throw new CommercialEnrollmentError("order_unavailable");
   const serialized = JSON.stringify({
-    expiresAt: terms.expiresAt, maximumUnits: terms.maximumUnits, minimumMarginBps: terms.minimumMarginBps,
+    expiresAt: terms.expiresAt, maximumUnits: terms.maximumUnits,
+    maximumCumulativeUnits: terms.maximumCumulativeUnits ?? terms.maximumUnits, minimumMarginBps: terms.minimumMarginBps,
     suppliers: [...new Set(terms.suppliers)].sort()
   });
   await db.prepare(`INSERT INTO commercial_enrollments(order_id,owner_address,terms_json) VALUES(?,?,?)
@@ -79,9 +82,9 @@ export function commercialPorts(db: D1Database, chain: CommercialChain, driver: 
       return {
         policy: { id: keccak256(stringToHex(row.terms_json)), version: 1, asset: token, decimals: 6,
           expiresAt: terms.expiresAt, minimumMarginBps: terms.minimumMarginBps, maximumPerOrder: maximum,
-          maximumCumulativeSpend: maximum, approvedSuppliers: terms.suppliers, approvedServices: Object.values(services) },
-        facts: { cash: money(treasury.cash), reserves: money(0n), immediateReservations: money(treasury.pending),
-          payables: money(treasury.payable), orderSpendToDate: money(0n), cumulativeSpend: money(0n) }
+          maximumCumulativeSpend: money(BigInt(terms.maximumCumulativeUnits ?? terms.maximumUnits)), approvedSuppliers: terms.suppliers, approvedServices: Object.values(services) },
+        facts: { cash: money(treasury.cash), reserves: money(treasury.reserves ?? 0n), immediateReservations: money(treasury.pending),
+          payables: money(treasury.payable), orderSpendToDate: money(treasury.orderSpendToDate ?? 0n), cumulativeSpend: money(treasury.cumulativeSpend ?? 0n) }
       };
     },
     advance: driver.advance,

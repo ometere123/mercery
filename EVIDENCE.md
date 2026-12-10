@@ -142,10 +142,10 @@ The existing Cloudflare Worker `mercery-api` and D1 database `mercery` are prese
 
 Most recent local verification:
 - Foundry: 44 passed, 0 failed, 0 skipped: 22 kernel regressions, 9 adversarial clearing tests, 8 release-gate regressions, 4 customer-cancellation tests, and one Aevum token fork test. Fuzz and randomized obligation graphs each ran 256 cases.
-- API: 29 passed in the latest run, including external service registry and provider-delivery coverage.
+- API: 31 passed, 0 failed in the latest full serial Worker/D1 run, including external service registry, provider-delivery, purchase recovery, commercial checkpoint, and remote MCP coverage.
 - Next.js optimized production build: passed.
 - API TypeScript check: passed.
-- Playwright workspace suite: passed at 320, 390, 768, 1024 and 1440 px. Wallet/provider transaction behavior is mocked in these tests.
+- Playwright workspace suite: passed at 320, 390, 768, 1024, 1280 and 1440 px. Wallet/provider transaction behavior is mocked in these tests.
 
 The kernel source is officially verified; vault source verification is not separately claimed. The live public customer flow proves one actual V4 checkout and recovery lifecycle; mocked browser tests still do not establish complete ordinary-user access, V4 refund and mutual-resolution paths, pending-purchase cancellation/expiry, or every policy-negative path through the public app. The whole-product acceptance gate remains incomplete.
 
@@ -164,3 +164,13 @@ The final manifest refresh at `deployments/aevum-44005.json` rechecked 114 succe
 The final Worker upload is recorded in `evidence/worker-final-deployment-2026-12-10.json`. It preserves the existing `mercery-api` Worker, D1 database, secret bindings, V4 configuration, and applies additive migration `0012_external_service_registry.sql`. Live `/v1/health`, `/v1/registry/services`, and `/v1/chain/kernel-events` checks returned HTTP 200 after deployment. The public registry and provider-delivery routes are implemented and locally tested; no production registry publication is claimed in the live-agent evidence.
 
 The paid-report export `evidence/v4-paid-report-2026-12-10.json` intentionally excludes replayable signed transaction bytes while retaining public quote terms, hashes, receipts, artifacts, recovery identifiers, and accounting inputs. The interrupted customer lifecycle retains the nonzero restricted escrow during the V4 atomic clearing evidence and the exact milestone recipient.
+
+## Remote MCP and public package verification
+
+The latest `mercery-api` upload is recorded in `evidence/worker-mcp-deployment-2026-12-10.json`. It retains the V4 chain configuration, D1 database, and existing secret bindings, and applies the additive `0013_commercial_checkpoints.sql` table for persisted purchase identity and scheduled read-only reconciliation. The live endpoint is:
+
+`https://mercery-api.delealufejoel.workers.dev/mcp`
+
+An independent HTTP check negotiated MCP `2025-11-25`, returned the `mercery-remote` server identity, listed 12 tools, and confirmed public transaction/artifact/clearing verification plus authenticated tenant-scoped reads. No transaction signing or unrestricted financial write tool is exposed.
+
+The public package preparation was independently checked with `pnpm pack`: `@mercery/protocol@0.2.0` and `@mercery/sdk@0.2.0` contain only `dist/`, declarations, source maps, README, changelog, license, and package metadata. A clean temporary npm project installed both tarballs without a workspace symlink and imported `Mercery` with chain ID 44005. npm publication is intentionally not represented as completed because the build environment is unauthenticated to the authorized npm account.

@@ -74,7 +74,27 @@ The SDK also exposes treasury deposits/withdrawals, policy approvals, durable se
 
 The external service registry is deliberately model-agnostic: providers publish schemas and versions, perform their own work, and submit a content hash through wallet calldata. MERCERY does not execute untrusted provider code or require a paid model API.
 
-## Read-only MCP
+## Remote MCP
+
+The deployed Streamable HTTP MCP endpoint is:
+
+`https://mercery-api.delealufejoel.workers.dev/mcp`
+
+It supports MCP protocol negotiation (`2025-11-25`, with older listed versions accepted), `tools/list`, and `tools/call`. Public tools expose health, Aevum network configuration, service catalog and registry, deterministic clearing previews, canonical transaction checks, and artifact integrity checks. Private tools require a current MERCERY wallet session bearer token and are tenant-scoped: financial reports, approvals, job recovery, purchase recovery, and procurement checkpoints.
+
+The remote service never accepts private keys and exposes no unrestricted signing or transaction-broadcast tool. Agents must use the SDK or their own wallet adapter for financial writes. Stable error codes include `authentication_required`, `session_invalid_or_expired`, `tenant_access_denied`, `resource_not_found`, `invalid_tool_call`, `invalid_obligation_graph`, `invalid_transaction_hash`, and `rate_limit_exceeded`.
+
+Smoke test it without credentials:
+
+```sh
+curl -sS https://mercery-api.delealufejoel.workers.dev/mcp \
+  -H 'content-type: application/json' \
+  --data '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25"}}'
+```
+
+In Claude Code or another compatible client, configure a Streamable HTTP MCP server at the endpoint above. Authenticate private reads with `Authorization: Bearer <sessionToken>` obtained from the wallet challenge/verification flow; revoke the session through `POST /v1/auth/revoke` when the agent stops.
+
+## Local read-only MCP
 
 Run the adapter as a local stdio MCP server with Node 20 or later:
 

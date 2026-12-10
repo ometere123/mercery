@@ -368,7 +368,7 @@ async function installMocks(page, { buyer = BUYER } = {}) {
 
 async function assertResponsiveWorkspaces() {
   const errors = [];
-  for (const width of [320, 390, 768, 1024, 1440]) {
+  for (const width of [320, 390, 768, 1024, 1280, 1440]) {
     const context = await browser.newContext({ viewport: { width, height: 900 } });
     const page = await context.newPage();
     page.on("pageerror", error => errors.push(`${width}px: ${error.message}`));
@@ -704,7 +704,7 @@ async function assertAuthenticatedOwnerActionsAndFinancials() {
     else if (process.env.CI && require("node:fs").existsSync("/usr/bin/chromium")) launchOptions.executablePath = "/usr/bin/chromium";
     browser = await chromium.launch(launchOptions);
     await assertResponsiveWorkspaces();
-    console.log("PASS responsive workspace, overflow, and accessibility checks (320, 390, 768, 1024, 1440px)");
+    console.log("PASS responsive workspace, overflow, and accessibility checks (320, 390, 768, 1024, 1280, 1440px)");
     await assertMockedWalletQuoteFlow();
     console.log("PASS mocked auth and dynamic payer/service/input-specific signed quote identity checks");
     await assertSessionGating();

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createHash } from "node:crypto";
 import { privateKeyToAccount } from "viem/accounts";
-import { keccak256, stringToHex } from "viem";
+import { encodeFunctionData, hashTypedData, keccak256, stringToHex } from "viem";
 import { Mercery, MerceryError, addresses } from "./index.ts";
 
 const account = privateKeyToAccount("0x" + "25".repeat(32));
@@ -76,4 +76,53 @@ test("retry resolves an existing matching funding identity without signing or pa
   assert.deepEqual(await sdk.fund(quote, input, 120000n, orderId, persist), { orderId, recovered: true });
   await assert.rejects(sdk.fund(quote, { ...input, input: "replacement" }, 120000n, orderId, persist), { code: "order_identity_conflict" });
   assert.equal(counts().sent, 0);
+});
+
+test("enterprise registration encodes the public self-registration method", async () => {
+  let calldata = "";
+  const hash = "0x" + "ab".repeat(32);
+  const rpc = {
+    async getChainId() { return 44005; },
+    async call({ data }) { calldata = data; },
+    async waitForTransactionReceipt() { return { status: "success", blockNumber: 1n, blockHash: hash, transactionHash: hash }; },
+    async getBlock() { return { hash, timestamp: 1n }; }
+  };
+  const { sdk } = setup(undefined, rpc);
+  sdk.signer.sendTransaction = async () => hash;
+  await sdk.registerEnterprise("External agent");
+  const expected = encodeFunctionData({ abi: (await import("@mercery/protocol")).kernelAbi, functionName: "registerBusinessForSelf", args: [keccak256(stringToHex("External agent"))] });
+  assert.equal(calldata, expected);
+  assert.notEqual(calldata.slice(0, 10), encodeFunctionData({ abi: (await import("@mercery/protocol")).kernelAbi, functionName: "registerBusiness", args: [account.address, keccak256(stringToHex("External agent"))] }).slice(0, 10));
+});
+
+test("provider quote signing permits a distinct customer payer while preserving the EIP-712 identity", async () => {
+  const provider = account;
+  const payer = "0x3333333333333333333333333333333333333333";
+  const terms = {
+    providerBusinessId: 2n, payer, serviceId: keccak256(stringToHex("normalize-csv")),
+    inputHash: keccak256(stringToHex("input")), price: 45000n, milestoneAmount: 0n,
+    milestoneRecipient: provider.address, tokenAddress: addresses.token,
+    deliveryDeadline: 4_000_000_000n, acceptanceWindow: 3600n, salt: `0x${"44".repeat(32)}`
+  };
+  const typed = { domain: { name: "MERCERY CommerceKernel", version: "2", chainId: 44005, verifyingContract: addresses.kernel },
+    types: { QuoteTerms: [
+      { name: "providerBusinessId", type: "uint256" }, { name: "payer", type: "address" }, { name: "serviceId", type: "bytes32" },
+      { name: "inputHash", type: "bytes32" }, { name: "price", type: "uint256" }, { name: "milestoneAmount", type: "uint256" },
+      { name: "milestoneRecipient", type: "address" }, { name: "tokenAddress", type: "address" }, { name: "deliveryDeadline", type: "uint64" },
+      { name: "acceptanceWindow", type: "uint64" }, { name: "salt", type: "bytes32" }
+    ] }, primaryType: "QuoteTerms", message: terms };
+  const digest = hashTypedData(typed);
+  const rpc = {
+    async readContract({ functionName }) {
+      if (functionName === "quoteDigest") return digest;
+      if (functionName === "businesses") return [provider.address, addresses.vaultA, `0x${"00".repeat(32)}`, 0n, 0n, 0n, provider.address, 4_000_000_001n, 45000n, 45000n, 0n, true];
+      throw new Error(`unexpected ${functionName}`);
+    },
+    async getBlock() { return { timestamp: 1n }; }
+  };
+  const signer = { address: provider.address, signMessage: provider.signMessage, signTypedData: async data => provider.signTypedData(data), sendTransaction: async () => { throw new Error("not expected"); } };
+  const sdk = new Mercery({ apiUrl: "https://worker.example", publicClient: rpc, signer });
+  const quote = await sdk.signProviderQuote(terms);
+  assert.equal(quote.terms.payer, payer);
+  assert.equal(quote.quoteId, digest);
 });

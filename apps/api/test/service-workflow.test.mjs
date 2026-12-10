@@ -48,6 +48,7 @@ const serviceAbi = [
   { type: "function", name: "quoteServicePermission", stateMutability: "view", inputs: [{ name: "businessId", type: "uint256" }, { name: "serviceId", type: "bytes32" }], outputs: [{ type: "bool" }] },
   { type: "function", name: "quoteRecipientPermission", stateMutability: "view", inputs: [{ name: "businessId", type: "uint256" }, { name: "recipient", type: "address" }], outputs: [{ type: "bool" }] },
   { type: "function", name: "token", stateMutability: "view", inputs: [], outputs: [{ type: "address" }] },
+  { type: "function", name: "reserveFloor", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
   { type: "function", name: "quoteDigest", stateMutability: "view", inputs: [{ name: "terms", type: "tuple", components: [
     { name: "providerBusinessId", type: "uint256" }, { name: "payer", type: "address" }, { name: "serviceId", type: "bytes32" },
     { name: "inputHash", type: "bytes32" }, { name: "price", type: "uint256" }, { name: "milestoneAmount", type: "uint256" },
@@ -244,6 +245,7 @@ before(async () => {
       } else {
         const decoded = decodeFunctionData({ abi: serviceAbi, data: params[0].data });
         if (decoded.functionName === "token") result = encodeFunctionResult({ abi: serviceAbi, functionName: "token", result: token });
+        else if (decoded.functionName === "reserveFloor") result = encodeFunctionResult({ abi: serviceAbi, functionName: "reserveFloor", result: 0n });
         else if (decoded.functionName === "quoteDigest") {
           const message = decoded.args[0];
           result = encodeFunctionResult({ abi: serviceAbi, functionName: "quoteDigest", result: hashTypedData({

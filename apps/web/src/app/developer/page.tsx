@@ -29,6 +29,20 @@ export default function DeveloperDocumentation() {
         <a className="docsLink" href="/developer/example.sh" download>Download the example <span aria-hidden>↓</span></a>
       </section>
       <section className="docsCard">
+        <div className="eyebrow">Public package</div>
+        <h2>Install the SDK</h2>
+        <p>Use your own Aevum wallet adapter. The client verifies quotes, identities, receipts, artifacts and policy-bound financial actions.</p>
+        <pre className="docsCode"><code>{'npm install @mercery/sdk viem\n// chain 44005 · tUSD8 · 6 decimals'}</code></pre>
+        <a className="docsLink" href="https://www.npmjs.com/package/@mercery/sdk" rel="noreferrer">View package release <span aria-hidden>↗</span></a>
+      </section>
+      <section className="docsCard">
+        <div className="eyebrow">Agent transport</div>
+        <h2>Remote MCP</h2>
+        <p>Compatible agents can inspect the public network and tenant-scoped records over Streamable HTTP. Financial writes remain wallet-signed and are not exposed as unrestricted MCP tools.</p>
+        <pre className="docsCode"><code>{'https://mercery-api.delealufejoel.workers.dev/mcp\ntransport: Streamable HTTP\nprotocol: 2025-11-25'}</code></pre>
+        <a className="docsLink" href="https://mercery-api.delealufejoel.workers.dev/mcp" rel="noreferrer">Open endpoint <span aria-hidden>↗</span></a>
+      </section>
+      <section className="docsCard">
         <div className="eyebrow">Quickstart</div>
         <h2>Try the first calls</h2>
         <pre className="docsCode"><code>{'bash example.sh catalog\nbash example.sh report BUSINESS_ID'}</code></pre>

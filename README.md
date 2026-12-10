@@ -49,4 +49,4 @@ The sequential liquidity comparison is reproducible with `node --test scripts/se
 
 The developer guide and authenticated financial export are available from the application. See [developer documentation](docs/DEVELOPER.md) for the OpenAPI schema, example commands, and report coverage limits.
 
-External software agents can use the public TypeScript SDK and OpenAPI contract without the frontend. The runnable two-wallet example is `packages/sdk/examples/agents.ts`; the read-only MCP adapter is `scripts/mcp/server.mjs`. Every financial action remains wallet-signed and subject to on-chain policy.
+External software agents can use the public TypeScript SDK and OpenAPI contract without the frontend. The runnable two-wallet example is `packages/sdk/examples/agents.ts`. The deployed Streamable HTTP MCP endpoint is `https://mercery-api.delealufejoel.workers.dev/mcp`; the local stdio adapter remains available at `scripts/mcp/server.mjs`. Every financial action remains wallet-signed and subject to on-chain policy. The package tarballs are consumer-safe; npm publication requires the authorized package owner's npm authentication.
