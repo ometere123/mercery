@@ -174,3 +174,7 @@ The latest `mercery-api` upload is recorded in `evidence/worker-mcp-deployment-2
 An independent HTTP check negotiated MCP `2025-11-25`, returned the `mercery-remote` server identity, listed 12 tools, and confirmed public transaction/artifact/clearing verification plus authenticated tenant-scoped reads. No transaction signing or unrestricted financial write tool is exposed.
 
 The public package preparation was independently checked with `pnpm pack`: `@mercery/protocol@0.2.0` and `@mercery/sdk@0.2.0` contain only `dist/`, declarations, source maps, README, changelog, license, and package metadata. A clean temporary npm project installed both tarballs without a workspace symlink and imported `Mercery` with chain ID 44005. npm publication is intentionally not represented as completed because the build environment is unauthenticated to the authorized npm account.
+
+## Final frontend production alignment
+
+Vercel deployment `dpl_BYGgUsHoZH8YhTeu2BUdXB1qLr5m` reached READY for `main` commit `9b3b144f8c4e708cdaba05de266a22eed567a780` after the clean workspace build was corrected to build the protocol package before Next.js. It assigns `mercery.vercel.app`; live HTTP checks returned 200 for `/`, `/developer`, and `/developer/openapi.json`. The exact metadata and observed markers are recorded in `evidence/vercel-production-deployment-2026-12-10.json`.
