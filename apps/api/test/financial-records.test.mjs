@@ -14,6 +14,7 @@ const apiDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const wrangler = path.join(apiDir, "node_modules", ".bin", "wrangler");
 const owner = privateKeyToAccount("0x" + "31".repeat(32));
 const other = privateKeyToAccount("0x" + "32".repeat(32));
+const outsider = privateKeyToAccount("0x" + "33".repeat(32));
 const kernel = "0x9900000000000000000000000000000000000001";
 const token = "0x456569838f1d43009A91ebA4263147Afd7233483";
 const vault1 = "0x1100000000000000000000000000000000000001";
@@ -67,7 +68,7 @@ const callAbi = [
   ] }
 ];
 const fixture = {};
-let persistDir, configPath, rpc, worker, url, workerPort;
+let persistDir, configPath, rpc, rpcUrl, worker, url, workerPort;
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 before(async () => {
@@ -114,7 +115,7 @@ before(async () => {
     response.writeHead(200, { "content-type": "application/json" }); response.end(JSON.stringify({ jsonrpc: "2.0", id: rpcId, result }));
   });
   await new Promise(resolve => rpc.listen(0, "127.0.0.1", resolve));
-  const rpcUrl = `http://127.0.0.1:${rpc.address().port}`;
+  rpcUrl = `http://127.0.0.1:${rpc.address().port}`;
   const portProbe = createServer(); await new Promise(resolve => portProbe.listen(0, "127.0.0.1", resolve)); workerPort = portProbe.address().port; await new Promise(resolve => portProbe.close(resolve));
   url = `http://127.0.0.1:${workerPort}`;
   await startWorker(rpcUrl);
@@ -128,8 +129,17 @@ async function startWorker(rpcUrl) {
   throw new Error("API worker did not become ready");
 }
 
+async function stopWorker() {
+  if (!worker?.pid) return;
+  const oldWorker = worker;
+  const exited = new Promise(resolve => oldWorker.once("exit", resolve));
+  try { process.kill(-oldWorker.pid, "SIGTERM"); } catch {}
+  await Promise.race([exited, delay(3000)]);
+  worker = undefined;
+}
+
 after(async () => {
-  if (worker?.pid) { try { process.kill(-worker.pid, "SIGTERM"); } catch {} }
+  await stopWorker();
   if (rpc?.listening) await new Promise(resolve => rpc.close(resolve));
 });
 
@@ -230,7 +240,7 @@ test("financial records enforce signed ownership, canonical event binding, balan
   const headResponse = await fetch(`${url}/v1/financial/head?businessId=1`, { headers: { authorization: `Bearer ${ownerToken}` } });
   const head = await headResponse.json(); assert.equal(head.sequence, 1); assert.equal(head.lastHash, created.recordHash);
   const reportResponse = await fetch(`${url}/v1/financial/report?businessId=1`, { headers: { authorization: `Bearer ${ownerToken}` } });
-  assert.equal(reportResponse.status, 200); const report = await reportResponse.json();
+  assert.equal(reportResponse.status, 200, await reportResponse.clone().text()); const report = await reportResponse.json();
   assert.equal(report.totals.balanced, true); assert.equal(report.recordCount, 1); assert.equal(report.totals.debits, amount.toString());
   const recordsResponse = await fetch(`${url}/v1/financial/records?businessId=1`, { headers: { authorization: `Bearer ${ownerToken}` } });
   assert.equal((await recordsResponse.json()).records.length, 1);
@@ -278,6 +288,11 @@ test("financial records enforce signed ownership, canonical event binding, balan
   const mismatchedApprovalPayload = await post("/v1/approvals", { ...approvalBody, inputPayload: "different exact payload" }, otherToken, "policy-approval-bad-payload");
   assert.equal(mismatchedApprovalPayload.status, 409);
   assert.equal((await mismatchedApprovalPayload.json()).error, "approval_input_digest_mismatch");
+  const past = Math.floor(Date.now() / 1000) - 100;
+  const expiredApproval = await post("/v1/approvals", { ...approvalBody, terms: { ...approvalBody.terms,
+    acceptBy: past, deliveryDeadline: past + 1, dueDate: past + 2 } }, otherToken, "policy-approval-expired");
+  assert.equal(expiredApproval.status, 409);
+  assert.equal((await expiredApproval.json()).error, "approval_terms_expired");
   const approvalCreated = await post("/v1/approvals", approvalBody, otherToken, "policy-approval-create-01");
   assert.equal(approvalCreated.status, 201); const approval = await approvalCreated.json();
   assert.equal(approval.status, "pending");
@@ -300,4 +315,28 @@ test("financial records enforce signed ownership, canonical event binding, balan
   const listedApproval = (await approvalList.json()).requests[0];
   assert.equal(listedApproval.status, "approved");
   assert.equal(listedApproval.inputPayload, approvalInput);
+
+  const outsiderToken = await login(outsider);
+  const outsiderList = await fetch(`${url}/v1/approvals?businessId=1`, { headers: { authorization: `Bearer ${outsiderToken}` } });
+  assert.equal(outsiderList.status, 200);
+  assert.equal((await outsiderList.json()).requests.length, 0);
+
+  // Read paths re-check the immutable signature and journal instead of presenting
+  // corrupted database rows as verified financial evidence.
+  const tamperJournal = `UPDATE journal_entries SET amount_units='125001' WHERE decision_id='${created.decisionId}'`;
+  await stopWorker();
+  execFileSync(wrangler, ["d1", "execute", "mercery", "--local", "--persist-to", persistDir, "--command", tamperJournal],
+    { cwd: apiDir, encoding: "utf8", stdio: "ignore" });
+  await startWorker(rpcUrl);
+  const corruptedReport = await fetch(`${url}/v1/financial/report?businessId=1`, { headers: { authorization: `Bearer ${ownerToken}` } });
+  assert.equal(corruptedReport.status, 503);
+  assert.equal((await corruptedReport.json()).error, "financial_record_integrity_failure");
+  const corruptedApproval = `UPDATE owner_approval_requests SET approval_signature='0x${"00".repeat(65)}' WHERE approval_digest='${approval.approvalDigest}'`;
+  await stopWorker();
+  execFileSync(wrangler, ["d1", "execute", "mercery", "--local", "--persist-to", persistDir, "--command", corruptedApproval],
+    { cwd: apiDir, encoding: "utf8", stdio: "ignore" });
+  await startWorker(rpcUrl);
+  const corruptedApprovalList = await fetch(`${url}/v1/approvals?businessId=1`, { headers: { authorization: `Bearer ${ownerToken}` } });
+  assert.equal(corruptedApprovalList.status, 503);
+  assert.equal((await corruptedApprovalList.json()).error, "approval_record_integrity_failure");
 });

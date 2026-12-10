@@ -1,44 +1,46 @@
-# Contract and financial verification
+# MERCERY verification and evidence
 
-This guide covers the active V3 Aevum verifier, signed record evidence, historical refund verification, and remaining public product checks.
+This guide distinguishes current V4 deployment evidence from actual historical V3 commerce. The contract deployment is verified; the complete product acceptance gate is still open.
 
-## Network and units
+## Network, addresses, and units
 
-The active deployment is QDay Aevum testnet, chain ID 44005, RPC https://rpc-test.qday.info, explorer https://explorer-test.qday.info, deployment block 5312495. Canonical tUSD8 is 0x456569838f1d43009A91ebA4263147Afd7233483 with 6 decimals; gas is paid in tQDAY.
+- QDay Aevum testnet, chain ID 44005; RPC `https://rpc-test.qday.info`; explorer `https://explorer-test.qday.info`; faucet `https://faucet.qday.info`.
+- Gas token: tQDAY. Settlement token: tUSD8 at `0x456569838f1d43009A91ebA4263147Afd7233483`, six decimals. Solidity EVM target: Shanghai.
+- Active V4 kernel: `0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2`, deployed at block 5322020. A/B/C vaults are `0x82167c889538194A908605bCC485486B4Ea458C6`, `0x622d9d5b2De7eC3eE7f4CF487Bb396bF766A7eEE`, and `0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA`.
+- Evidence amounts are integer token base units. 1 tUSD8 = 1,000,000 units. The recovery fixture is 10,000 units = 0.010000 tUSD8.
 
-Amounts in manifests and evidence are base units. 1 tUSD8 = 1,000,000 base units. In particular, 10,000 base units is 0.010000 tUSD8, not 10,000 tUSD8.
+## Source, compiler, ABI, and runtime
 
-## Source and runtime verification
+The active source is `contracts/CommerceKernel.sol`. The reproducible input is `docs/compiler-input-aevum-44005.json`, compiled with solc 0.8.24+commit.e11b9ed9, optimizer 200, viaIR, Shanghai, and IPFS bytecode metadata. Its SHA-256 is `14b9a3a64bd3f09c6f63110c5815f115bd7fd908ca62ac6228e41cc892a6b94b`; kernel source SHA-256 is `7ef149f369acbe4d588c71e8e2cdfb2c05730c230bd37bcc3253bb49a1676c14`.
 
-Active kernel: 0x1cea44fb36058316f5c72f460c269d053ac16583. Exact Solidity source is contracts/CommerceKernel.sol. The active compiler input is compiler-input-aevum-44005.json. It records solc 0.8.24+commit.e11b9ed9, optimizer 200, viaIR, Shanghai, and IPFS bytecode metadata.
+QDay returned Pass - Verified for the V4 kernel, GUID `aba1d5dd4d2753e1f91172d8f0551e9ea987cba26b19eefd`. `node scripts/check-explorer-source.mjs` retrieves the explorer source, verifies it byte-for-byte against the local Solidity file, and checks compiler settings and constructor arguments. The kernel runtime is 24,472 bytes with Keccak-256 `0x14934a37edb5cd8071d358bc2a1486cce0df5b7e738bf838df04e1361cd936fb`. The V4 kernel and vault ABIs with SHA-256 values are in `deployments/abis/`.
 
-The QDay explorer returned Pass - Verified for V3 kernel source, GUID 1cea44fb36058316f5c72f460c269d053ac165836b19c6e2. The verifier checks local source and compiler-input hashes, exact constructor args, runtime size/hash and immutable substitutions. Vaults are matched to compiled runtime and configured immutable values; separate explorer source verification is not claimed for vaults.
+## Active-chain verification
 
-## Active live verifier
+Run `pnpm live:verify`. It is read-only and does not require private keys. It independently checks:
 
-Run pnpm live:verify. It reads the public RPC and does not broadcast transactions or require private keys. A successful run checks:
+- chain ID, token/decimals, canonical deployment and registration receipts, constructor arguments, confirmations, deployed bytecode and immutable vault arguments;
+- every manifest transaction's sender, recipient, exact calldata, named event arguments, canonical receipt, tUSD8 transfer logs, and per-block token balance effects;
+- receipt coverage for all active kernel events and relevant kernel/vault transfers;
+- current orders and purchases enumerated from canonical funding/commitment events against escrow, reservations, exposures, vault balances, and token liabilities;
+- on-chain owner policy, operator address/caps/expiry, reserve floor, quote-service permissions, quote-recipient permission, and approved supplier edges.
 
-- chain identity, deployed code, constructor sender/arguments, runtime bytecode, registered vaults and confirmations;
-- exact transaction sender, recipient and calldata for the published 43 receipts;
-- expected named event arguments, token transfers and per-block balance effects;
-- receipt coverage for active kernel events and relevant token transfers;
-- customer order escrow, supplier exposure/liability and immediate reservation state against contract storage and token balances;
-- the prescribed three-obligation clearing batch, sorted IDs and hash, exact residual deposit/allowance, current participant owner approvals and approval epochs;
-- each individual full settlement's inability to start from the recorded prestate;
-- before/after vault balances, cash conservation, clearing transfers, gas, and unchanged 120,000-unit restricted customer escrow/order state.
+The observed V4 output is `evidence/aevum-44005-live-verification-v4-2026-12-10.json`. It checks 47 successful transaction receipts, including the V4 commercial workflow and clearing. After settlement, V4 has zero escrow and purchase exposure.
 
-The passing output is retained at evidence/aevum-44005-live-verification-2026-12-09.json; the manifest is deployments/aevum-44005.json. At observed block 5317815, current V3 escrow and kernel token balance are zero, and final vault balances are A 100,000, B 20,000, and C 30,000 units.
+The verifier rechecks the live clearing graph at the block immediately before execution. It independently computes 85,000 gross obligation units and a 30,000-unit single-debtor residual. It verifies the exact owner deposit and allowance, 30,000/0/0 pre-batch vault balances, the three owner approvals, failed individual full settlements, 30,000 units of actual batch transfers, the 0/20,000/10,000 post-state, cash conservation, liability release, and unchanged zero V4 escrow. It reports 283,974 approval gas and 192,692 execution gas. The input workflow and artifact evidence are `evidence/v4-commercial-clearing.json` and `evidence/v4-commercial-artifacts/`.
 
-The liquidity proof uses A→B 45,000, B→C 25,000 and C→A 15,000 units. Gross is 85,000; residual liquidity and actual batch transfers are 30,000. Direct settlement simulations from each debtor owner revert with LimitExceeded at block 5316158. Three participant approvals cost 283,974 gas; execution costs 192,626; combined approval and execution gas is 476,600. The batch reduces transfer volume by 55,000 units.
+The V4 batch started with no restricted customer escrow, so its unchanged amount is zero. The separate V3 batch evidence records a nonzero 120,000-unit restricted customer escrow unchanged by that historical batch; the verifier does not conflate the deployments.
 
-## Signed financial and refund verification
+## V3-to-V4 migration and historical activity
 
-Run pnpm evidence:verify to check ten signed enterprise decisions, canonical event bindings, owner signatures, previous-hash links, balanced journal entries and report totals, plus the historical V1 0.010000-tUSD8 refund receipt, transfer, balance effect, order state and zero escrow. Records and signatures are in evidence/live-financial-records.json; the owner approval evidence is in evidence/live-owner-approval.json.
+V3 was retained in `deployments/aevum-44005-v3-superseded.json`. Before moving any funds, the migration checked zero V3 escrow, zero kernel token balance, zero pending/open exposure, and zero reserved immediate commitments. Exactly 100,000, 20,000, and 30,000 units were moved to the corresponding V4 vaults. All nine withdrawal, exact allowance, and deposit receipts are independently reconciled in `evidence/v3-v4-treasury-migration.json`. Rerun reconciliation with `node scripts/reconcile-treasury-migration.mjs`.
 
-The V1 refund is historical and separate from the active V3 kernel. Its amount was 10,000 base units, exactly 0.010000 tUSD8.
+V3 customer commerce, supplier purchases, clearing, and signed decision records remain real historical evidence under `evidence/`; their receipts are not relabeled as V4. V4 has now executed three supplier purchases, delivered three service artifacts, accepted each obligation, and atomically cleared the cycle. V1 refund evidence is historical and is rechecked by `pnpm evidence:verify` alongside the V3 signed financial records.
 
-## Test evidence and limits
+Six V4 owner-signed records bind the three `ObligationAccepted` events to balanced debtor/creditor journals and D1 report heads. `node scripts/verify-v4-financial-records.mjs` independently checks the EIP-191 signatures, canonical record and payload hashes, previous-hash continuation, actual event receipts, cleared purchase state, balanced journals, and enterprise report heads. Evidence: `evidence/v4-financial-records.json`.
 
-The current suite passed 32 Foundry tests, including a real Aevum tUSD8 fork test, adversarial clearing, and 256-case fuzz tests. API tests passed 16 cases. Next.js production build and API typecheck passed. Playwright passed workspace tests at widths 320, 390, 768, 1024, and 1440 pixels.
+## Tests and their limits
 
-The browser tests currently mock wallet/provider behavior. Neither the contract verifier nor a successful build proves that an ordinary faucet-funded user completed the public browser payment lifecycle. Final Vercel commit alignment and a real wallet browser transaction remain separate checks.
+The release regression suite includes exact recipient allocation, deadline boundaries, zero/full milestones, repeated delivery/state transitions, pending-purchase release paths, service/supplier/operator policy, immediate reserves, receipt reconciliation, and clearing adversarial cases. The last recorded Foundry run passed 40 tests, including the live Aevum token fork and 256-round fuzz/randomized tests. Worker tests passed 16/16. Playwright passed six mocked workspace flows at 320, 390, 768, 1024, and 1440 pixels. Typecheck and production build passed.
+
+Mocked browser tests do not prove a public wallet payment. The production customer wallet holds 0.010000 tUSD8, below the least service price of 0.025000 tUSD8. A public V4 customer purchase and interrupted customer-purchase recovery have not been demonstrated. The V4 supplier clearing scenario is verified, but it began with zero restricted escrow; nonzero escrow isolation is demonstrated in the separate historical V3 batch. Do not mark the complete product gate passed until the public customer lifecycle, final Vercel commit alignment, and remaining acceptance evidence are complete.

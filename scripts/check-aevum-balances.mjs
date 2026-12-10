@@ -36,9 +36,13 @@ const entries = [
   { label: "Deployer", address: manifest.deployer },
   ...manifest.businesses.map((business) => ({ label: "Business " + String.fromCharCode(64 + business.id) + " owner", address: business.owner })),
   ...manifest.contracts.EnterpriseVaults.map((vault) => ({ label: "Business " + String.fromCharCode(64 + vault.businessId) + " vault", address: vault.address })),
-  { label: "Customer", address: manifest.verification.clearing.restrictedOrder.payer },
-  { label: "Active V3 kernel", address: manifest.contracts.CommerceKernel.address },
+  { label: "Active kernel", address: manifest.contracts.CommerceKernel.address },
 ];
+if (manifest.customer) entries.push({ label: "Customer", address: manifest.customer });
+if (manifest.relayer) entries.push({ label: "Relayer", address: manifest.relayer });
+if (!manifest.customer && manifest.verification?.clearing?.restrictedOrder?.payer) {
+  entries.push({ label: "Customer", address: manifest.verification.clearing.restrictedOrder.payer });
+}
 const legacy = JSON.parse(await fs.readFile(new URL("../deployments/aevum-44005-legacy.json", import.meta.url), "utf8"));
 if (legacy.contracts?.CommerceKernel?.address) entries.push({ label: "Superseded V1 kernel", address: legacy.contracts.CommerceKernel.address });
 const relayerKey = process.env.RELAYER_PRIVATE_KEY;
@@ -58,5 +62,6 @@ for (const entry of entries) {
 }
 const evidence = { checkedAt: new Date().toISOString(), chainId, observedBlock: block, rpc, token,
   tokenDecimals, gasToken: "tQDAY", gasTokenDecimals: 18, accounts };
-await fs.writeFile(new URL("../evidence/aevum-wallet-balances-2026-12-09.json", import.meta.url), JSON.stringify(evidence, null, 2) + "\n");
+const evidencePath = process.env.BALANCE_EVIDENCE_PATH ?? "../evidence/aevum-wallet-balances-2026-12-09.json";
+await fs.writeFile(new URL(evidencePath, import.meta.url), JSON.stringify(evidence, null, 2) + "\n");
 console.log(JSON.stringify(evidence, null, 2));

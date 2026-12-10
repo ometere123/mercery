@@ -2,9 +2,9 @@
 
 ## Scope
 
-MERCERY currently targets QDay Aevum testnet and faucet-issued tUSD8. The active financial authority is the V3 CommerceKernel and its registered EnterpriseVaults. The browser, Worker, D1 rows, service outputs, approvals, and decision records supplement that authority; they do not replace contract state or canonical transaction receipts.
+MERCERY currently targets QDay Aevum testnet and faucet-issued tUSD8. The active financial authority is the corrected V4 CommerceKernel at `0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2` and its registered V4 EnterpriseVaults. The browser, Worker, D1 rows, service outputs, approvals, and decision records supplement that authority; they do not replace contract state or canonical transaction receipts.
 
-The kernel source is officially verified by the QDay explorer and matches the active deployed runtime after immutable constructor values are applied. The three vaults match their compiled runtime and configured immutable values; separate official source verification is not claimed for them. V1 and V2 addresses and receipts remain archived as historical deployments.
+The V4 kernel source is officially verified by QDay (GUID `aba1d5dd4d2753e1f91172d8f0551e9ea987cba26b19eefd`), and the retrieved source matches the local Solidity file byte-for-byte. The V4 verifier matches runtime, immutable constructor values, registrations, event receipts, balance effects, liabilities, and live policies. Vault sources are runtime-matched; separate explorer source-verification claims are not made. V3, V2, and V1 addresses and receipts remain archived, and V3 free cash was migrated only after its liabilities and kernel balance were confirmed at zero.
 
 ## Controls in source and deployed workflows
 
@@ -23,12 +23,14 @@ These protections are covered by contract and API tests and by the published liv
 
 - Never include deployer, owner, operator, session, Worker-authentication, or relayer secrets in Git or browser bundles.
 - The deployer key remains in the protected build environment. The Worker stores only runtime secrets needed by its configured workflows; the relayer key is not used unless a runtime relaying path is explicitly enabled.
-- Record-generation scripts read owner keys from environment variables and do not print them. Live evidence contains public addresses and signatures, not private keys.
+- Record-generation scripts read existing owner keys from the protected shell wallet file or environment and do not print them. Live evidence contains public addresses and signatures, not private keys.
 - User payment transactions are signed by the user's connected wallet.
 
 ## Limits and remaining product checks
 
-- The public browser has not yet been verified with a real wallet sending an Aevum transaction. The Playwright tests mock wallet/provider behavior.
+- V4 has a verified real supplier-workflow cycle, durable delivery recovery, signed financial records, and the liquidity-constrained clearing graph. That V4 batch started with zero restricted customer escrow; a separate historical V3 batch verifies a nonzero 120,000-unit escrow remained unchanged.
+- A real public customer-wallet purchase, interrupted customer-purchase recovery, and the complete public refund/mutual-resolution lifecycle have not yet been demonstrated against V4.
+- The Playwright workspace tests mock wallet/provider behavior; they do not prove the ordinary public browser wallet lifecycle.
 - The API approval workflow persists a signed owner decision. That record alone does not execute or authorize an on-chain purchase; contract terms and current policy still govern actual spending.
 - Service artifacts are deterministic outputs over submitted input. A digest proves byte identity, not the truth of the input or a real-world claim.
 - This is a testnet product using faucet-issued tokens. No redeemability, investment, regulatory, production custody, or post-quantum security claim is made.

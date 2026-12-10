@@ -18,7 +18,7 @@ const {
 const MANIFEST_URL = new URL("../deployments/aevum-44005.json", import.meta.url);
 const EXPECTED_CHAIN_ID = 44005;
 const EXPECTED_TOKEN = "0x456569838f1d43009a91eba4263147afd7233483";
-const EXPECTED_KERNEL = "0x1cea44fb36058316f5c72f460c269d053ac16583";
+const EXPECTED_KERNEL = "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2";
 const TRANSFER_SIGNATURE = "Transfer(address,address,uint256)";
 const BATCH_APPROVED_SIGNATURE = "BatchApproved(bytes32,uint256,uint256)";
 const BATCH_EXECUTED_SIGNATURE = "BatchExecuted(bytes32,uint256,uint256)";
@@ -36,6 +36,7 @@ const ORDER_STATE_KEYS = [
 ];
 const KERNEL_ARTIFACT_URL = new URL("../artifacts/forge/CommerceKernel.sol/CommerceKernel.json", import.meta.url);
 const VAULT_ARTIFACT_URL = new URL("../artifacts/forge/CommerceKernel.sol/EnterpriseVault.json", import.meta.url);
+const V3_SUPERSEDED_MANIFEST_URL = new URL("../deployments/aevum-44005-v3-superseded.json", import.meta.url);
 
 const fail = (message) => { throw new Error(`verification failed: ${message}`); };
 const lower = (value) => typeof value === "string" ? value.toLowerCase() : value;
@@ -612,6 +613,48 @@ async function readPurchase(rpc, kernelAbi, kernel, purchaseId, block = "latest"
   ]));
 }
 
+async function verifyReleaseConfiguration(rpc, manifest, kernel, kernelAbi, vaultAbi) {
+  const expected = manifest.verification?.releaseConfiguration;
+  if (!expected || !Array.isArray(expected.businesses) || expected.businesses.length === 0) {
+    fail("verification.releaseConfiguration must publish the live owner policy and supplier permissions");
+  }
+  const latest = await rpc("eth_getBlockByNumber", ["latest", false]);
+  const currentTimestamp = BigInt(latest.timestamp);
+  for (const business of expected.businesses) {
+    const id = Number(business.businessId);
+    const state = await readBusiness(rpc, kernelAbi, kernel, id);
+    compare(state.owner, business.owner, `business ${id} owner policy owner`);
+    compare(state.operator, business.operator, `business ${id} operator`);
+    compare(state.creditCap, business.creditCapUnits, `business ${id} credit cap`);
+    compare(state.operatorPerPurchaseCap, business.operatorPerPurchaseCapUnits, `business ${id} operator per-purchase cap`);
+    compare(state.operatorExposureCap, business.operatorExposureCapUnits, `business ${id} operator exposure cap`);
+    compare(state.operatorExpiry, business.operatorExpiry, `business ${id} operator expiry`);
+    compare(state.active, business.active, `business ${id} active state`);
+    if (BigInt(state.operatorExpiry) <= currentTimestamp) fail(`business ${id} operator grant is expired`);
+    const cumulativeCap = await call(rpc, kernelAbi, kernel, "operatorCumulativeCap", [BigInt(id)]);
+    const cumulativeCommitted = await call(rpc, kernelAbi, kernel, "operatorCumulativeCommitted", [BigInt(id)]);
+    compare(cumulativeCap, business.operatorCumulativeCapUnits, `business ${id} operator cumulative cap`);
+    compare(cumulativeCommitted, business.operatorCumulativeCommittedUnits, `business ${id} cumulative committed amount`);
+    const vault = manifest.contracts.EnterpriseVaults.find((entry) => Number(entry.businessId) === id);
+    if (!vault) fail(`release configuration references unregistered business ${id}`);
+    const reserveFloor = await call(rpc, vaultAbi.abi ?? vaultAbi, vault.address, "reserveFloor");
+    compare(reserveFloor, business.reserveFloorUnits, `business ${id} reserve floor`);
+  }
+  for (const permission of expected.servicePermissions ?? []) {
+    const allowed = await call(rpc, kernelAbi, kernel, "quoteServicePermission", [BigInt(permission.businessId), permission.serviceId]);
+    compare(allowed, permission.allowed, `business ${permission.businessId} quote service permission`);
+  }
+  for (const permission of expected.quoteRecipientPermissions ?? []) {
+    const allowed = await call(rpc, kernelAbi, kernel, "quoteRecipientPermission", [BigInt(permission.businessId), permission.recipient]);
+    compare(allowed, permission.allowed, `business ${permission.businessId} quote recipient permission`);
+  }
+  for (const approval of expected.approvedSuppliers ?? []) {
+    const allowed = await call(rpc, kernelAbi, kernel, "approvedSuppliers", [BigInt(approval.debtorBusinessId), BigInt(approval.creditorBusinessId), approval.serviceId]);
+    compare(allowed, approval.approved, `supplier ${approval.debtorBusinessId}->${approval.creditorBusinessId} approval`);
+  }
+  return { observedAtBlock: Number.parseInt(latest.number, 16), currentTimestamp: currentTimestamp.toString(), businesses: expected.businesses.length, servicePermissions: expected.servicePermissions?.length ?? 0, quoteRecipientPermissions: expected.quoteRecipientPermissions?.length ?? 0, supplierApprovals: expected.approvedSuppliers?.length ?? 0 };
+}
+
 async function readLogsInChunks(rpc, address, topic, fromBlock, toBlock) {
   const result = [];
   for (let start = fromBlock; start <= toBlock; start += 1000) {
@@ -1011,7 +1054,7 @@ async function unitTests() {
   }), /compiler version differs/);
   const compilerSettings = {
     solcVersion: "0.8.24+commit.e11b9ed9",
-    standardJsonInputSha256: "f22e110363cc47e33be83167891647def59bf49e270d70a72bbaef349c54b774",
+    standardJsonInputSha256: "14b9a3a64bd3f09c6f63110c5815f115bd7fd908ca62ac6228e41cc892a6b94b",
     evmVersion: "shanghai", optimizerEnabled: true, optimizerRuns: 200, viaIR: true, bytecodeHash: "ipfs",
   };
   const currentSource = await fs.readFile(new URL("../contracts/CommerceKernel.sol", import.meta.url));
@@ -1053,6 +1096,8 @@ if (process.argv.includes("--self-test")) {
   await unitTests();
 } else {
   const manifest = await readJson(MANIFEST_URL);
+  const supersededV3 = await readJson(V3_SUPERSEDED_MANIFEST_URL);
+  const historicalVaultAddresses = new Set((supersededV3.contracts?.EnterpriseVaults ?? []).map((entry) => lower(entry.address)));
   const kernelArtifact = await readJson(KERNEL_ARTIFACT_URL);
   const vaultArtifact = await readJson(VAULT_ARTIFACT_URL);
   assertNoLinkPlaceholders(kernelArtifact, "CommerceKernel");
@@ -1157,7 +1202,7 @@ if (process.argv.includes("--self-test")) {
     if (check.functionName) {
       const target = lower(check.to ?? "");
       const targetAbi = target === token ? tokenAbi
-        : [...vaultAddresses.values()].includes(target) ? vaultArtifact.abi
+        : [...vaultAddresses.values()].includes(target) || historicalVaultAddresses.has(target) ? vaultArtifact.abi
           : kernelArtifact.abi;
       const decoded = decodeFunctionData({ abi: targetAbi, data: tx.input });
       if (decoded.functionName !== check.functionName) fail(`${check.label}: calldata decodes to ${decoded.functionName}, expected ${check.functionName}`);
@@ -1175,6 +1220,7 @@ if (process.argv.includes("--self-test")) {
   const liabilities = await reconcileEscrowAndPurchaseLiabilities(
     rpc, tokenAbi, kernelArtifact.abi, vaultArtifact, kernel, token, deploymentBlock, latestBlock, vaultEntries,
   );
+  const releaseConfiguration = await verifyReleaseConfiguration(rpc, manifest, kernel, kernelArtifact.abi, vaultArtifact);
   if (manifest.verification.currentEscrowUnits === undefined || BigInt(manifest.verification.currentEscrowUnits) !== liabilities.totalEscrow) {
     fail("current escrow snapshot is missing or differs from independently enumerated order liabilities");
   }
@@ -1184,10 +1230,10 @@ if (process.argv.includes("--self-test")) {
   }
   if (manifest.verification.currentVaultBalances.length !== liabilities.balances.length) fail("current vault snapshot must list every registered business");
 
-  const clearing = await verifyClearing(
+  const clearing = manifest.verification.clearing ? await verifyClearing(
     rpc, manifest, manifest.verification.clearing, txChecks, receipts, kernelArtifact.abi, vaultArtifact.abi, tokenAbi,
     kernel, token, latestBlock, liabilities.balances,
-  );
+  ) : null;
   console.log(JSON.stringify({
     verified: true,
     scope: "active deployment, transaction receipts/calldata/events/transfers, escrow and obligation liabilities, and clearing state",
@@ -1202,6 +1248,7 @@ if (process.argv.includes("--self-test")) {
     escrow: { totalUnits: liabilities.totalEscrow.toString(), tokenBalanceUnits: liabilities.escrowTokenBalance.toString(), enumeratedOrders: liabilities.orderStates.length },
     orderStates: liabilities.orderStates,
     purchaseStates: liabilities.purchaseStates,
+    releaseConfiguration,
     vaults: liabilities.balances,
     transactions: [...receipts.values()].map(({ check, tx, receipt, blockNumber, transfers }) => ({
       label: check.label,

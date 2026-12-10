@@ -8,7 +8,7 @@ export const chain = {
 
 export const addresses = {
   token: "0x456569838f1d43009A91ebA4263147Afd7233483" as `0x${string}`,
-  kernel: "0x2AC135a45985354122E757DA63cf4B95096B8D80" as `0x${string}`
+  kernel: "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2" as `0x${string}`
 };
 
 export const tokenAbi = [

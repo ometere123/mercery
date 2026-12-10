@@ -1,0 +1,15 @@
+{
+  "checkedAt": "2026-12-10T00:42:11.225Z",
+  "explorer": "https://explorer-test.qday.info",
+  "chainId": 44005,
+  "contractAddress": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+  "status": "Pass - Verified",
+  "contractName": "CommerceKernel",
+  "compilerVersion": "v0.8.24+commit.e11b9ed9",
+  "evmVersion": "shanghai",
+  "optimizerEnabled": true,
+  "optimizerRuns": 200,
+  "constructorArguments": "0x000000000000000000000000456569838f1d43009a91eba4263147afd7233483",
+  "sourceSha256": "7ef149f369acbe4d588c71e8e2cdfb2c05730c230bd37bcc3253bb49a1676c14",
+  "sourceMatchesByteForByte": true
+}

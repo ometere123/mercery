@@ -10,16 +10,16 @@ MERCERY is a commercial workflow for enterprises that buy, perform, validate, ac
 - Faucet https://faucet.qday.info
 - Gas token tQDAY
 - tUSD8 at 0x456569838f1d43009A91ebA4263147Afd7233483, 6 decimals
-- Active CommerceKernel 0x1cea44fb36058316f5c72f460c269d053ac16583
+- Active V4 CommerceKernel 0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2 (deployment block 5322020)
 - EVM target Shanghai
 
-The active deployment and historical V1/V2 receipts are recorded in deployments/aevum-44005.json and its superseded archives. 1 tUSD8 is 1,000,000 base units; 10,000 base units is 0.010000 tUSD8.
+The active deployment, corrected V4 vaults, and 26 receipt records are in deployments/aevum-44005.json. V3 and earlier receipts remain archived. Owner-authorized treasury migration receipts are in evidence/v3-v4-treasury-migration.json. 1 tUSD8 is 1,000,000 base units; 10,000 base units is 0.010000 tUSD8.
 
 ## Evidence and release status
 
-The active V3 kernel source is officially verified by QDay. The live verifier independently checked the V3 runtime, 43 recorded receipts, decoded events, canonical token transfers, balance effects, order and purchase liabilities, residual-liquidity settlement, and restricted escrow. See EVIDENCE.md and PROGRESS.md for the verified scope and remaining product acceptance work.
+The corrected V4 kernel is deployed and verified. The live verifier checks 47 deployment, configuration, migration, purchase, service-delivery, acceptance, approval, and settlement receipts. It independently confirms the three-enterprise liquidity-constrained clearing: 85,000 units gross, 30,000 residual, 55,000 units of transfer-volume reduction, conserved balances, and zero V4 restricted escrow before/after. QDay source verification passed byte-for-byte. V3 evidence remains archived. See EVIDENCE.md and PROGRESS.md for the evidence and remaining acceptance gates.
 
-The signed financial record and V1 refund evidence can be rechecked with pnpm evidence:verify. The full V3 chain check is pnpm live:verify, and the public wallet balance snapshot can be refreshed with pnpm balances:verify. Neither command proves the public browser wallet flow; current Playwright tests use mocked wallet/provider behavior. Do not treat the complete product acceptance gate as passed until the public browser flow and final deployment alignment are verified.
+The V4 supplier workflows created real normalization, assurance, and operating-report artifacts. Six owner-signed V4 financial records link the accepted obligations to balanced enterprise journals; verify them with `node scripts/verify-v4-financial-records.mjs`. Historical signed records and refund evidence can be rechecked with `pnpm evidence:verify`. The V4 chain check is `pnpm live:verify`; public wallet balances can be refreshed with `pnpm balances:verify`. Playwright tests use mocked wallet/provider behavior and do not prove a real public-browser customer purchase. The full product gate remains incomplete until the public customer lifecycle, final Vercel commit, and remaining end-to-end scenarios are verified.
 
 ## Repository map
 
@@ -31,7 +31,8 @@ The signed financial record and V1 refund evidence can be rechecked with pnpm ev
 - contracts, script, test: Solidity, deployment script, regression and adversarial tests
 - deployments: current and historical deployment manifests
 - evidence: live transaction, recovery, deliverable, journal, approval, and refund records
-- scripts: live-chain, financial-record, and refund verifiers
+- scripts: deployment/evidence builders, chain and financial verifiers, migration reconciliation
+- deployments/abis: V4 kernel and vault ABIs with SHA-256 manifest
 
 ## Local verification
 

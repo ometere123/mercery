@@ -21,6 +21,8 @@ const TOKEN = "0x456569838f1d43009A91ebA4263147Afd7233483";
 const BUYER = "0x00000000000000000000000000000000000000b0";
 const SECOND_BUYER = "0x00000000000000000000000000000000000000b1";
 const RECIPIENT = "0x3333333333333333333333333333333333333333";
+const VAULTS = ["0x4444444444444444444444444444444444444444", "0x5555555555555555555555555555555555555555", "0x6666666666666666666666666666666666666666"];
+const BLOCK_HASH = `0x${"77".repeat(32)}`;
 const SIGNER = privateKeyToAccount(`0x${"0".repeat(63)}1`);
 const SERVICE_LIST = [
   { id: "operating-report", businessId: 1, business: "Analytics enterprise", name: "Operating report", version: "1.0.0", priceUnits: "120000", price: "0.120000 tUSD8", description: "Deterministic report", input: "CSV/JSON", output: "JSON and HTML" },
@@ -53,10 +55,28 @@ const kernelAbi = [
     { name: "operator", type: "address" }, { name: "operatorExpiry", type: "uint64" }, { name: "operatorPerPurchaseCap", type: "uint256" },
     { name: "operatorExposureCap", type: "uint256" }, { name: "operatorCumulativeCap", type: "uint256" }, { name: "active", type: "bool" },
   ] },
+  { type: "function", name: "vaultOf", stateMutability: "view", inputs: [{ name: "businessId", type: "uint256" }], outputs: [{ type: "address" }] },
+  { type: "function", name: "freeCash", stateMutability: "view", inputs: [{ name: "businessId", type: "uint256" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "operatorCumulativeCap", stateMutability: "view", inputs: [{ name: "businessId", type: "uint256" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "operatorCumulativeCommitted", stateMutability: "view", inputs: [{ name: "businessId", type: "uint256" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "approvedSuppliers", stateMutability: "view", inputs: [{ name: "debtorBusinessId", type: "uint256" }, { name: "creditorBusinessId", type: "uint256" }, { name: "serviceId", type: "bytes32" }], outputs: [{ type: "bool" }] },
+  { type: "function", name: "quoteServicePermission", stateMutability: "view", inputs: [{ name: "businessId", type: "uint256" }, { name: "serviceId", type: "bytes32" }], outputs: [{ type: "bool" }] },
+  { type: "function", name: "quoteRecipientPermission", stateMutability: "view", inputs: [{ name: "businessId", type: "uint256" }, { name: "recipient", type: "address" }], outputs: [{ type: "bool" }] },
+  { type: "function", name: "setSupplierApproval", stateMutability: "nonpayable", inputs: [{ name: "debtorBusinessId", type: "uint256" }, { name: "creditorBusinessId", type: "uint256" }, { name: "serviceId", type: "bytes32" }, { name: "approved", type: "bool" }], outputs: [] },
+  { type: "function", name: "grantOperatorWithCumulativeLimit", stateMutability: "nonpayable", inputs: [{ name: "businessId", type: "uint256" }, { name: "operator", type: "address" }, { name: "perPurchaseCap", type: "uint256" }, { name: "exposureCap", type: "uint256" }, { name: "cumulativeCap", type: "uint256" }, { name: "expiry", type: "uint64" }], outputs: [] },
+  { type: "function", name: "setPolicy", stateMutability: "nonpayable", inputs: [{ name: "businessId", type: "uint256" }, { name: "creditCap", type: "uint256" }, { name: "reserveFloor", type: "uint256" }], outputs: [] },
   { type: "function", name: "quoteDigest", stateMutability: "view", inputs: [{ name: "terms", type: "tuple", components: quoteFields }], outputs: [{ name: "digest", type: "bytes32" }] },
 ];
 const tokenAbi = [
   { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "allowance", stateMutability: "view", inputs: [{ name: "owner", type: "address" }, { name: "spender", type: "address" }], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "approve", stateMutability: "nonpayable", inputs: [{ name: "spender", type: "address" }, { name: "amount", type: "uint256" }], outputs: [{ type: "bool" }] },
+  { type: "function", name: "decimals", stateMutability: "view", inputs: [], outputs: [{ type: "uint8" }] },
+];
+const vaultAbi = [
+  { type: "function", name: "reserveFloor", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
+  { type: "function", name: "deposit", stateMutability: "nonpayable", inputs: [{ name: "amount", type: "uint256" }], outputs: [] },
+  { type: "function", name: "withdrawFree", stateMutability: "nonpayable", inputs: [{ name: "to", type: "address" }, { name: "amount", type: "uint256" }], outputs: [] },
 ];
 
 let server;
@@ -66,15 +86,16 @@ const challenges = new Map();
 const sessions = new Map();
 const reportJobsByKey = new Map();
 const reportJobsById = new Map();
-const mockState = { authMode: "valid", quoteFacts: [], nextReportJob: 1 };
+const mockState = { authMode: "valid", quoteFacts: [], nextReportJob: 1, enterpriseOwner: false };
 
-function resetApiState({ authMode = "valid" } = {}) {
+function resetApiState({ authMode = "valid", enterpriseOwner = false } = {}) {
   requests.length = 0;
   challenges.clear();
   sessions.clear();
   reportJobsByKey.clear();
   reportJobsById.clear();
   mockState.authMode = authMode;
+  mockState.enterpriseOwner = enterpriseOwner;
   mockState.quoteFacts = [];
   mockState.nextReportJob = 1;
   mockState.getLogsCalls = 0;
@@ -116,13 +137,32 @@ async function apiResponse(route) {
   const url = new URL(request.url());
   const method = request.method();
   const body = method === "POST" ? request.postDataJSON() : undefined;
-  requests.push({ path: url.pathname, method, headers: request.headers(), body });
+  requests.push({ path: url.pathname + url.search, method, headers: request.headers(), body });
   const respond = (status, value) => route.fulfill({ status, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "content-type,authorization,idempotency-key", "access-control-allow-methods": "GET,POST,OPTIONS" }, body: JSON.stringify(value) });
 
   if (url.pathname === "/v1/services") return respond(200, { services: SERVICE_LIST });
-  if (url.pathname === "/v1/health") return respond(200, { ok: true, service: "mercery-api-test", chainId: 44005, kernelAddress: KERNEL, deployBlock: 1, capabilities: ["signed_quotes"] });
+  if (url.pathname === "/v1/health") return respond(200, { ok: true, service: "mercery-api-test", chainId: 44005, kernelAddress: KERNEL, deployBlock: 1, capabilities: ["signed_quotes", "paid_service_jobs", "supplier_purchase_workflows", "signed_financial_records"] });
   if (url.pathname === "/v1/network") return respond(200, { canonical: true, chainId: 44005, gasToken: "tQDAY", tokenDecimals: 6 });
   if (url.pathname === "/v1/evidence") return respond(200, { chainId: 44005, token: TOKEN, kernel: KERNEL, confirmations: 1, services: SERVICE_LIST });
+  if (url.pathname === "/v1/approvals" && method === "GET") {
+    const owner = sessionWallet(request);
+    if (!owner || !mockState.enterpriseOwner || owner !== BUYER || url.searchParams.get("businessId") !== "1") return respond(403, { error: "forbidden", message: "Enterprise owner access required." });
+    const inputPayload = "date,category,amount\n2026-12-01,Sales,12.00";
+    return respond(200, { requests: [{
+      id: "approval-fixture-1", business_id: 1, owner_address: BUYER, requester_address: RECIPIENT,
+      policy_version: "1", policy_digest: `0x${"11".repeat(32)}`, input_digest: `0x${"22".repeat(32)}`,
+      input_payload: inputPayload, reason_code: "owner_approval_required", status: "pending",
+      terms: { purchaseId: `0x${"33".repeat(32)}`, serviceId: keccak256(stringToHex("assurance-check")), inputHash: keccak256(stringToHex(inputPayload)), amountUnits: "25000", expectedRevenueUnits: "50000", immediate: false },
+      terms_digest: `0x${"44".repeat(32)}`, approval_digest: `0x${"55".repeat(32)}`, created_at: "2026-12-09T12:00:00.000Z"
+    }] });
+  }
+  if (url.pathname.startsWith("/v1/financial/")) {
+    const owner = sessionWallet(request);
+    if (!owner || !mockState.enterpriseOwner || owner !== BUYER || url.searchParams.get("businessId") !== "1") return respond(403, { error: "forbidden", message: "Enterprise owner access required." });
+    if (url.pathname === "/v1/financial/head") return respond(200, { businessId: 1, ownerAddress: BUYER, sequence: 0, lastHash: null });
+    if (url.pathname === "/v1/financial/records") return respond(200, { records: [] });
+    if (url.pathname === "/v1/financial/report") return respond(200, { businessId: 1, chainId: 44005, asset: { address: TOKEN, symbol: "tUSD8", decimals: 6 }, totals: { debits: "0", credits: "0", balanced: true }, categories: {}, head: { sequence: 0, lastHash: null }, recordCount: 0, journalLineCount: 0 });
+  }
   if (url.pathname === "/v1/auth/challenge") {
     const challengeId = `challenge-${crypto.randomUUID()}`;
     const address = String(body?.address ?? "").toLowerCase();
@@ -202,6 +242,18 @@ async function apiResponse(route) {
   const jobMatch = url.pathname.match(/^\/v1\/jobs\/([^/]+)$/);
   if (jobMatch && method === "GET") {
     const owner = sessionWallet(request);
+    const recoveredJobId = decodeURIComponent(jobMatch[1]);
+    if (owner && ["mock-service-job-array", "mock-service-job-result", "mock-service-job-bad"].includes(recoveredJobId)) {
+      const artifactId = `${recoveredJobId}:result`;
+      const artifact = { serviceId: "operating-report", serviceVersion: "1.0.0", outputDigest: `0x${"aa".repeat(32)}`, rowCount: 2, totalCents: 16500 };
+      const content = JSON.stringify(artifact);
+      const actualDigest = crypto.createHash("sha256").update(content).digest("hex");
+      const descriptor = { id: artifactId, name: "service-result.json", contentType: "application/json", digest: recoveredJobId.endsWith("-bad") ? `0x${"00".repeat(32)}` : actualDigest, artifactUrl: `/v1/artifacts/${encodeURIComponent(artifactId)}` };
+      const body = { jobId: recoveredJobId, orderId: `0x${"12".repeat(32)}`, serviceId: "operating-report", serviceVersion: "1.0.0", state: "completed", inputDigest: `0x${"bb".repeat(32)}`, outputDigest: artifact.outputDigest, funding: { canonical: true }, result: { outputDigest: artifact.outputDigest, rowCount: 2 } };
+      if (recoveredJobId === "mock-service-job-array") body.artifacts = [descriptor];
+      else body.result.artifacts = [descriptor];
+      return respond(200, body);
+    }
     const record = reportJobsById.get(decodeURIComponent(jobMatch[1]));
     if (!owner) return respond(401, { error: "unauthorized", message: "A wallet session is required for job recovery." });
     if (!record || record.owner !== owner) return respond(404, { error: "not_found", message: "No job belongs to this authenticated wallet." });
@@ -211,6 +263,11 @@ async function apiResponse(route) {
   if (artifactMatch && method === "GET") {
     const owner = sessionWallet(request);
     const artifactId = decodeURIComponent(artifactMatch[1]);
+    if (owner && artifactId.startsWith("mock-service-job-")) {
+      const artifact = { serviceId: "operating-report", serviceVersion: "1.0.0", outputDigest: `0x${"aa".repeat(32)}`, rowCount: 2, totalCents: 16500 };
+      const content = JSON.stringify(artifact);
+      return respond(200, { artifactId, contentType: "application/json", digest: crypto.createHash("sha256").update(content).digest("hex"), sizeBytes: Buffer.byteLength(content), createdAt: "2026-12-09T12:00:00.000Z", content });
+    }
     const record = [...reportJobsById.values()].find(item => item.artifactId === artifactId);
     if (!owner) return respond(401, { error: "unauthorized", message: "A wallet session is required for artifact retrieval." });
     if (!record || record.owner !== owner) return respond(404, { error: "not_found", message: "No artifact belongs to this authenticated wallet." });
@@ -228,18 +285,37 @@ async function rpcResponse(route) {
     if (rpc.method === "eth_chainId") result = "0xabe5";
     else if (rpc.method === "eth_blockNumber") result = "0x520000";
     else if (rpc.method === "eth_getBalance") result = `0x${(5n * 10n ** 18n).toString(16)}`;
+    else if (rpc.method === "eth_getTransactionReceipt") result = {
+      transactionHash: rpc.params[0], transactionIndex: "0x0", blockHash: BLOCK_HASH, blockNumber: "0x520000",
+      from: BUYER, to: KERNEL, cumulativeGasUsed: "0x5208", gasUsed: "0x5208", contractAddress: null,
+      logs: [], logsBloom: `0x${"00".repeat(256)}`, status: "0x1", effectiveGasPrice: "0x1",
+    };
+    else if (rpc.method === "eth_getBlockByNumber") result = { hash: BLOCK_HASH, number: "0x520000", timestamp: `0x${Math.floor(Date.now() / 1000).toString(16)}`, transactions: [] };
     else if (rpc.method === "eth_call") {
       const tx = rpc.params[0];
       if (tx.to?.toLowerCase() === TOKEN.toLowerCase()) {
         const decoded = decodeFunctionData({ abi: tokenAbi, data: tx.data });
         if (decoded.functionName === "balanceOf") result = encodeFunctionResult({ abi: tokenAbi, functionName: "balanceOf", result: 5_000_000n });
+        else if (decoded.functionName === "allowance") result = encodeFunctionResult({ abi: tokenAbi, functionName: "allowance", result: 0n });
+        else if (decoded.functionName === "decimals") result = encodeFunctionResult({ abi: tokenAbi, functionName: "decimals", result: 6 });
+      } else if (VAULTS.some(vault => vault.toLowerCase() === tx.to?.toLowerCase())) {
+        const decoded = decodeFunctionData({ abi: vaultAbi, data: tx.data });
+        if (decoded.functionName === "reserveFloor") result = encodeFunctionResult({ abi: vaultAbi, functionName: "reserveFloor", result: 0n });
       } else {
         const decoded = decodeFunctionData({ abi: kernelAbi, data: tx.data });
         const args = decoded.args ?? [];
         if (decoded.functionName === "totalEscrow" || decoded.functionName === "reservedImmediate") result = encodeFunctionResult({ abi: kernelAbi, functionName: decoded.functionName, result: 0n });
-        else if (decoded.functionName === "businessOfOwner") result = encodeFunctionResult({ abi: kernelAbi, functionName: "businessOfOwner", result: 0n });
-        else if (decoded.functionName === "nextBusinessId") result = encodeFunctionResult({ abi: kernelAbi, functionName: "nextBusinessId", result: 1n });
-        else if (decoded.functionName === "businesses") result = encodeFunctionResult({ abi: kernelAbi, functionName: "businesses", result: [SIGNER.address, RECIPIENT, `0x${"00".repeat(32)}`, 0n, 0n, 0n, `0x${"00".repeat(20)}`, 0n, 0n, 0n, 0n, true] });
+        else if (decoded.functionName === "businessOfOwner") result = encodeFunctionResult({ abi: kernelAbi, functionName: "businessOfOwner", result: mockState.enterpriseOwner && String(args[0]).toLowerCase() === BUYER.toLowerCase() ? 1n : 0n });
+        else if (decoded.functionName === "nextBusinessId") result = encodeFunctionResult({ abi: kernelAbi, functionName: "nextBusinessId", result: mockState.enterpriseOwner ? 4n : 1n });
+        else if (decoded.functionName === "businesses") {
+          const id = Number(args[0]);
+          const owner = mockState.enterpriseOwner ? id === 1 ? BUYER : id === 2 ? SECOND_BUYER : RECIPIENT : SIGNER.address;
+          const vault = VAULTS[id - 1] ?? VAULTS[0];
+          result = encodeFunctionResult({ abi: kernelAbi, functionName: "businesses", result: [owner, vault, `0x${"00".repeat(32)}`, 1_000_000n, 0n, 0n, `0x${"00".repeat(20)}`, 0n, 0n, 0n, 0n, true] });
+        } else if (decoded.functionName === "vaultOf") result = encodeFunctionResult({ abi: kernelAbi, functionName: "vaultOf", result: VAULTS[Number(args[0]) - 1] ?? VAULTS[0] });
+        else if (decoded.functionName === "freeCash") result = encodeFunctionResult({ abi: kernelAbi, functionName: "freeCash", result: 1_000_000n });
+        else if (decoded.functionName === "operatorCumulativeCap" || decoded.functionName === "operatorCumulativeCommitted") result = encodeFunctionResult({ abi: kernelAbi, functionName: decoded.functionName, result: 0n });
+        else if (decoded.functionName === "approvedSuppliers" || decoded.functionName === "quoteServicePermission" || decoded.functionName === "quoteRecipientPermission") result = encodeFunctionResult({ abi: kernelAbi, functionName: decoded.functionName, result: false });
         else if (decoded.functionName === "quoteDigest") {
           const terms = args[0];
           const digest = hashTypedData({ domain, types: quoteTypes, primaryType: "QuoteTerms", message: terms });
@@ -264,15 +340,18 @@ async function installMocks(page, { buyer = BUYER } = {}) {
   await page.addInitScript(({ buyer }) => {
     const listeners = new Map();
     window.__merceryWriteCount = 0;
+    window.__merceryWrites = [];
     window.ethereum = {
-      request: async ({ method }) => {
+      request: async ({ method, params }) => {
         if (method === "eth_requestAccounts" || method === "eth_accounts") return [buyer];
         if (method === "eth_chainId") return "0xabe5";
         if (method === "personal_sign" || method === "eth_sign") return `0x${"11".repeat(65)}`;
         if (method === "wallet_switchEthereumChain" || method === "wallet_addEthereumChain") return null;
         if (method === "eth_sendTransaction") {
           window.__merceryWriteCount++;
-          return `0x${"ab".repeat(32)}`;
+          const transaction = params?.[0];
+          window.__merceryWrites.push(transaction);
+          return `0x${window.__merceryWriteCount.toString(16).padStart(64, "0")}`;
         }
         throw new Error(`Unsupported mock wallet request: ${method}`);
       },
@@ -471,6 +550,21 @@ async function assertReportIdempotencyAndRecovery() {
   await page.getByText(/Recovered job mock-report-job-1 and fetched its authenticated artifact from D1/).waitFor();
   assert.equal(requests.filter(item => item.path === "/v1/jobs/report" && item.method === "POST").length, 2, "resuming after reload must retrieve the existing artifact without creating a new report job");
   assert.equal(requests.filter(item => item.path === "/v1/artifacts/mock-report-artifact-1" && item.method === "GET").length, 4);
+
+  await page.getByLabel("Worker job ID").fill("mock-service-job-array");
+  await page.getByRole("button", { name: "Recover job" }).click();
+  await page.getByText(/Recovered job mock-service-job-array and fetched its authenticated artifact/).waitFor();
+  assert.ok(requests.some(item => item.path === "/v1/artifacts/mock-service-job-array%3Aresult" && item.headers.authorization === `Bearer mock-session-${BUYER}`), "service job recovery should select and fetch the JSON result descriptor without a top-level artifactUrl");
+  assert.ok(await page.locator(".artifactRow").count() >= 2, "the recovered JSON result should be added to this wallet's artifact list");
+  assert.equal(await page.locator(".artifactRow").last().getByRole("button", { name: "Download JSON" }).count(), 1, "the recovered result should be retained as a downloadable wallet artifact");
+
+  await page.getByLabel("Worker job ID").fill("mock-service-job-result");
+  await page.getByRole("button", { name: "Recover job" }).click();
+  await page.getByText(/Recovered job mock-service-job-result and fetched its authenticated artifact/).waitFor();
+
+  await page.getByLabel("Worker job ID").fill("mock-service-job-bad");
+  await page.getByRole("button", { name: "Recover job" }).click();
+  await page.getByText(/Job recovery failed: Protected artifact content does not match the selected JSON\/result descriptor digest/).waitFor();
   assert.deepEqual(errors, [], "durable report retry and recovery should not raise page errors");
   await context.close();
 }
@@ -507,6 +601,77 @@ async function assertTreasuryClearingAndRecordsSurfaces() {
   await context.close();
 }
 
+async function assertAuthenticatedOwnerActionsAndFinancials() {
+  resetApiState({ enterpriseOwner: true });
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await installMocks(page);
+  await page.goto(APP_URL, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Connect wallet" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByText(/Wallet signature accepted/).waitFor();
+
+  await page.getByRole("link", { name: "Developer", exact: true }).click();
+  await page.getByRole("button", { name: "Check signed quote route" }).click();
+  await page.getByText(/advertises signed EIP-712 quotes/).waitFor();
+  await page.getByRole("button", { name: "Check paid service route" }).click();
+  await page.getByText(/advertises paid service jobs/).waitFor();
+  const protectedHealthChecks = requests.filter(item => item.path === "/v1/health" && item.headers.authorization);
+  assert.ok(protectedHealthChecks.length >= 2 && protectedHealthChecks.every(item => item.headers.authorization === `Bearer mock-session-${BUYER}`), "developer route checks must use the authenticated wallet session");
+
+  await page.getByRole("link", { name: "Enterprise", exact: true }).click();
+  await page.getByText("Owner policy", { exact: true }).waitFor({ timeout: 5000 }).catch(async error => { throw new Error(`${error.message}\nOwner fixture UI:\n${await page.locator("main").innerText()}`); });
+  await page.getByLabel("Supplier enterprise").selectOption("3");
+  await page.getByLabel("Service permission").selectOption("assurance-check");
+  await page.getByText("Not approved", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Approve supplier/service" }).click();
+  await page.getByText(/Approve supplier and service confirmed on Aevum/).waitFor();
+
+  await page.getByLabel("Operator address").fill(RECIPIENT);
+  await page.getByLabel("Per purchase cap").fill("0.025");
+  await page.getByLabel("Open exposure cap").fill("0.050");
+  await page.getByLabel("Cumulative spending cap").fill("0.100");
+  await page.getByLabel("Authorization expiry").fill("2030-12-31T23:59");
+  await page.getByRole("button", { name: "Grant / replace operator" }).click();
+  await page.getByText(/Grant operator with cumulative limit confirmed on Aevum/).waitFor();
+
+  const enterpriseWrites = await page.evaluate(() => window.__merceryWrites);
+  const decodedEnterpriseWrites = enterpriseWrites.map(tx => decodeFunctionData({ abi: kernelAbi, data: tx.data }));
+  assert.ok(decodedEnterpriseWrites.some(item => item.functionName === "setSupplierApproval" && item.args[3] === true), "owner approval should submit the supplier/service grant to the kernel");
+  assert.ok(decodedEnterpriseWrites.some(item => item.functionName === "grantOperatorWithCumulativeLimit" && item.args[1].toLowerCase() === "0x3333333333333333333333333333333333333333"), "owner should submit scoped operator address and cumulative limits");
+
+  await page.getByRole("link", { name: "Treasury", exact: true }).click();
+  await page.getByLabel("Amount", { exact: true }).fill("0.100000");
+  await page.getByRole("button", { name: "Approve and deposit" }).click();
+  await page.getByText(/Vault deposit confirmed: 0\.1 tUSD8/).waitFor();
+  await page.getByLabel(/Amount \(available/).fill("0.050000");
+  await page.getByRole("button", { name: "Withdraw free cash" }).click();
+  await page.getByText(/Withdraw free treasury cash confirmed on Aevum/).waitFor();
+  const writes = await page.evaluate(() => window.__merceryWrites);
+  const decodedWrites = writes.map(tx => ({ to: tx.to.toLowerCase(), ...decodeFunctionData({ abi: tx.to.toLowerCase() === TOKEN.toLowerCase() ? tokenAbi : tx.to.toLowerCase() === VAULTS[0].toLowerCase() ? vaultAbi : kernelAbi, data: tx.data }) }));
+  assert.ok(decodedWrites.some(item => item.functionName === "approve" && item.args[0].toLowerCase() === "0x4444444444444444444444444444444444444444"), "deposit should first grant the vault an exact token allowance");
+  assert.ok(decodedWrites.some(item => item.functionName === "deposit" && item.args[0] === 100_000n), "deposit should request the chosen tUSD8 amount");
+  assert.ok(decodedWrites.some(item => item.functionName === "withdrawFree" && item.args[1] === 50_000n), "withdrawal should use the requested free-cash amount");
+
+  await page.getByRole("link", { name: "Records", exact: true }).click();
+  await page.getByRole("button", { name: "Load signed financial report" }).click();
+  await page.getByText(/Loaded financial head 0 for enterprise 1/).waitFor();
+  await page.getByText("Signed decisions and balanced journals").waitFor();
+  await page.getByText("Balanced", { exact: true }).waitFor();
+  const financialRequests = requests.filter(item => item.path.startsWith("/v1/financial/"));
+  assert.ok(financialRequests.every(item => item.headers.authorization === `Bearer mock-session-${BUYER}` && new URLSearchParams(item.path.split("?")[1]).get("businessId") === "1"), `financial report requests must be authenticated and tenant-scoped: ${JSON.stringify(financialRequests.map(item => ({ path: item.path, authenticated: item.headers.authorization === `Bearer mock-session-${BUYER}`, businessId: new URLSearchParams(item.path.split("?")[1]).get("businessId") })))}`);
+  assert.equal(await page.getByRole("button", { name: "Sign and save balanced record" }).isDisabled(), true, "journal signing stays unavailable until an eligible canonical event is loaded and selected");
+
+  await page.getByRole("link", { name: "Clearing", exact: true }).click();
+  await page.getByRole("button", { name: "Restore proposal" }).click();
+  assert.equal(await page.getByLabel("Exact supplier input (CSV or JSON)").inputValue(), "date,category,amount\n2026-12-01,Sales,12.00", "durable approval restoration must restore the exact committed supplier payload");
+  assert.equal(await page.getByLabel("Purchase amount (tUSD8)").inputValue(), "0.025", "durable approval restoration must restore the approved amount");
+  assert.deepEqual(errors, [], "authenticated enterprise, treasury, reporting, and approval recovery actions should not raise page errors");
+  await context.close();
+}
+
 (async () => {
   startServer();
   try {
@@ -524,7 +689,9 @@ async function assertTreasuryClearingAndRecordsSurfaces() {
     await assertReportIdempotencyAndRecovery();
     console.log("PASS authenticated report idempotency, artifact recovery, and reload/resume checks");
     await assertTreasuryClearingAndRecordsSurfaces();
-    console.log("PASS read-only treasury, clearing event refresh, and records workspace checks");
+    console.log("PASS public treasury reads, clearing refresh, and event-log workspace checks");
+    await assertAuthenticatedOwnerActionsAndFinancials();
+    console.log("PASS authenticated developer checks, supplier/operator approvals, vault deposit/withdraw, financial report, and durable proposal recovery");
   } finally {
     if (browser) await browser.close();
     if (server && !server.killed) { server.kill("SIGTERM"); await delay(500); }

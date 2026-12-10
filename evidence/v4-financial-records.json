@@ -1,0 +1,1112 @@
+{
+  "network": {
+    "chainId": 44005,
+    "kernel": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+    "token": "0x456569838f1d43009a91eba4263147afd7233483",
+    "tokenDecimals": 6
+  },
+  "runId": "v4-clearing-2026-12-10-762f7bf4",
+  "recordedAt": "2026-12-10T00:47:35.301Z",
+  "records": [
+    {
+      "businessId": 1,
+      "role": "debtor",
+      "purchaseId": "0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3",
+      "transactionHash": "0xed87ff71a85bf264b98c266667d338b5ce53638af93ce64978ceff8bf43a72b2",
+      "amountUnits": "45000",
+      "sequence": 6,
+      "previousHash": "0x7e5b6a7d72c7d800c03553e0ac8f41252f6b318007331fa651661ccebe345965",
+      "recordHash": "0x63700d75a0d1e5401b3c8c9b4e5d58a97c266f66740d67e151bbc211e8c937ff",
+      "payloadHash": "0x4300bb989b8370cae80521093d2493ec9cab48e859474cd667198e71cc8fc378",
+      "chainBinding": {
+        "chainId": 44005,
+        "transactionHash": "0xed87ff71a85bf264b98c266667d338b5ce53638af93ce64978ceff8bf43a72b2",
+        "blockNumber": 5324538,
+        "blockHash": "0x7241c6cc31cb13d8f81c1661dc9c1684118fa9a1a1c06da334cdb35497cb46b6",
+        "logIndex": 0,
+        "eventName": "ObligationAccepted",
+        "amountUnits": "45000",
+        "canonical": true,
+        "confirmations": 634
+      },
+      "journalEntries": [
+        {
+          "id": "financial:a6fc0e10-106f-4d03-a227-798a96e03b29:0",
+          "account": "Supplier service expense",
+          "direction": "debit",
+          "amountUnits": "45000",
+          "category": "supplier_service_expense"
+        },
+        {
+          "id": "financial:a6fc0e10-106f-4d03-a227-798a96e03b29:1",
+          "account": "Accepted supplier payable",
+          "direction": "credit",
+          "amountUnits": "45000",
+          "category": "supplier_service_expense"
+        }
+      ]
+    },
+    {
+      "businessId": 2,
+      "role": "creditor",
+      "purchaseId": "0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3",
+      "transactionHash": "0xed87ff71a85bf264b98c266667d338b5ce53638af93ce64978ceff8bf43a72b2",
+      "amountUnits": "45000",
+      "sequence": 3,
+      "previousHash": "0x5513952603f6541bf5745cc7a18c2cba51e4295fe857c420f3873dc90996466e",
+      "recordHash": "0xcf9e36364885fbea88dd33b9ace0e56c0d14d1c8d7226dcbc6026f1405fdc7d9",
+      "payloadHash": "0xe00bcf0c594dd3852d02d4c1d6b6389d88b8ba583bd0c243821f419a337f3576",
+      "chainBinding": {
+        "chainId": 44005,
+        "transactionHash": "0xed87ff71a85bf264b98c266667d338b5ce53638af93ce64978ceff8bf43a72b2",
+        "blockNumber": 5324538,
+        "blockHash": "0x7241c6cc31cb13d8f81c1661dc9c1684118fa9a1a1c06da334cdb35497cb46b6",
+        "logIndex": 0,
+        "eventName": "ObligationAccepted",
+        "amountUnits": "45000",
+        "canonical": true,
+        "confirmations": 639
+      },
+      "journalEntries": [
+        {
+          "id": "financial:93a0e0c5-2a3a-42f8-87d1-e532101814cb:0",
+          "account": "Accepted supplier receivable",
+          "direction": "debit",
+          "amountUnits": "45000",
+          "category": "supplier_service_revenue"
+        },
+        {
+          "id": "financial:93a0e0c5-2a3a-42f8-87d1-e532101814cb:1",
+          "account": "Supplier service revenue",
+          "direction": "credit",
+          "amountUnits": "45000",
+          "category": "supplier_service_revenue"
+        }
+      ]
+    },
+    {
+      "businessId": 2,
+      "role": "debtor",
+      "purchaseId": "0x151f3c3dd19d99b5bb8bde342df728baad9162fb2a8166ed391a6c07a44711a0",
+      "transactionHash": "0x7abd9d5ff0f11e787dbfac0768eaa0589f51749e912d691ef986c910c3790ace",
+      "amountUnits": "25000",
+      "sequence": 4,
+      "previousHash": "0xcf9e36364885fbea88dd33b9ace0e56c0d14d1c8d7226dcbc6026f1405fdc7d9",
+      "recordHash": "0x0c9c9022a9e0fc3b1fb606ae47063df55cf377caa076da781058860e67d006b8",
+      "payloadHash": "0xc132cfead838cd0bf1b1634bbec5235ac2e0eb34289e69d5dcdfad91d2de8d1f",
+      "chainBinding": {
+        "chainId": 44005,
+        "transactionHash": "0x7abd9d5ff0f11e787dbfac0768eaa0589f51749e912d691ef986c910c3790ace",
+        "blockNumber": 5324585,
+        "blockHash": "0x010eff925b28db4ea57ec85b1a1ededaf0f47ef727b058565e5cc89aad3b9d2f",
+        "logIndex": 0,
+        "eventName": "ObligationAccepted",
+        "amountUnits": "25000",
+        "canonical": true,
+        "confirmations": 597
+      },
+      "journalEntries": [
+        {
+          "id": "financial:ac3037b6-22af-4ad3-9a87-f64509d65447:0",
+          "account": "Supplier service expense",
+          "direction": "debit",
+          "amountUnits": "25000",
+          "category": "supplier_service_expense"
+        },
+        {
+          "id": "financial:ac3037b6-22af-4ad3-9a87-f64509d65447:1",
+          "account": "Accepted supplier payable",
+          "direction": "credit",
+          "amountUnits": "25000",
+          "category": "supplier_service_expense"
+        }
+      ]
+    },
+    {
+      "businessId": 3,
+      "role": "creditor",
+      "purchaseId": "0x151f3c3dd19d99b5bb8bde342df728baad9162fb2a8166ed391a6c07a44711a0",
+      "transactionHash": "0x7abd9d5ff0f11e787dbfac0768eaa0589f51749e912d691ef986c910c3790ace",
+      "amountUnits": "25000",
+      "sequence": 4,
+      "previousHash": "0x9d29bfd45b92c73b2aa91312c4ce1c6f93a17ad59ff196cf252d4970b2999453",
+      "recordHash": "0x524b540c4dfc1b5ee479793ea5d7f6a156fc6b7603895247c2c212a2c9261713",
+      "payloadHash": "0xb169a21c9394a1e1fe4297a7eb3cbc66f2df3fef06f133b48b31b1d5b27542f0",
+      "chainBinding": {
+        "chainId": 44005,
+        "transactionHash": "0x7abd9d5ff0f11e787dbfac0768eaa0589f51749e912d691ef986c910c3790ace",
+        "blockNumber": 5324585,
+        "blockHash": "0x010eff925b28db4ea57ec85b1a1ededaf0f47ef727b058565e5cc89aad3b9d2f",
+        "logIndex": 0,
+        "eventName": "ObligationAccepted",
+        "amountUnits": "25000",
+        "canonical": true,
+        "confirmations": 601
+      },
+      "journalEntries": [
+        {
+          "id": "financial:fbec9e05-ab4f-4575-bd1d-dc4d46f69b6c:0",
+          "account": "Accepted supplier receivable",
+          "direction": "debit",
+          "amountUnits": "25000",
+          "category": "supplier_service_revenue"
+        },
+        {
+          "id": "financial:fbec9e05-ab4f-4575-bd1d-dc4d46f69b6c:1",
+          "account": "Supplier service revenue",
+          "direction": "credit",
+          "amountUnits": "25000",
+          "category": "supplier_service_revenue"
+        }
+      ]
+    },
+    {
+      "businessId": 3,
+      "role": "debtor",
+      "purchaseId": "0xe023f721c3469fc6f53daf3ba9406b19f00d9741ba8a95193debd1087e9230a3",
+      "transactionHash": "0x9075ae60464f61ac5456f6c9a57b655bb9bc31ffb6789098eff7cfe9ab31c84c",
+      "amountUnits": "15000",
+      "sequence": 5,
+      "previousHash": "0x524b540c4dfc1b5ee479793ea5d7f6a156fc6b7603895247c2c212a2c9261713",
+      "recordHash": "0xf1990e593e04ae81c8c3f7c7b39c553383bd3e57b8f2722a05441d6d72c01af8",
+      "payloadHash": "0x88e73778570b58f1ab9678fa6da5b859ce715a26c118e28e9fc0082caffea7c9",
+      "chainBinding": {
+        "chainId": 44005,
+        "transactionHash": "0x9075ae60464f61ac5456f6c9a57b655bb9bc31ffb6789098eff7cfe9ab31c84c",
+        "blockNumber": 5324630,
+        "blockHash": "0x4d0a76421de94452e2c1ae0c79ad7f082797c9655659c7f3f61b9d0cc575dec0",
+        "logIndex": 0,
+        "eventName": "ObligationAccepted",
+        "amountUnits": "15000",
+        "canonical": true,
+        "confirmations": 560
+      },
+      "journalEntries": [
+        {
+          "id": "financial:55ff01d0-f85b-49c5-b063-70d86c389e0a:0",
+          "account": "Supplier service expense",
+          "direction": "debit",
+          "amountUnits": "15000",
+          "category": "supplier_service_expense"
+        },
+        {
+          "id": "financial:55ff01d0-f85b-49c5-b063-70d86c389e0a:1",
+          "account": "Accepted supplier payable",
+          "direction": "credit",
+          "amountUnits": "15000",
+          "category": "supplier_service_expense"
+        }
+      ]
+    },
+    {
+      "businessId": 1,
+      "role": "creditor",
+      "purchaseId": "0xe023f721c3469fc6f53daf3ba9406b19f00d9741ba8a95193debd1087e9230a3",
+      "transactionHash": "0x9075ae60464f61ac5456f6c9a57b655bb9bc31ffb6789098eff7cfe9ab31c84c",
+      "amountUnits": "15000",
+      "sequence": 7,
+      "previousHash": "0x63700d75a0d1e5401b3c8c9b4e5d58a97c266f66740d67e151bbc211e8c937ff",
+      "recordHash": "0x1c625f30a993380632b56dc4bf42fd8c8c7123086762fe2ab05f6fdc25b18505",
+      "payloadHash": "0x69c0bf4766698e1db926305a06254a1c778f8a0b7ba6e7ac82c2eea80854bc39",
+      "chainBinding": {
+        "chainId": 44005,
+        "transactionHash": "0x9075ae60464f61ac5456f6c9a57b655bb9bc31ffb6789098eff7cfe9ab31c84c",
+        "blockNumber": 5324630,
+        "blockHash": "0x4d0a76421de94452e2c1ae0c79ad7f082797c9655659c7f3f61b9d0cc575dec0",
+        "logIndex": 0,
+        "eventName": "ObligationAccepted",
+        "amountUnits": "15000",
+        "canonical": true,
+        "confirmations": 564
+      },
+      "journalEntries": [
+        {
+          "id": "financial:f870af7f-5efa-4817-9243-e4e4ce20da8b:0",
+          "account": "Accepted supplier receivable",
+          "direction": "debit",
+          "amountUnits": "15000",
+          "category": "supplier_service_revenue"
+        },
+        {
+          "id": "financial:f870af7f-5efa-4817-9243-e4e4ce20da8b:1",
+          "account": "Supplier service revenue",
+          "direction": "credit",
+          "amountUnits": "15000",
+          "category": "supplier_service_revenue"
+        }
+      ]
+    }
+  ],
+  "reports": [
+    {
+      "businessId": 1,
+      "recordCount": 7,
+      "journalLineCount": 15,
+      "totals": {
+        "debits": "360000",
+        "credits": "360000",
+        "balanced": true
+      },
+      "accounts": {
+        "Supplier expense": {
+          "debits": "45000",
+          "credits": "0",
+          "netDebit": "45000"
+        },
+        "Accounts payable": {
+          "debits": "0",
+          "credits": "45000",
+          "netDebit": "-45000"
+        },
+        "Accounts receivable": {
+          "debits": "15000",
+          "credits": "0",
+          "netDebit": "15000"
+        },
+        "Service revenue": {
+          "debits": "0",
+          "credits": "15000",
+          "netDebit": "-15000"
+        },
+        "Restricted customer escrow": {
+          "debits": "120000",
+          "credits": "20000",
+          "netDebit": "100000"
+        },
+        "Deferred service revenue": {
+          "debits": "0",
+          "credits": "200000",
+          "netDebit": "-200000"
+        },
+        "Milestone payable": {
+          "debits": "20000",
+          "credits": "20000",
+          "netDebit": "0"
+        },
+        "Cash tUSD8": {
+          "debits": "100000",
+          "credits": "0",
+          "netDebit": "100000"
+        },
+        "Supplier service expense": {
+          "debits": "45000",
+          "credits": "0",
+          "netDebit": "45000"
+        },
+        "Accepted supplier payable": {
+          "debits": "0",
+          "credits": "45000",
+          "netDebit": "-45000"
+        },
+        "Accepted supplier receivable": {
+          "debits": "15000",
+          "credits": "0",
+          "netDebit": "15000"
+        },
+        "Supplier service revenue": {
+          "debits": "0",
+          "credits": "15000",
+          "netDebit": "-15000"
+        }
+      },
+      "head": {
+        "sequence": 7,
+        "lastHash": "0x1c625f30a993380632b56dc4bf42fd8c8c7123086762fe2ab05f6fdc25b18505"
+      },
+      "records": [
+        {
+          "id": "financial:f870af7f-5efa-4817-9243-e4e4ce20da8b",
+          "business_id": 1,
+          "sequence": 7,
+          "policy_version": "enterprise-controller-v1",
+          "input_digest": "0x7ff51f933ebf652c5afcbaee179ff791a6d611b6b288233ee1ad9ca3687d8d8b",
+          "reason_code": "supplier_obligation_accepted_receivable",
+          "action_json": "{\"type\":\"recognize_accepted_supplier_obligation\",\"role\":\"creditor\",\"purchaseId\":\"0xe023f721c3469fc6f53daf3ba9406b19f00d9741ba8a95193debd1087e9230a3\",\"counterpartyBusinessId\":3,\"serviceId\":\"operating-report\",\"jobId\":\"7b548bdb-66ac-48d8-a5d4-c34a72c5b124\",\"artifactDigest\":\"e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a\"}",
+          "signer": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+          "previous_hash": "0x63700d75a0d1e5401b3c8c9b4e5d58a97c266f66740d67e151bbc211e8c937ff",
+          "record_hash": "0x1c625f30a993380632b56dc4bf42fd8c8c7123086762fe2ab05f6fdc25b18505",
+          "created_at": "2026-12-10T00:47:30.003Z",
+          "chain_id": 44005,
+          "source_tx": "0x9075ae60464f61ac5456f6c9a57b655bb9bc31ffb6789098eff7cfe9ab31c84c",
+          "source_log_index": 0,
+          "source_event_name": "ObligationAccepted",
+          "source_event_json": "{\"obligationId\":\"0xe023f721c3469fc6f53daf3ba9406b19f00d9741ba8a95193debd1087e9230a3\",\"amount\":\"15000\"}",
+          "signature": "0x7fdf0befe8e99678c23e64d2e7ae55ec2c762337c046ff1df9d8448866abb09f350670c3b9fabbed4c2808d6d7f8015729759280d90d1695ed394b12608d49951b",
+          "payload_json": "{\"action\":{\"artifactDigest\":\"e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a\",\"counterpartyBusinessId\":3,\"jobId\":\"7b548bdb-66ac-48d8-a5d4-c34a72c5b124\",\"purchaseId\":\"0xe023f721c3469fc6f53daf3ba9406b19f00d9741ba8a95193debd1087e9230a3\",\"role\":\"creditor\",\"serviceId\":\"operating-report\",\"type\":\"recognize_accepted_supplier_obligation\"},\"enterpriseId\":\"1\",\"hash\":\"0x1c625f30a993380632b56dc4bf42fd8c8c7123086762fe2ab05f6fdc25b18505\",\"input\":{\"blockHash\":\"0x4d0a76421de94452e2c1ae0c79ad7f082797c9655659c7f3f61b9d0cc575dec0\",\"blockNumber\":5324630,\"chainId\":44005,\"digest\":\"0x7ff51f933ebf652c5afcbaee179ff791a6d611b6b288233ee1ad9ca3687d8d8b\",\"event\":{\"amount\":{\"$bigint\":\"15000\"},\"obligationId\":\"0xe023f721c3469fc6f53daf3ba9406b19f00d9741ba8a95193debd1087e9230a3\"},\"eventName\":\"ObligationAccepted\",\"kernel\":\"0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2\",\"logIndex\":0,\"transactionHash\":\"0x9075ae60464f61ac5456f6c9a57b655bb9bc31ffb6789098eff7cfe9ab31c84c\"},\"outcome\":{\"amountUnits\":\"15000\",\"asset\":\"0x456569838f1d43009a91eba4263147afd7233483\",\"decimals\":6,\"entries\":[{\"account\":\"Accepted supplier receivable\",\"amountUnits\":\"15000\",\"category\":\"supplier_service_revenue\",\"direction\":\"debit\"},{\"account\":\"Supplier service revenue\",\"amountUnits\":\"15000\",\"category\":\"supplier_service_revenue\",\"direction\":\"credit\"}]},\"payloadHash\":\"0x69c0bf4766698e1db926305a06254a1c778f8a0b7ba6e7ac82c2eea80854bc39\",\"policy\":{\"reasonCode\":\"supplier_obligation_accepted_receivable\",\"version\":\"enterprise-controller-v1\"},\"previousHash\":\"0x63700d75a0d1e5401b3c8c9b4e5d58a97c266f66740d67e151bbc211e8c937ff\",\"recordedAt\":1796863647,\"sequence\":7,\"walletSignature\":{\"scheme\":\"eip191\",\"signature\":\"0x7fdf0befe8e99678c23e64d2e7ae55ec2c762337c046ff1df9d8448866abb09f350670c3b9fabbed4c2808d6d7f8015729759280d90d1695ed394b12608d49951b\",\"signedPayloadHash\":\"0x69c0bf4766698e1db926305a06254a1c778f8a0b7ba6e7ac82c2eea80854bc39\",\"signer\":\"0xf21b7189455bb980086108edc88e8047fe2ecba8\"}}",
+          "action": {
+            "type": "recognize_accepted_supplier_obligation",
+            "role": "creditor",
+            "purchaseId": "0xe023f721c3469fc6f53daf3ba9406b19f00d9741ba8a95193debd1087e9230a3",
+            "counterpartyBusinessId": 3,
+            "serviceId": "operating-report",
+            "jobId": "7b548bdb-66ac-48d8-a5d4-c34a72c5b124",
+            "artifactDigest": "e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a"
+          },
+          "event": {
+            "obligationId": "0xe023f721c3469fc6f53daf3ba9406b19f00d9741ba8a95193debd1087e9230a3",
+            "amount": "15000"
+          },
+          "payload": {
+            "action": {
+              "artifactDigest": "e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+              "counterpartyBusinessId": 3,
+              "jobId": "7b548bdb-66ac-48d8-a5d4-c34a72c5b124",
+              "purchaseId": "0xe023f721c3469fc6f53daf3ba9406b19f00d9741ba8a95193debd1087e9230a3",
+              "role": "creditor",
+              "serviceId": "operating-report",
+              "type": "recognize_accepted_supplier_obligation"
+            },
+            "enterpriseId": "1",
+            "hash": "0x1c625f30a993380632b56dc4bf42fd8c8c7123086762fe2ab05f6fdc25b18505",
+            "input": {
+              "blockHash": "0x4d0a76421de94452e2c1ae0c79ad7f082797c9655659c7f3f61b9d0cc575dec0",
+              "blockNumber": 5324630,
+              "chainId": 44005,
+              "digest": "0x7ff51f933ebf652c5afcbaee179ff791a6d611b6b288233ee1ad9ca3687d8d8b",
+              "event": {
+                "amount": {
+                  "$bigint": "15000"
+                },
+                "obligationId": "0xe023f721c3469fc6f53daf3ba9406b19f00d9741ba8a95193debd1087e9230a3"
+              },
+              "eventName": "ObligationAccepted",
+              "kernel": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+              "logIndex": 0,
+              "transactionHash": "0x9075ae60464f61ac5456f6c9a57b655bb9bc31ffb6789098eff7cfe9ab31c84c"
+            },
+            "outcome": {
+              "amountUnits": "15000",
+              "asset": "0x456569838f1d43009a91eba4263147afd7233483",
+              "decimals": 6,
+              "entries": [
+                {
+                  "account": "Accepted supplier receivable",
+                  "amountUnits": "15000",
+                  "category": "supplier_service_revenue",
+                  "direction": "debit"
+                },
+                {
+                  "account": "Supplier service revenue",
+                  "amountUnits": "15000",
+                  "category": "supplier_service_revenue",
+                  "direction": "credit"
+                }
+              ]
+            },
+            "payloadHash": "0x69c0bf4766698e1db926305a06254a1c778f8a0b7ba6e7ac82c2eea80854bc39",
+            "policy": {
+              "reasonCode": "supplier_obligation_accepted_receivable",
+              "version": "enterprise-controller-v1"
+            },
+            "previousHash": "0x63700d75a0d1e5401b3c8c9b4e5d58a97c266f66740d67e151bbc211e8c937ff",
+            "recordedAt": 1796863647,
+            "sequence": 7,
+            "walletSignature": {
+              "scheme": "eip191",
+              "signature": "0x7fdf0befe8e99678c23e64d2e7ae55ec2c762337c046ff1df9d8448866abb09f350670c3b9fabbed4c2808d6d7f8015729759280d90d1695ed394b12608d49951b",
+              "signedPayloadHash": "0x69c0bf4766698e1db926305a06254a1c778f8a0b7ba6e7ac82c2eea80854bc39",
+              "signer": "0xf21b7189455bb980086108edc88e8047fe2ecba8"
+            }
+          },
+          "journalEntries": [
+            {
+              "id": "financial:f870af7f-5efa-4817-9243-e4e4ce20da8b:0",
+              "account": "Accepted supplier receivable",
+              "direction": "debit",
+              "amountUnits": "15000",
+              "category": "supplier_service_revenue"
+            },
+            {
+              "id": "financial:f870af7f-5efa-4817-9243-e4e4ce20da8b:1",
+              "account": "Supplier service revenue",
+              "direction": "credit",
+              "amountUnits": "15000",
+              "category": "supplier_service_revenue"
+            }
+          ]
+        },
+        {
+          "id": "financial:a6fc0e10-106f-4d03-a227-798a96e03b29",
+          "business_id": 1,
+          "sequence": 6,
+          "policy_version": "enterprise-controller-v1",
+          "input_digest": "0xfb8fe858228a9e09ad9c0e9aba0a91f588d792fbd8a7ce787e795a3c73f11bb7",
+          "reason_code": "supplier_obligation_accepted_payable",
+          "action_json": "{\"type\":\"recognize_accepted_supplier_obligation\",\"role\":\"debtor\",\"purchaseId\":\"0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3\",\"counterpartyBusinessId\":2,\"serviceId\":\"normalize-csv\",\"jobId\":\"9acec99e-eb56-4f16-9e9c-618ce04d8787\",\"artifactDigest\":\"f01739f3bdf628b73ed321f4ff2cd0ff0562a4f569bd7e3c2a74fd7738dda1ab\"}",
+          "signer": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+          "previous_hash": "0x7e5b6a7d72c7d800c03553e0ac8f41252f6b318007331fa651661ccebe345965",
+          "record_hash": "0x63700d75a0d1e5401b3c8c9b4e5d58a97c266f66740d67e151bbc211e8c937ff",
+          "created_at": "2026-12-10T00:47:08.297Z",
+          "chain_id": 44005,
+          "source_tx": "0xed87ff71a85bf264b98c266667d338b5ce53638af93ce64978ceff8bf43a72b2",
+          "source_log_index": 0,
+          "source_event_name": "ObligationAccepted",
+          "source_event_json": "{\"obligationId\":\"0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3\",\"amount\":\"45000\"}",
+          "signature": "0x5d9255f9b3bff1d20560586b60613687769609324487bf28d895cc709bdff13e170d72f8e8b145edf21d859e641559bc9dc6862835c3d8bce316ae97293942c51b",
+          "payload_json": "{\"action\":{\"artifactDigest\":\"f01739f3bdf628b73ed321f4ff2cd0ff0562a4f569bd7e3c2a74fd7738dda1ab\",\"counterpartyBusinessId\":2,\"jobId\":\"9acec99e-eb56-4f16-9e9c-618ce04d8787\",\"purchaseId\":\"0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3\",\"role\":\"debtor\",\"serviceId\":\"normalize-csv\",\"type\":\"recognize_accepted_supplier_obligation\"},\"enterpriseId\":\"1\",\"hash\":\"0x63700d75a0d1e5401b3c8c9b4e5d58a97c266f66740d67e151bbc211e8c937ff\",\"input\":{\"blockHash\":\"0x7241c6cc31cb13d8f81c1661dc9c1684118fa9a1a1c06da334cdb35497cb46b6\",\"blockNumber\":5324538,\"chainId\":44005,\"digest\":\"0xfb8fe858228a9e09ad9c0e9aba0a91f588d792fbd8a7ce787e795a3c73f11bb7\",\"event\":{\"amount\":{\"$bigint\":\"45000\"},\"obligationId\":\"0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3\"},\"eventName\":\"ObligationAccepted\",\"kernel\":\"0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2\",\"logIndex\":0,\"transactionHash\":\"0xed87ff71a85bf264b98c266667d338b5ce53638af93ce64978ceff8bf43a72b2\"},\"outcome\":{\"amountUnits\":\"45000\",\"asset\":\"0x456569838f1d43009a91eba4263147afd7233483\",\"decimals\":6,\"entries\":[{\"account\":\"Supplier service expense\",\"amountUnits\":\"45000\",\"category\":\"supplier_service_expense\",\"direction\":\"debit\"},{\"account\":\"Accepted supplier payable\",\"amountUnits\":\"45000\",\"category\":\"supplier_service_expense\",\"direction\":\"credit\"}]},\"payloadHash\":\"0x4300bb989b8370cae80521093d2493ec9cab48e859474cd667198e71cc8fc378\",\"policy\":{\"reasonCode\":\"supplier_obligation_accepted_payable\",\"version\":\"enterprise-controller-v1\"},\"previousHash\":\"0x7e5b6a7d72c7d800c03553e0ac8f41252f6b318007331fa651661ccebe345965\",\"recordedAt\":1796863625,\"sequence\":6,\"walletSignature\":{\"scheme\":\"eip191\",\"signature\":\"0x5d9255f9b3bff1d20560586b60613687769609324487bf28d895cc709bdff13e170d72f8e8b145edf21d859e641559bc9dc6862835c3d8bce316ae97293942c51b\",\"signedPayloadHash\":\"0x4300bb989b8370cae80521093d2493ec9cab48e859474cd667198e71cc8fc378\",\"signer\":\"0xf21b7189455bb980086108edc88e8047fe2ecba8\"}}",
+          "action": {
+            "type": "recognize_accepted_supplier_obligation",
+            "role": "debtor",
+            "purchaseId": "0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3",
+            "counterpartyBusinessId": 2,
+            "serviceId": "normalize-csv",
+            "jobId": "9acec99e-eb56-4f16-9e9c-618ce04d8787",
+            "artifactDigest": "f01739f3bdf628b73ed321f4ff2cd0ff0562a4f569bd7e3c2a74fd7738dda1ab"
+          },
+          "event": {
+            "obligationId": "0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3",
+            "amount": "45000"
+          },
+          "payload": {
+            "action": {
+              "artifactDigest": "f01739f3bdf628b73ed321f4ff2cd0ff0562a4f569bd7e3c2a74fd7738dda1ab",
+              "counterpartyBusinessId": 2,
+              "jobId": "9acec99e-eb56-4f16-9e9c-618ce04d8787",
+              "purchaseId": "0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3",
+              "role": "debtor",
+              "serviceId": "normalize-csv",
+              "type": "recognize_accepted_supplier_obligation"
+            },
+            "enterpriseId": "1",
+            "hash": "0x63700d75a0d1e5401b3c8c9b4e5d58a97c266f66740d67e151bbc211e8c937ff",
+            "input": {
+              "blockHash": "0x7241c6cc31cb13d8f81c1661dc9c1684118fa9a1a1c06da334cdb35497cb46b6",
+              "blockNumber": 5324538,
+              "chainId": 44005,
+              "digest": "0xfb8fe858228a9e09ad9c0e9aba0a91f588d792fbd8a7ce787e795a3c73f11bb7",
+              "event": {
+                "amount": {
+                  "$bigint": "45000"
+                },
+                "obligationId": "0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3"
+              },
+              "eventName": "ObligationAccepted",
+              "kernel": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+              "logIndex": 0,
+              "transactionHash": "0xed87ff71a85bf264b98c266667d338b5ce53638af93ce64978ceff8bf43a72b2"
+            },
+            "outcome": {
+              "amountUnits": "45000",
+              "asset": "0x456569838f1d43009a91eba4263147afd7233483",
+              "decimals": 6,
+              "entries": [
+                {
+                  "account": "Supplier service expense",
+                  "amountUnits": "45000",
+                  "category": "supplier_service_expense",
+                  "direction": "debit"
+                },
+                {
+                  "account": "Accepted supplier payable",
+                  "amountUnits": "45000",
+                  "category": "supplier_service_expense",
+                  "direction": "credit"
+                }
+              ]
+            },
+            "payloadHash": "0x4300bb989b8370cae80521093d2493ec9cab48e859474cd667198e71cc8fc378",
+            "policy": {
+              "reasonCode": "supplier_obligation_accepted_payable",
+              "version": "enterprise-controller-v1"
+            },
+            "previousHash": "0x7e5b6a7d72c7d800c03553e0ac8f41252f6b318007331fa651661ccebe345965",
+            "recordedAt": 1796863625,
+            "sequence": 6,
+            "walletSignature": {
+              "scheme": "eip191",
+              "signature": "0x5d9255f9b3bff1d20560586b60613687769609324487bf28d895cc709bdff13e170d72f8e8b145edf21d859e641559bc9dc6862835c3d8bce316ae97293942c51b",
+              "signedPayloadHash": "0x4300bb989b8370cae80521093d2493ec9cab48e859474cd667198e71cc8fc378",
+              "signer": "0xf21b7189455bb980086108edc88e8047fe2ecba8"
+            }
+          },
+          "journalEntries": [
+            {
+              "id": "financial:a6fc0e10-106f-4d03-a227-798a96e03b29:0",
+              "account": "Supplier service expense",
+              "direction": "debit",
+              "amountUnits": "45000",
+              "category": "supplier_service_expense"
+            },
+            {
+              "id": "financial:a6fc0e10-106f-4d03-a227-798a96e03b29:1",
+              "account": "Accepted supplier payable",
+              "direction": "credit",
+              "amountUnits": "45000",
+              "category": "supplier_service_expense"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "businessId": 2,
+      "recordCount": 4,
+      "journalLineCount": 8,
+      "totals": {
+        "debits": "140000",
+        "credits": "140000",
+        "balanced": true
+      },
+      "accounts": {
+        "Accounts receivable": {
+          "debits": "45000",
+          "credits": "0",
+          "netDebit": "45000"
+        },
+        "Service revenue": {
+          "debits": "0",
+          "credits": "45000",
+          "netDebit": "-45000"
+        },
+        "Supplier expense": {
+          "debits": "25000",
+          "credits": "0",
+          "netDebit": "25000"
+        },
+        "Accounts payable": {
+          "debits": "0",
+          "credits": "25000",
+          "netDebit": "-25000"
+        },
+        "Accepted supplier receivable": {
+          "debits": "45000",
+          "credits": "0",
+          "netDebit": "45000"
+        },
+        "Supplier service revenue": {
+          "debits": "0",
+          "credits": "45000",
+          "netDebit": "-45000"
+        },
+        "Supplier service expense": {
+          "debits": "25000",
+          "credits": "0",
+          "netDebit": "25000"
+        },
+        "Accepted supplier payable": {
+          "debits": "0",
+          "credits": "25000",
+          "netDebit": "-25000"
+        }
+      },
+      "head": {
+        "sequence": 4,
+        "lastHash": "0x0c9c9022a9e0fc3b1fb606ae47063df55cf377caa076da781058860e67d006b8"
+      },
+      "records": [
+        {
+          "id": "financial:ac3037b6-22af-4ad3-9a87-f64509d65447",
+          "business_id": 2,
+          "sequence": 4,
+          "policy_version": "enterprise-controller-v1",
+          "input_digest": "0x19d9dc7f13eacfdee9c0547352e9eb33a9647264830da5844c28cc33319077ac",
+          "reason_code": "supplier_obligation_accepted_payable",
+          "action_json": "{\"type\":\"recognize_accepted_supplier_obligation\",\"role\":\"debtor\",\"purchaseId\":\"0x151f3c3dd19d99b5bb8bde342df728baad9162fb2a8166ed391a6c07a44711a0\",\"counterpartyBusinessId\":3,\"serviceId\":\"assurance-check\",\"jobId\":\"abe50caf-a5ec-413a-b33a-5a33113c054b\",\"artifactDigest\":\"c577cb038ba57ba854f7992e810eaff4bdd2021d3464c16faf7a58a50b870ce9\"}",
+          "signer": "0x2876ac3b9b8a2b87c77c5f435d61c0427a020273",
+          "previous_hash": "0xcf9e36364885fbea88dd33b9ace0e56c0d14d1c8d7226dcbc6026f1405fdc7d9",
+          "record_hash": "0x0c9c9022a9e0fc3b1fb606ae47063df55cf377caa076da781058860e67d006b8",
+          "created_at": "2026-12-10T00:47:17.559Z",
+          "chain_id": 44005,
+          "source_tx": "0x7abd9d5ff0f11e787dbfac0768eaa0589f51749e912d691ef986c910c3790ace",
+          "source_log_index": 0,
+          "source_event_name": "ObligationAccepted",
+          "source_event_json": "{\"obligationId\":\"0x151f3c3dd19d99b5bb8bde342df728baad9162fb2a8166ed391a6c07a44711a0\",\"amount\":\"25000\"}",
+          "signature": "0xb3d3f99f210b78a8e73a7d6e217e86544bcf110e25db12ced6ed151a6a7111471b58032ae070b459c2d908afb0be2e8aa14a2e31b606c977e244d9dc27c041ef1c",
+          "payload_json": "{\"action\":{\"artifactDigest\":\"c577cb038ba57ba854f7992e810eaff4bdd2021d3464c16faf7a58a50b870ce9\",\"counterpartyBusinessId\":3,\"jobId\":\"abe50caf-a5ec-413a-b33a-5a33113c054b\",\"purchaseId\":\"0x151f3c3dd19d99b5bb8bde342df728baad9162fb2a8166ed391a6c07a44711a0\",\"role\":\"debtor\",\"serviceId\":\"assurance-check\",\"type\":\"recognize_accepted_supplier_obligation\"},\"enterpriseId\":\"2\",\"hash\":\"0x0c9c9022a9e0fc3b1fb606ae47063df55cf377caa076da781058860e67d006b8\",\"input\":{\"blockHash\":\"0x010eff925b28db4ea57ec85b1a1ededaf0f47ef727b058565e5cc89aad3b9d2f\",\"blockNumber\":5324585,\"chainId\":44005,\"digest\":\"0x19d9dc7f13eacfdee9c0547352e9eb33a9647264830da5844c28cc33319077ac\",\"event\":{\"amount\":{\"$bigint\":\"25000\"},\"obligationId\":\"0x151f3c3dd19d99b5bb8bde342df728baad9162fb2a8166ed391a6c07a44711a0\"},\"eventName\":\"ObligationAccepted\",\"kernel\":\"0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2\",\"logIndex\":0,\"transactionHash\":\"0x7abd9d5ff0f11e787dbfac0768eaa0589f51749e912d691ef986c910c3790ace\"},\"outcome\":{\"amountUnits\":\"25000\",\"asset\":\"0x456569838f1d43009a91eba4263147afd7233483\",\"decimals\":6,\"entries\":[{\"account\":\"Supplier service expense\",\"amountUnits\":\"25000\",\"category\":\"supplier_service_expense\",\"direction\":\"debit\"},{\"account\":\"Accepted supplier payable\",\"amountUnits\":\"25000\",\"category\":\"supplier_service_expense\",\"direction\":\"credit\"}]},\"payloadHash\":\"0xc132cfead838cd0bf1b1634bbec5235ac2e0eb34289e69d5dcdfad91d2de8d1f\",\"policy\":{\"reasonCode\":\"supplier_obligation_accepted_payable\",\"version\":\"enterprise-controller-v1\"},\"previousHash\":\"0xcf9e36364885fbea88dd33b9ace0e56c0d14d1c8d7226dcbc6026f1405fdc7d9\",\"recordedAt\":1796863634,\"sequence\":4,\"walletSignature\":{\"scheme\":\"eip191\",\"signature\":\"0xb3d3f99f210b78a8e73a7d6e217e86544bcf110e25db12ced6ed151a6a7111471b58032ae070b459c2d908afb0be2e8aa14a2e31b606c977e244d9dc27c041ef1c\",\"signedPayloadHash\":\"0xc132cfead838cd0bf1b1634bbec5235ac2e0eb34289e69d5dcdfad91d2de8d1f\",\"signer\":\"0x2876ac3b9b8a2b87c77c5f435d61c0427a020273\"}}",
+          "action": {
+            "type": "recognize_accepted_supplier_obligation",
+            "role": "debtor",
+            "purchaseId": "0x151f3c3dd19d99b5bb8bde342df728baad9162fb2a8166ed391a6c07a44711a0",
+            "counterpartyBusinessId": 3,
+            "serviceId": "assurance-check",
+            "jobId": "abe50caf-a5ec-413a-b33a-5a33113c054b",
+            "artifactDigest": "c577cb038ba57ba854f7992e810eaff4bdd2021d3464c16faf7a58a50b870ce9"
+          },
+          "event": {
+            "obligationId": "0x151f3c3dd19d99b5bb8bde342df728baad9162fb2a8166ed391a6c07a44711a0",
+            "amount": "25000"
+          },
+          "payload": {
+            "action": {
+              "artifactDigest": "c577cb038ba57ba854f7992e810eaff4bdd2021d3464c16faf7a58a50b870ce9",
+              "counterpartyBusinessId": 3,
+              "jobId": "abe50caf-a5ec-413a-b33a-5a33113c054b",
+              "purchaseId": "0x151f3c3dd19d99b5bb8bde342df728baad9162fb2a8166ed391a6c07a44711a0",
+              "role": "debtor",
+              "serviceId": "assurance-check",
+              "type": "recognize_accepted_supplier_obligation"
+            },
+            "enterpriseId": "2",
+            "hash": "0x0c9c9022a9e0fc3b1fb606ae47063df55cf377caa076da781058860e67d006b8",
+            "input": {
+              "blockHash": "0x010eff925b28db4ea57ec85b1a1ededaf0f47ef727b058565e5cc89aad3b9d2f",
+              "blockNumber": 5324585,
+              "chainId": 44005,
+              "digest": "0x19d9dc7f13eacfdee9c0547352e9eb33a9647264830da5844c28cc33319077ac",
+              "event": {
+                "amount": {
+                  "$bigint": "25000"
+                },
+                "obligationId": "0x151f3c3dd19d99b5bb8bde342df728baad9162fb2a8166ed391a6c07a44711a0"
+              },
+              "eventName": "ObligationAccepted",
+              "kernel": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+              "logIndex": 0,
+              "transactionHash": "0x7abd9d5ff0f11e787dbfac0768eaa0589f51749e912d691ef986c910c3790ace"
+            },
+            "outcome": {
+              "amountUnits": "25000",
+              "asset": "0x456569838f1d43009a91eba4263147afd7233483",
+              "decimals": 6,
+              "entries": [
+                {
+                  "account": "Supplier service expense",
+                  "amountUnits": "25000",
+                  "category": "supplier_service_expense",
+                  "direction": "debit"
+                },
+                {
+                  "account": "Accepted supplier payable",
+                  "amountUnits": "25000",
+                  "category": "supplier_service_expense",
+                  "direction": "credit"
+                }
+              ]
+            },
+            "payloadHash": "0xc132cfead838cd0bf1b1634bbec5235ac2e0eb34289e69d5dcdfad91d2de8d1f",
+            "policy": {
+              "reasonCode": "supplier_obligation_accepted_payable",
+              "version": "enterprise-controller-v1"
+            },
+            "previousHash": "0xcf9e36364885fbea88dd33b9ace0e56c0d14d1c8d7226dcbc6026f1405fdc7d9",
+            "recordedAt": 1796863634,
+            "sequence": 4,
+            "walletSignature": {
+              "scheme": "eip191",
+              "signature": "0xb3d3f99f210b78a8e73a7d6e217e86544bcf110e25db12ced6ed151a6a7111471b58032ae070b459c2d908afb0be2e8aa14a2e31b606c977e244d9dc27c041ef1c",
+              "signedPayloadHash": "0xc132cfead838cd0bf1b1634bbec5235ac2e0eb34289e69d5dcdfad91d2de8d1f",
+              "signer": "0x2876ac3b9b8a2b87c77c5f435d61c0427a020273"
+            }
+          },
+          "journalEntries": [
+            {
+              "id": "financial:ac3037b6-22af-4ad3-9a87-f64509d65447:0",
+              "account": "Supplier service expense",
+              "direction": "debit",
+              "amountUnits": "25000",
+              "category": "supplier_service_expense"
+            },
+            {
+              "id": "financial:ac3037b6-22af-4ad3-9a87-f64509d65447:1",
+              "account": "Accepted supplier payable",
+              "direction": "credit",
+              "amountUnits": "25000",
+              "category": "supplier_service_expense"
+            }
+          ]
+        },
+        {
+          "id": "financial:93a0e0c5-2a3a-42f8-87d1-e532101814cb",
+          "business_id": 2,
+          "sequence": 3,
+          "policy_version": "enterprise-controller-v1",
+          "input_digest": "0xfb8fe858228a9e09ad9c0e9aba0a91f588d792fbd8a7ce787e795a3c73f11bb7",
+          "reason_code": "supplier_obligation_accepted_receivable",
+          "action_json": "{\"type\":\"recognize_accepted_supplier_obligation\",\"role\":\"creditor\",\"purchaseId\":\"0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3\",\"counterpartyBusinessId\":1,\"serviceId\":\"normalize-csv\",\"jobId\":\"9acec99e-eb56-4f16-9e9c-618ce04d8787\",\"artifactDigest\":\"f01739f3bdf628b73ed321f4ff2cd0ff0562a4f569bd7e3c2a74fd7738dda1ab\"}",
+          "signer": "0x2876ac3b9b8a2b87c77c5f435d61c0427a020273",
+          "previous_hash": "0x5513952603f6541bf5745cc7a18c2cba51e4295fe857c420f3873dc90996466e",
+          "record_hash": "0xcf9e36364885fbea88dd33b9ace0e56c0d14d1c8d7226dcbc6026f1405fdc7d9",
+          "created_at": "2026-12-10T00:47:13.175Z",
+          "chain_id": 44005,
+          "source_tx": "0xed87ff71a85bf264b98c266667d338b5ce53638af93ce64978ceff8bf43a72b2",
+          "source_log_index": 0,
+          "source_event_name": "ObligationAccepted",
+          "source_event_json": "{\"obligationId\":\"0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3\",\"amount\":\"45000\"}",
+          "signature": "0x1187c113d4dc9a6336f4281804821cc0b97bbbca98ac7ad9b0bf38399c89f0fc625cc6e0e9f6f01c351c286dfec5cd0b3d6e211351591fcccab969966a5ddf2c1c",
+          "payload_json": "{\"action\":{\"artifactDigest\":\"f01739f3bdf628b73ed321f4ff2cd0ff0562a4f569bd7e3c2a74fd7738dda1ab\",\"counterpartyBusinessId\":1,\"jobId\":\"9acec99e-eb56-4f16-9e9c-618ce04d8787\",\"purchaseId\":\"0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3\",\"role\":\"creditor\",\"serviceId\":\"normalize-csv\",\"type\":\"recognize_accepted_supplier_obligation\"},\"enterpriseId\":\"2\",\"hash\":\"0xcf9e36364885fbea88dd33b9ace0e56c0d14d1c8d7226dcbc6026f1405fdc7d9\",\"input\":{\"blockHash\":\"0x7241c6cc31cb13d8f81c1661dc9c1684118fa9a1a1c06da334cdb35497cb46b6\",\"blockNumber\":5324538,\"chainId\":44005,\"digest\":\"0xfb8fe858228a9e09ad9c0e9aba0a91f588d792fbd8a7ce787e795a3c73f11bb7\",\"event\":{\"amount\":{\"$bigint\":\"45000\"},\"obligationId\":\"0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3\"},\"eventName\":\"ObligationAccepted\",\"kernel\":\"0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2\",\"logIndex\":0,\"transactionHash\":\"0xed87ff71a85bf264b98c266667d338b5ce53638af93ce64978ceff8bf43a72b2\"},\"outcome\":{\"amountUnits\":\"45000\",\"asset\":\"0x456569838f1d43009a91eba4263147afd7233483\",\"decimals\":6,\"entries\":[{\"account\":\"Accepted supplier receivable\",\"amountUnits\":\"45000\",\"category\":\"supplier_service_revenue\",\"direction\":\"debit\"},{\"account\":\"Supplier service revenue\",\"amountUnits\":\"45000\",\"category\":\"supplier_service_revenue\",\"direction\":\"credit\"}]},\"payloadHash\":\"0xe00bcf0c594dd3852d02d4c1d6b6389d88b8ba583bd0c243821f419a337f3576\",\"policy\":{\"reasonCode\":\"supplier_obligation_accepted_receivable\",\"version\":\"enterprise-controller-v1\"},\"previousHash\":\"0x5513952603f6541bf5745cc7a18c2cba51e4295fe857c420f3873dc90996466e\",\"recordedAt\":1796863630,\"sequence\":3,\"walletSignature\":{\"scheme\":\"eip191\",\"signature\":\"0x1187c113d4dc9a6336f4281804821cc0b97bbbca98ac7ad9b0bf38399c89f0fc625cc6e0e9f6f01c351c286dfec5cd0b3d6e211351591fcccab969966a5ddf2c1c\",\"signedPayloadHash\":\"0xe00bcf0c594dd3852d02d4c1d6b6389d88b8ba583bd0c243821f419a337f3576\",\"signer\":\"0x2876ac3b9b8a2b87c77c5f435d61c0427a020273\"}}",
+          "action": {
+            "type": "recognize_accepted_supplier_obligation",
+            "role": "creditor",
+            "purchaseId": "0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3",
+            "counterpartyBusinessId": 1,
+            "serviceId": "normalize-csv",
+            "jobId": "9acec99e-eb56-4f16-9e9c-618ce04d8787",
+            "artifactDigest": "f01739f3bdf628b73ed321f4ff2cd0ff0562a4f569bd7e3c2a74fd7738dda1ab"
+          },
+          "event": {
+            "obligationId": "0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3",
+            "amount": "45000"
+          },
+          "payload": {
+            "action": {
+              "artifactDigest": "f01739f3bdf628b73ed321f4ff2cd0ff0562a4f569bd7e3c2a74fd7738dda1ab",
+              "counterpartyBusinessId": 1,
+              "jobId": "9acec99e-eb56-4f16-9e9c-618ce04d8787",
+              "purchaseId": "0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3",
+              "role": "creditor",
+              "serviceId": "normalize-csv",
+              "type": "recognize_accepted_supplier_obligation"
+            },
+            "enterpriseId": "2",
+            "hash": "0xcf9e36364885fbea88dd33b9ace0e56c0d14d1c8d7226dcbc6026f1405fdc7d9",
+            "input": {
+              "blockHash": "0x7241c6cc31cb13d8f81c1661dc9c1684118fa9a1a1c06da334cdb35497cb46b6",
+              "blockNumber": 5324538,
+              "chainId": 44005,
+              "digest": "0xfb8fe858228a9e09ad9c0e9aba0a91f588d792fbd8a7ce787e795a3c73f11bb7",
+              "event": {
+                "amount": {
+                  "$bigint": "45000"
+                },
+                "obligationId": "0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3"
+              },
+              "eventName": "ObligationAccepted",
+              "kernel": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+              "logIndex": 0,
+              "transactionHash": "0xed87ff71a85bf264b98c266667d338b5ce53638af93ce64978ceff8bf43a72b2"
+            },
+            "outcome": {
+              "amountUnits": "45000",
+              "asset": "0x456569838f1d43009a91eba4263147afd7233483",
+              "decimals": 6,
+              "entries": [
+                {
+                  "account": "Accepted supplier receivable",
+                  "amountUnits": "45000",
+                  "category": "supplier_service_revenue",
+                  "direction": "debit"
+                },
+                {
+                  "account": "Supplier service revenue",
+                  "amountUnits": "45000",
+                  "category": "supplier_service_revenue",
+                  "direction": "credit"
+                }
+              ]
+            },
+            "payloadHash": "0xe00bcf0c594dd3852d02d4c1d6b6389d88b8ba583bd0c243821f419a337f3576",
+            "policy": {
+              "reasonCode": "supplier_obligation_accepted_receivable",
+              "version": "enterprise-controller-v1"
+            },
+            "previousHash": "0x5513952603f6541bf5745cc7a18c2cba51e4295fe857c420f3873dc90996466e",
+            "recordedAt": 1796863630,
+            "sequence": 3,
+            "walletSignature": {
+              "scheme": "eip191",
+              "signature": "0x1187c113d4dc9a6336f4281804821cc0b97bbbca98ac7ad9b0bf38399c89f0fc625cc6e0e9f6f01c351c286dfec5cd0b3d6e211351591fcccab969966a5ddf2c1c",
+              "signedPayloadHash": "0xe00bcf0c594dd3852d02d4c1d6b6389d88b8ba583bd0c243821f419a337f3576",
+              "signer": "0x2876ac3b9b8a2b87c77c5f435d61c0427a020273"
+            }
+          },
+          "journalEntries": [
+            {
+              "id": "financial:93a0e0c5-2a3a-42f8-87d1-e532101814cb:0",
+              "account": "Accepted supplier receivable",
+              "direction": "debit",
+              "amountUnits": "45000",
+              "category": "supplier_service_revenue"
+            },
+            {
+              "id": "financial:93a0e0c5-2a3a-42f8-87d1-e532101814cb:1",
+              "account": "Supplier service revenue",
+              "direction": "credit",
+              "amountUnits": "45000",
+              "category": "supplier_service_revenue"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "businessId": 3,
+      "recordCount": 5,
+      "journalLineCount": 10,
+      "totals": {
+        "debits": "100000",
+        "credits": "100000",
+        "balanced": true
+      },
+      "accounts": {
+        "Accounts receivable": {
+          "debits": "25000",
+          "credits": "0",
+          "netDebit": "25000"
+        },
+        "Service revenue": {
+          "debits": "0",
+          "credits": "25000",
+          "netDebit": "-25000"
+        },
+        "Supplier expense": {
+          "debits": "15000",
+          "credits": "0",
+          "netDebit": "15000"
+        },
+        "Accounts payable": {
+          "debits": "0",
+          "credits": "15000",
+          "netDebit": "-15000"
+        },
+        "Cash tUSD8": {
+          "debits": "20000",
+          "credits": "0",
+          "netDebit": "20000"
+        },
+        "Milestone revenue": {
+          "debits": "0",
+          "credits": "20000",
+          "netDebit": "-20000"
+        },
+        "Accepted supplier receivable": {
+          "debits": "25000",
+          "credits": "0",
+          "netDebit": "25000"
+        },
+        "Supplier service revenue": {
+          "debits": "0",
+          "credits": "25000",
+          "netDebit": "-25000"
+        },
+        "Supplier service expense": {
+          "debits": "15000",
+          "credits": "0",
+          "netDebit": "15000"
+        },
+        "Accepted supplier payable": {
+          "debits": "0",
+          "credits": "15000",
+          "netDebit": "-15000"
+        }
+      },
+      "head": {
+        "sequence": 5,
+        "lastHash": "0xf1990e593e04ae81c8c3f7c7b39c553383bd3e57b8f2722a05441d6d72c01af8"
+      },
+      "records": [
+        {
+          "id": "financial:55ff01d0-f85b-49c5-b063-70d86c389e0a",
+          "business_id": 3,
+          "sequence": 5,
+          "policy_version": "enterprise-controller-v1",
+          "input_digest": "0x7ff51f933ebf652c5afcbaee179ff791a6d611b6b288233ee1ad9ca3687d8d8b",
+          "reason_code": "supplier_obligation_accepted_payable",
+          "action_json": "{\"type\":\"recognize_accepted_supplier_obligation\",\"role\":\"debtor\",\"purchaseId\":\"0xe023f721c3469fc6f53daf3ba9406b19f00d9741ba8a95193debd1087e9230a3\",\"counterpartyBusinessId\":1,\"serviceId\":\"operating-report\",\"jobId\":\"7b548bdb-66ac-48d8-a5d4-c34a72c5b124\",\"artifactDigest\":\"e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a\"}",
+          "signer": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+          "previous_hash": "0x524b540c4dfc1b5ee479793ea5d7f6a156fc6b7603895247c2c212a2c9261713",
+          "record_hash": "0xf1990e593e04ae81c8c3f7c7b39c553383bd3e57b8f2722a05441d6d72c01af8",
+          "created_at": "2026-12-10T00:47:26.035Z",
+          "chain_id": 44005,
+          "source_tx": "0x9075ae60464f61ac5456f6c9a57b655bb9bc31ffb6789098eff7cfe9ab31c84c",
+          "source_log_index": 0,
+          "source_event_name": "ObligationAccepted",
+          "source_event_json": "{\"obligationId\":\"0xe023f721c3469fc6f53daf3ba9406b19f00d9741ba8a95193debd1087e9230a3\",\"amount\":\"15000\"}",
+          "signature": "0x13fb9ebc573bbf9e637f99583e1502c68744a6c2abc94048d1701f9bd7d5ddbf71357c5bdc5766af014be7df0800affdccff1181473a98dd9ab7eb60c5d6306f1b",
+          "payload_json": "{\"action\":{\"artifactDigest\":\"e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a\",\"counterpartyBusinessId\":1,\"jobId\":\"7b548bdb-66ac-48d8-a5d4-c34a72c5b124\",\"purchaseId\":\"0xe023f721c3469fc6f53daf3ba9406b19f00d9741ba8a95193debd1087e9230a3\",\"role\":\"debtor\",\"serviceId\":\"operating-report\",\"type\":\"recognize_accepted_supplier_obligation\"},\"enterpriseId\":\"3\",\"hash\":\"0xf1990e593e04ae81c8c3f7c7b39c553383bd3e57b8f2722a05441d6d72c01af8\",\"input\":{\"blockHash\":\"0x4d0a76421de94452e2c1ae0c79ad7f082797c9655659c7f3f61b9d0cc575dec0\",\"blockNumber\":5324630,\"chainId\":44005,\"digest\":\"0x7ff51f933ebf652c5afcbaee179ff791a6d611b6b288233ee1ad9ca3687d8d8b\",\"event\":{\"amount\":{\"$bigint\":\"15000\"},\"obligationId\":\"0xe023f721c3469fc6f53daf3ba9406b19f00d9741ba8a95193debd1087e9230a3\"},\"eventName\":\"ObligationAccepted\",\"kernel\":\"0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2\",\"logIndex\":0,\"transactionHash\":\"0x9075ae60464f61ac5456f6c9a57b655bb9bc31ffb6789098eff7cfe9ab31c84c\"},\"outcome\":{\"amountUnits\":\"15000\",\"asset\":\"0x456569838f1d43009a91eba4263147afd7233483\",\"decimals\":6,\"entries\":[{\"account\":\"Supplier service expense\",\"amountUnits\":\"15000\",\"category\":\"supplier_service_expense\",\"direction\":\"debit\"},{\"account\":\"Accepted supplier payable\",\"amountUnits\":\"15000\",\"category\":\"supplier_service_expense\",\"direction\":\"credit\"}]},\"payloadHash\":\"0x88e73778570b58f1ab9678fa6da5b859ce715a26c118e28e9fc0082caffea7c9\",\"policy\":{\"reasonCode\":\"supplier_obligation_accepted_payable\",\"version\":\"enterprise-controller-v1\"},\"previousHash\":\"0x524b540c4dfc1b5ee479793ea5d7f6a156fc6b7603895247c2c212a2c9261713\",\"recordedAt\":1796863643,\"sequence\":5,\"walletSignature\":{\"scheme\":\"eip191\",\"signature\":\"0x13fb9ebc573bbf9e637f99583e1502c68744a6c2abc94048d1701f9bd7d5ddbf71357c5bdc5766af014be7df0800affdccff1181473a98dd9ab7eb60c5d6306f1b\",\"signedPayloadHash\":\"0x88e73778570b58f1ab9678fa6da5b859ce715a26c118e28e9fc0082caffea7c9\",\"signer\":\"0xf4a51288b9e6f5a04d467154a053c843a84bfd42\"}}",
+          "action": {
+            "type": "recognize_accepted_supplier_obligation",
+            "role": "debtor",
+            "purchaseId": "0xe023f721c3469fc6f53daf3ba9406b19f00d9741ba8a95193debd1087e9230a3",
+            "counterpartyBusinessId": 1,
+            "serviceId": "operating-report",
+            "jobId": "7b548bdb-66ac-48d8-a5d4-c34a72c5b124",
+            "artifactDigest": "e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a"
+          },
+          "event": {
+            "obligationId": "0xe023f721c3469fc6f53daf3ba9406b19f00d9741ba8a95193debd1087e9230a3",
+            "amount": "15000"
+          },
+          "payload": {
+            "action": {
+              "artifactDigest": "e65021a66f57cf6961e92e545c3a39ac9cd7af955e245ee469dbfaf0430c676a",
+              "counterpartyBusinessId": 1,
+              "jobId": "7b548bdb-66ac-48d8-a5d4-c34a72c5b124",
+              "purchaseId": "0xe023f721c3469fc6f53daf3ba9406b19f00d9741ba8a95193debd1087e9230a3",
+              "role": "debtor",
+              "serviceId": "operating-report",
+              "type": "recognize_accepted_supplier_obligation"
+            },
+            "enterpriseId": "3",
+            "hash": "0xf1990e593e04ae81c8c3f7c7b39c553383bd3e57b8f2722a05441d6d72c01af8",
+            "input": {
+              "blockHash": "0x4d0a76421de94452e2c1ae0c79ad7f082797c9655659c7f3f61b9d0cc575dec0",
+              "blockNumber": 5324630,
+              "chainId": 44005,
+              "digest": "0x7ff51f933ebf652c5afcbaee179ff791a6d611b6b288233ee1ad9ca3687d8d8b",
+              "event": {
+                "amount": {
+                  "$bigint": "15000"
+                },
+                "obligationId": "0xe023f721c3469fc6f53daf3ba9406b19f00d9741ba8a95193debd1087e9230a3"
+              },
+              "eventName": "ObligationAccepted",
+              "kernel": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+              "logIndex": 0,
+              "transactionHash": "0x9075ae60464f61ac5456f6c9a57b655bb9bc31ffb6789098eff7cfe9ab31c84c"
+            },
+            "outcome": {
+              "amountUnits": "15000",
+              "asset": "0x456569838f1d43009a91eba4263147afd7233483",
+              "decimals": 6,
+              "entries": [
+                {
+                  "account": "Supplier service expense",
+                  "amountUnits": "15000",
+                  "category": "supplier_service_expense",
+                  "direction": "debit"
+                },
+                {
+                  "account": "Accepted supplier payable",
+                  "amountUnits": "15000",
+                  "category": "supplier_service_expense",
+                  "direction": "credit"
+                }
+              ]
+            },
+            "payloadHash": "0x88e73778570b58f1ab9678fa6da5b859ce715a26c118e28e9fc0082caffea7c9",
+            "policy": {
+              "reasonCode": "supplier_obligation_accepted_payable",
+              "version": "enterprise-controller-v1"
+            },
+            "previousHash": "0x524b540c4dfc1b5ee479793ea5d7f6a156fc6b7603895247c2c212a2c9261713",
+            "recordedAt": 1796863643,
+            "sequence": 5,
+            "walletSignature": {
+              "scheme": "eip191",
+              "signature": "0x13fb9ebc573bbf9e637f99583e1502c68744a6c2abc94048d1701f9bd7d5ddbf71357c5bdc5766af014be7df0800affdccff1181473a98dd9ab7eb60c5d6306f1b",
+              "signedPayloadHash": "0x88e73778570b58f1ab9678fa6da5b859ce715a26c118e28e9fc0082caffea7c9",
+              "signer": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42"
+            }
+          },
+          "journalEntries": [
+            {
+              "id": "financial:55ff01d0-f85b-49c5-b063-70d86c389e0a:0",
+              "account": "Supplier service expense",
+              "direction": "debit",
+              "amountUnits": "15000",
+              "category": "supplier_service_expense"
+            },
+            {
+              "id": "financial:55ff01d0-f85b-49c5-b063-70d86c389e0a:1",
+              "account": "Accepted supplier payable",
+              "direction": "credit",
+              "amountUnits": "15000",
+              "category": "supplier_service_expense"
+            }
+          ]
+        },
+        {
+          "id": "financial:fbec9e05-ab4f-4575-bd1d-dc4d46f69b6c",
+          "business_id": 3,
+          "sequence": 4,
+          "policy_version": "enterprise-controller-v1",
+          "input_digest": "0x19d9dc7f13eacfdee9c0547352e9eb33a9647264830da5844c28cc33319077ac",
+          "reason_code": "supplier_obligation_accepted_receivable",
+          "action_json": "{\"type\":\"recognize_accepted_supplier_obligation\",\"role\":\"creditor\",\"purchaseId\":\"0x151f3c3dd19d99b5bb8bde342df728baad9162fb2a8166ed391a6c07a44711a0\",\"counterpartyBusinessId\":2,\"serviceId\":\"assurance-check\",\"jobId\":\"abe50caf-a5ec-413a-b33a-5a33113c054b\",\"artifactDigest\":\"c577cb038ba57ba854f7992e810eaff4bdd2021d3464c16faf7a58a50b870ce9\"}",
+          "signer": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+          "previous_hash": "0x9d29bfd45b92c73b2aa91312c4ce1c6f93a17ad59ff196cf252d4970b2999453",
+          "record_hash": "0x524b540c4dfc1b5ee479793ea5d7f6a156fc6b7603895247c2c212a2c9261713",
+          "created_at": "2026-12-10T00:47:22.044Z",
+          "chain_id": 44005,
+          "source_tx": "0x7abd9d5ff0f11e787dbfac0768eaa0589f51749e912d691ef986c910c3790ace",
+          "source_log_index": 0,
+          "source_event_name": "ObligationAccepted",
+          "source_event_json": "{\"obligationId\":\"0x151f3c3dd19d99b5bb8bde342df728baad9162fb2a8166ed391a6c07a44711a0\",\"amount\":\"25000\"}",
+          "signature": "0x0fa629eeab3538841a3cbf0280547725ecf26552df24ae3e2b35abd75bcd824a5789e5b092b30e5dba7a44691978bc409fac10bd1fe7bea5db80ff30e99eb4391c",
+          "payload_json": "{\"action\":{\"artifactDigest\":\"c577cb038ba57ba854f7992e810eaff4bdd2021d3464c16faf7a58a50b870ce9\",\"counterpartyBusinessId\":2,\"jobId\":\"abe50caf-a5ec-413a-b33a-5a33113c054b\",\"purchaseId\":\"0x151f3c3dd19d99b5bb8bde342df728baad9162fb2a8166ed391a6c07a44711a0\",\"role\":\"creditor\",\"serviceId\":\"assurance-check\",\"type\":\"recognize_accepted_supplier_obligation\"},\"enterpriseId\":\"3\",\"hash\":\"0x524b540c4dfc1b5ee479793ea5d7f6a156fc6b7603895247c2c212a2c9261713\",\"input\":{\"blockHash\":\"0x010eff925b28db4ea57ec85b1a1ededaf0f47ef727b058565e5cc89aad3b9d2f\",\"blockNumber\":5324585,\"chainId\":44005,\"digest\":\"0x19d9dc7f13eacfdee9c0547352e9eb33a9647264830da5844c28cc33319077ac\",\"event\":{\"amount\":{\"$bigint\":\"25000\"},\"obligationId\":\"0x151f3c3dd19d99b5bb8bde342df728baad9162fb2a8166ed391a6c07a44711a0\"},\"eventName\":\"ObligationAccepted\",\"kernel\":\"0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2\",\"logIndex\":0,\"transactionHash\":\"0x7abd9d5ff0f11e787dbfac0768eaa0589f51749e912d691ef986c910c3790ace\"},\"outcome\":{\"amountUnits\":\"25000\",\"asset\":\"0x456569838f1d43009a91eba4263147afd7233483\",\"decimals\":6,\"entries\":[{\"account\":\"Accepted supplier receivable\",\"amountUnits\":\"25000\",\"category\":\"supplier_service_revenue\",\"direction\":\"debit\"},{\"account\":\"Supplier service revenue\",\"amountUnits\":\"25000\",\"category\":\"supplier_service_revenue\",\"direction\":\"credit\"}]},\"payloadHash\":\"0xb169a21c9394a1e1fe4297a7eb3cbc66f2df3fef06f133b48b31b1d5b27542f0\",\"policy\":{\"reasonCode\":\"supplier_obligation_accepted_receivable\",\"version\":\"enterprise-controller-v1\"},\"previousHash\":\"0x9d29bfd45b92c73b2aa91312c4ce1c6f93a17ad59ff196cf252d4970b2999453\",\"recordedAt\":1796863639,\"sequence\":4,\"walletSignature\":{\"scheme\":\"eip191\",\"signature\":\"0x0fa629eeab3538841a3cbf0280547725ecf26552df24ae3e2b35abd75bcd824a5789e5b092b30e5dba7a44691978bc409fac10bd1fe7bea5db80ff30e99eb4391c\",\"signedPayloadHash\":\"0xb169a21c9394a1e1fe4297a7eb3cbc66f2df3fef06f133b48b31b1d5b27542f0\",\"signer\":\"0xf4a51288b9e6f5a04d467154a053c843a84bfd42\"}}",
+          "action": {
+            "type": "recognize_accepted_supplier_obligation",
+            "role": "creditor",
+            "purchaseId": "0x151f3c3dd19d99b5bb8bde342df728baad9162fb2a8166ed391a6c07a44711a0",
+            "counterpartyBusinessId": 2,
+            "serviceId": "assurance-check",
+            "jobId": "abe50caf-a5ec-413a-b33a-5a33113c054b",
+            "artifactDigest": "c577cb038ba57ba854f7992e810eaff4bdd2021d3464c16faf7a58a50b870ce9"
+          },
+          "event": {
+            "obligationId": "0x151f3c3dd19d99b5bb8bde342df728baad9162fb2a8166ed391a6c07a44711a0",
+            "amount": "25000"
+          },
+          "payload": {
+            "action": {
+              "artifactDigest": "c577cb038ba57ba854f7992e810eaff4bdd2021d3464c16faf7a58a50b870ce9",
+              "counterpartyBusinessId": 2,
+              "jobId": "abe50caf-a5ec-413a-b33a-5a33113c054b",
+              "purchaseId": "0x151f3c3dd19d99b5bb8bde342df728baad9162fb2a8166ed391a6c07a44711a0",
+              "role": "creditor",
+              "serviceId": "assurance-check",
+              "type": "recognize_accepted_supplier_obligation"
+            },
+            "enterpriseId": "3",
+            "hash": "0x524b540c4dfc1b5ee479793ea5d7f6a156fc6b7603895247c2c212a2c9261713",
+            "input": {
+              "blockHash": "0x010eff925b28db4ea57ec85b1a1ededaf0f47ef727b058565e5cc89aad3b9d2f",
+              "blockNumber": 5324585,
+              "chainId": 44005,
+              "digest": "0x19d9dc7f13eacfdee9c0547352e9eb33a9647264830da5844c28cc33319077ac",
+              "event": {
+                "amount": {
+                  "$bigint": "25000"
+                },
+                "obligationId": "0x151f3c3dd19d99b5bb8bde342df728baad9162fb2a8166ed391a6c07a44711a0"
+              },
+              "eventName": "ObligationAccepted",
+              "kernel": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+              "logIndex": 0,
+              "transactionHash": "0x7abd9d5ff0f11e787dbfac0768eaa0589f51749e912d691ef986c910c3790ace"
+            },
+            "outcome": {
+              "amountUnits": "25000",
+              "asset": "0x456569838f1d43009a91eba4263147afd7233483",
+              "decimals": 6,
+              "entries": [
+                {
+                  "account": "Accepted supplier receivable",
+                  "amountUnits": "25000",
+                  "category": "supplier_service_revenue",
+                  "direction": "debit"
+                },
+                {
+                  "account": "Supplier service revenue",
+                  "amountUnits": "25000",
+                  "category": "supplier_service_revenue",
+                  "direction": "credit"
+                }
+              ]
+            },
+            "payloadHash": "0xb169a21c9394a1e1fe4297a7eb3cbc66f2df3fef06f133b48b31b1d5b27542f0",
+            "policy": {
+              "reasonCode": "supplier_obligation_accepted_receivable",
+              "version": "enterprise-controller-v1"
+            },
+            "previousHash": "0x9d29bfd45b92c73b2aa91312c4ce1c6f93a17ad59ff196cf252d4970b2999453",
+            "recordedAt": 1796863639,
+            "sequence": 4,
+            "walletSignature": {
+              "scheme": "eip191",
+              "signature": "0x0fa629eeab3538841a3cbf0280547725ecf26552df24ae3e2b35abd75bcd824a5789e5b092b30e5dba7a44691978bc409fac10bd1fe7bea5db80ff30e99eb4391c",
+              "signedPayloadHash": "0xb169a21c9394a1e1fe4297a7eb3cbc66f2df3fef06f133b48b31b1d5b27542f0",
+              "signer": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42"
+            }
+          },
+          "journalEntries": [
+            {
+              "id": "financial:fbec9e05-ab4f-4575-bd1d-dc4d46f69b6c:0",
+              "account": "Accepted supplier receivable",
+              "direction": "debit",
+              "amountUnits": "25000",
+              "category": "supplier_service_revenue"
+            },
+            {
+              "id": "financial:fbec9e05-ab4f-4575-bd1d-dc4d46f69b6c:1",
+              "account": "Supplier service revenue",
+              "direction": "credit",
+              "amountUnits": "25000",
+              "category": "supplier_service_revenue"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

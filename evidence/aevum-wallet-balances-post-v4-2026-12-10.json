@@ -1,0 +1,100 @@
+{
+  "checkedAt": "2026-12-10T00:24:28.462Z",
+  "chainId": 44005,
+  "observedBlock": 5323823,
+  "rpc": "https://rpc-test.qday.info",
+  "token": "0x456569838f1d43009a91eba4263147afd7233483",
+  "tokenDecimals": 6,
+  "gasToken": "tQDAY",
+  "gasTokenDecimals": 18,
+  "accounts": [
+    {
+      "label": "Deployer",
+      "address": "0xe7ddfc3244c1fe0a619a7a8b763d872b9154313b",
+      "nativeWei": "4299912605292344752",
+      "nativeTQDAY": "4.299912605292344752",
+      "tUSD8BaseUnits": "670000",
+      "tUSD8": "0.67"
+    },
+    {
+      "label": "Business A owner",
+      "address": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+      "nativeWei": "99002540179816296",
+      "nativeTQDAY": "0.099002540179816296",
+      "tUSD8BaseUnits": "0",
+      "tUSD8": "0"
+    },
+    {
+      "label": "Business B owner",
+      "address": "0x2876ac3b9b8a2b87c77c5f435d61c0427a020273",
+      "nativeWei": "99519091388335960",
+      "nativeTQDAY": "0.09951909138833596",
+      "tUSD8BaseUnits": "0",
+      "tUSD8": "0"
+    },
+    {
+      "label": "Business C owner",
+      "address": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+      "nativeWei": "99501893786163808",
+      "nativeTQDAY": "0.099501893786163808",
+      "tUSD8BaseUnits": "0",
+      "tUSD8": "0"
+    },
+    {
+      "label": "Business A vault",
+      "address": "0x82167c889538194a908605bcc485486b4ea458c6",
+      "nativeWei": "0",
+      "nativeTQDAY": "0",
+      "tUSD8BaseUnits": "100000",
+      "tUSD8": "0.1"
+    },
+    {
+      "label": "Business B vault",
+      "address": "0x622d9d5b2de7ec3ee7f4cf487bb396bf766a7eee",
+      "nativeWei": "0",
+      "nativeTQDAY": "0",
+      "tUSD8BaseUnits": "20000",
+      "tUSD8": "0.02"
+    },
+    {
+      "label": "Business C vault",
+      "address": "0x4646fa7dfc1362cc2c9c9cb6a7aa53caae0f2fda",
+      "nativeWei": "0",
+      "nativeTQDAY": "0",
+      "tUSD8BaseUnits": "30000",
+      "tUSD8": "0.03"
+    },
+    {
+      "label": "Active kernel",
+      "address": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+      "nativeWei": "0",
+      "nativeTQDAY": "0",
+      "tUSD8BaseUnits": "0",
+      "tUSD8": "0"
+    },
+    {
+      "label": "Customer",
+      "address": "0x9ee56b65c32bfefc6276e4a4a54de9d2b08a6db0",
+      "nativeWei": "99030071788296952",
+      "nativeTQDAY": "0.099030071788296952",
+      "tUSD8BaseUnits": "10000",
+      "tUSD8": "0.01"
+    },
+    {
+      "label": "Superseded V1 kernel",
+      "address": "0x93464de433e85db3e0cee486e1a7e72293fcda1f",
+      "nativeWei": "0",
+      "nativeTQDAY": "0",
+      "tUSD8BaseUnits": "0",
+      "tUSD8": "0"
+    },
+    {
+      "label": "Existing relayer wallet",
+      "address": "0x17a38d085e5a3b20e626f3e0f3a489b0da1434c5",
+      "nativeWei": "0",
+      "nativeTQDAY": "0",
+      "tUSD8BaseUnits": "0",
+      "tUSD8": "0"
+    }
+  ]
+}

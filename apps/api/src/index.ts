@@ -1,7 +1,7 @@
 import { decodeEventLog, decodeFunctionData, decodeFunctionResult, encodeFunctionData, hashTypedData, keccak256, recoverMessageAddress, stringToHex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { runAssurance, runNormalization, runOperatingReport, SERVICE_VERSIONS, type ServiceArtifact } from "@mercery/workers";
-import { canonicalJson, createDecisionRecord, decisionSignaturePayload, type DecisionBody } from "@mercery/commerce";
+import { canonicalJson, createDecisionRecord, decisionSignaturePayload, type DecisionBody, type DecisionRecord } from "@mercery/commerce";
 
 interface Env {
   DB?: D1Database;
@@ -355,6 +355,18 @@ async function readIdempotency(db: D1Database, actor: string, key: string) {
     .bind(actor, key).first<IdempotencyRow>();
 }
 
+async function releaseJobExecution(db: D1Database, jobId: string, actor: string, key: string, requestDigest: string, leaseOwner: string) {
+  const timestamp = now();
+  await db.batch([
+    db.prepare(`UPDATE jobs SET state=CASE WHEN state='running' THEN 'queued' ELSE state END,
+      lease_owner=NULL,lease_until=NULL,updated_at=? WHERE id=? AND lease_owner=? AND state!='completed'`)
+      .bind(timestamp, jobId, leaseOwner),
+    db.prepare(`UPDATE idempotency_keys SET lease_owner=NULL,lease_until=?,updated_at=?
+      WHERE actor=? AND key=? AND request_digest=? AND state='processing' AND lease_owner=?`)
+      .bind(timestamp, timestamp, actor, key, requestDigest, leaseOwner)
+  ]);
+}
+
 type FinancialLineRequest = { account?: string; direction?: "debit" | "credit"; amountUnits?: string; category?: string };
 type FinancialRecordRequest = {
   businessId?: number;
@@ -656,10 +668,109 @@ async function tokenBalanceAt(env: Env, address: string, blockTag: string): Prom
   return BigInt(decodeFunctionResult({ abi: tokenBalanceAbi, functionName: "balanceOf", data: result }));
 }
 
+async function verifyFinancialReadModel(db: D1Database, env: Env, businessId: number, owner: string) {
+  const head = await db.prepare("SELECT sequence,last_hash,owner_address FROM financial_chain_heads WHERE business_id=?")
+    .bind(businessId).first<{ sequence: number; last_hash: string | null; owner_address: string }>();
+  if (!head || head.sequence === 0) {
+    const count = await db.prepare("SELECT count(*) AS count FROM decision_records WHERE business_id=? AND sequence>0")
+      .bind(businessId).first<{ count: number }>();
+    if (Number(count?.count ?? 0) !== 0) throw new ApiError(503, "financial_record_integrity_failure", "no_head_records");
+    return;
+  }
+  if (head.sequence > 10_000 || head.owner_address.toLowerCase() !== owner.toLowerCase()) throw new ApiError(503, "financial_record_integrity_failure", "head_owner_or_limit");
+  const records = await db.prepare(`SELECT id,business_id,sequence,policy_version,input_digest,reason_code,action_json,signer,previous_hash,record_hash,
+    owner_address,chain_id,source_tx,source_log_index,source_event_name,signature,payload_json
+    FROM decision_records WHERE business_id=? AND sequence>0 ORDER BY sequence ASC LIMIT 10001`).bind(businessId)
+    .all<{ id: string; business_id: number; sequence: number; policy_version: string; input_digest: string; reason_code: string; action_json: string;
+      signer: string; previous_hash: string | null; record_hash: string; owner_address: string | null; chain_id: number | null; source_tx: string | null;
+      source_log_index: number | null; source_event_name: string | null; signature: string | null; payload_json: string | null }>();
+  if (records.results.length !== head.sequence) throw new ApiError(503, "financial_record_integrity_failure", "record_count");
+  const ids = records.results.map(row => row.id);
+  const entriesByRecord = new Map<string, { id: string; decision_id: string; account: string; direction: string; amount_units: string; category: string;
+    owner_address: string | null; asset_address: string | null; decimals: number | null; chain_id: number | null; source_tx: string | null;
+    source_log_index: number | null; source_event_name: string | null }[]>();
+  for (let offset = 0; offset < ids.length; offset += 200) {
+    const pageIds = ids.slice(offset, offset + 200);
+    const entries = await db.prepare(`SELECT id,decision_id,account,direction,amount_units,category,owner_address,asset_address,decimals,chain_id,source_tx,
+      source_log_index,source_event_name FROM journal_entries WHERE business_id=? AND decision_id IN (${pageIds.map(() => "?").join(",")}) ORDER BY decision_id,id`)
+      .bind(businessId, ...pageIds).all<{ id: string; decision_id: string; account: string; direction: string; amount_units: string; category: string;
+        owner_address: string | null; asset_address: string | null; decimals: number | null; chain_id: number | null; source_tx: string | null;
+        source_log_index: number | null; source_event_name: string | null }>();
+    for (const entry of entries.results) {
+      const list = entriesByRecord.get(entry.decision_id) ?? [];
+      list.push(entry); entriesByRecord.set(entry.decision_id, list);
+    }
+  }
+  let previousHash: string | null = null;
+  for (let index = 0; index < records.results.length; index++) {
+    const row = records.results[index];
+    if (Number(row.sequence) !== index + 1) throw new ApiError(503, "financial_record_integrity_failure", "sequence");
+    if ((row.previous_hash?.toLowerCase() ?? null) !== (previousHash?.toLowerCase() ?? null)) {
+      throw new ApiError(503, "financial_record_integrity_failure", "previous_hash");
+    }
+    let record: DecisionRecord;
+    try { record = JSON.parse(row.payload_json ?? "") as DecisionRecord; }
+    catch { throw new ApiError(503, "financial_record_integrity_failure", "payload_parse"); }
+    const signature = record.walletSignature;
+    if (!signature || signature.scheme !== "eip191" || !row.signature || signature.signature !== row.signature
+      || signature.signer.toLowerCase() !== owner.toLowerCase() || row.signer.toLowerCase() !== owner.toLowerCase()
+      || row.owner_address?.toLowerCase() !== owner.toLowerCase() || row.business_id !== businessId
+      || row.chain_id !== Number(env.CHAIN_ID)
+      || row.sequence !== record.sequence || (row.previous_hash?.toLowerCase() ?? null) !== (record.previousHash?.toLowerCase() ?? null)
+      || row.record_hash.toLowerCase() !== record.hash.toLowerCase() || row.policy_version !== String((record.policy as { version?: unknown })?.version)
+      || row.input_digest.toLowerCase() !== String((record.input as { digest?: unknown })?.digest).toLowerCase()
+      || row.reason_code !== String((record.policy as { reasonCode?: unknown })?.reasonCode)
+      || row.source_tx?.toLowerCase() !== String((record.input as { transactionHash?: unknown })?.transactionHash).toLowerCase()
+      || row.source_log_index !== Number((record.input as { logIndex?: unknown })?.logIndex)
+      || row.source_event_name !== String((record.input as { eventName?: unknown })?.eventName)) {
+      throw new ApiError(503, "financial_record_integrity_failure", "row_payload_binding");
+    }
+    let recomputed: DecisionRecord;
+    try {
+      const body: DecisionBody = { enterpriseId: record.enterpriseId, sequence: record.sequence, previousHash: record.previousHash,
+        recordedAt: record.recordedAt, policy: record.policy, input: record.input, action: record.action, outcome: record.outcome };
+      recomputed = await createDecisionRecord(body, signature);
+      const recovered = (await recoverMessageAddress({ message: decisionSignaturePayload({ payloadHash: recomputed.payloadHash }),
+        signature: signature.signature as `0x${string}` })).toLowerCase();
+      if (recovered !== owner.toLowerCase() || recomputed.hash.toLowerCase() !== record.hash.toLowerCase()
+        || recomputed.payloadHash.toLowerCase() !== record.payloadHash.toLowerCase()) throw new Error("signature or digest mismatch");
+    } catch { throw new ApiError(503, "financial_record_integrity_failure", "record_signature_or_hash"); }
+
+    const recordEntries = (entriesByRecord.get(row.id) ?? []).slice().sort((a, b) => {
+      const ai = Number(a.id.slice(a.id.lastIndexOf(":") + 1)); const bi = Number(b.id.slice(b.id.lastIndexOf(":") + 1));
+      return ai - bi;
+    });
+    const signedEntries = (record.outcome as { entries?: unknown[]; amountUnits?: string }).entries;
+    if (!Array.isArray(signedEntries) || signedEntries.length !== recordEntries.length || signedEntries.length < 2) {
+      throw new ApiError(503, "financial_record_integrity_failure", "journal_count");
+    }
+    const journal = recordEntries.map(entry => ({ account: entry.account, direction: entry.direction, amountUnits: entry.amount_units, category: entry.category }));
+    if (canonicalJson(journal) !== canonicalJson(signedEntries) || recordEntries.some(entry => entry.owner_address?.toLowerCase() !== owner.toLowerCase()
+      || entry.asset_address?.toLowerCase() !== env.TOKEN_ADDRESS.toLowerCase() || entry.decimals !== 6 || entry.chain_id !== Number(env.CHAIN_ID)
+      || entry.source_tx?.toLowerCase() !== row.source_tx?.toLowerCase() || entry.source_log_index !== row.source_log_index
+      || entry.source_event_name !== row.source_event_name)) throw new ApiError(503, "financial_record_integrity_failure", "journal_binding");
+    let debit = 0n; let credit = 0n;
+    for (const entry of recordEntries) {
+      if (!/^[1-9][0-9]{0,77}$/.test(entry.amount_units)) throw new ApiError(503, "financial_record_integrity_failure", "journal_amount_format");
+      if (entry.direction === "debit") debit += BigInt(entry.amount_units);
+      else if (entry.direction === "credit") credit += BigInt(entry.amount_units);
+      else throw new ApiError(503, "financial_record_integrity_failure", "journal_direction");
+    }
+    if (debit !== credit || String((record.outcome as { amountUnits?: unknown }).amountUnits) !== debit.toString()) {
+      throw new ApiError(503, "financial_record_integrity_failure", "journal_balance_or_amount");
+    }
+    previousHash = record.hash;
+  }
+  if (head.sequence !== records.results.at(-1)?.sequence || head.last_hash?.toLowerCase() !== previousHash?.toLowerCase()) {
+    throw new ApiError(503, "financial_record_integrity_failure", "head_hash");
+  }
+}
+
 async function listFinancialRecords(request: Request, env: Env) {
   const db = requireDb(env); const principal = await authenticate(request, env);
   const params = new URL(request.url).searchParams; const businessId = Number(params.get("businessId"));
-  await businessForOwner(env, businessId, principal.walletAddress);
+  const business = await businessForOwner(env, businessId, principal.walletAddress);
+  await verifyFinancialReadModel(db, env, businessId, business.owner);
   const rows = await db.prepare(`SELECT id,business_id,sequence,policy_version,input_digest,reason_code,action_json,signer,previous_hash,record_hash,created_at,
     chain_id,source_tx,source_log_index,source_event_name,source_event_json,signature,payload_json
     FROM decision_records WHERE business_id=? AND sequence>0 ORDER BY sequence DESC LIMIT 250`).bind(businessId)
@@ -676,7 +787,8 @@ async function listFinancialRecords(request: Request, env: Env) {
 async function financialReport(request: Request, env: Env) {
   const db = requireDb(env); const principal = await authenticate(request, env);
   const params = new URL(request.url).searchParams; const businessId = Number(params.get("businessId"));
-  await businessForOwner(env, businessId, principal.walletAddress);
+  const business = await businessForOwner(env, businessId, principal.walletAddress);
+  await verifyFinancialReadModel(db, env, businessId, business.owner);
   const from = params.get("from"); const to = params.get("to");
   if ((from && !Number.isFinite(Date.parse(from))) || (to && !Number.isFinite(Date.parse(to)))) throw new ApiError(400, "invalid_report_date");
   if (from && to && from > to) throw new ApiError(400, "invalid_report_range");
@@ -708,6 +820,37 @@ async function financialReport(request: Request, env: Env) {
 
 type ApprovalTerms = { debtorBusinessId?: number; creditorBusinessId?: number; amountUnits?: string; serviceId?: string; inputHash?: string;
   immediate?: boolean; acceptBy?: number; deliveryDeadline?: number; acceptanceWindow?: number; dueDate?: number };
+
+type StoredApprovalRow = { id: string; business_id: number; owner_address: string; requester_address: string; policy_version: string;
+  policy_digest: string; input_digest: string; input_payload: string | null; reason_code: string; terms_json: string; terms_digest: string;
+  approval_digest: string; status: string; approver_address: string | null; approval_signature: string | null };
+
+async function verifyStoredApproval(row: StoredApprovalRow): Promise<ApprovalTerms> {
+  const terms = parseJsonField(row.terms_json) as ApprovalTerms | null;
+  if (!terms || !Number.isSafeInteger(terms.acceptBy) || !Number.isSafeInteger(terms.deliveryDeadline) || !Number.isSafeInteger(terms.dueDate)) {
+    throw new ApiError(503, "approval_record_integrity_failure");
+  }
+  const computedTermsDigest = `0x${await digest(canonicalJson(terms))}`;
+  if (computedTermsDigest.toLowerCase() !== row.terms_digest.toLowerCase()
+    || (row.input_payload !== null && keccak256(stringToHex(row.input_payload)).toLowerCase() !== row.input_digest.toLowerCase())) {
+    throw new ApiError(503, "approval_record_integrity_failure");
+  }
+  const computedApprovalDigest = `0x${await digest(canonicalJson({ requestId: row.id, businessId: row.business_id,
+    ownerAddress: row.owner_address.toLowerCase(), requesterAddress: row.requester_address.toLowerCase(), policyVersion: row.policy_version,
+    policyDigest: row.policy_digest.toLowerCase(), inputDigest: row.input_digest.toLowerCase(), inputPayload: row.input_payload,
+    reasonCode: row.reason_code, termsDigest: computedTermsDigest }))}`;
+  if (computedApprovalDigest.toLowerCase() !== row.approval_digest.toLowerCase()) throw new ApiError(503, "approval_record_integrity_failure");
+  if (row.status === "approved") {
+    if (!row.approver_address || !row.approval_signature || row.approver_address.toLowerCase() !== row.owner_address.toLowerCase()) {
+      throw new ApiError(503, "approval_record_integrity_failure");
+    }
+    let signer: string;
+    try { signer = (await recoverMessageAddress({ message: `MERCERY_POLICY_APPROVAL_V1:${row.approval_digest}`, signature: row.approval_signature as `0x${string}` })).toLowerCase(); }
+    catch { throw new ApiError(503, "approval_record_integrity_failure"); }
+    if (signer !== row.owner_address.toLowerCase()) throw new ApiError(503, "approval_record_integrity_failure");
+  } else if (row.status !== "pending") throw new ApiError(503, "approval_record_integrity_failure");
+  return terms;
+}
 
 async function createOwnerApprovalRequest(request: Request, env: Env, origin: string): Promise<Response> {
   const db = requireDb(env); const principal = await authenticate(request, env); const key = requireIdempotencyKey(request);
@@ -746,6 +889,7 @@ async function createOwnerApprovalRequest(request: Request, env: Env, origin: st
   if (claim.kind === "complete") return json(claim.response, 200, origin);
   if (claim.kind === "busy") return json({ approvalRequestId: claim.row.resource_id, state: "processing", retryAfterSeconds: 2 }, 202, origin);
   try {
+    if ((terms.acceptBy ?? 0) <= Math.floor(Date.now() / 1000)) throw new ApiError(409, "approval_terms_expired");
     const requestId = claim.row.resource_id;
     const approvalDigest = `0x${await digest(canonicalJson({ requestId, businessId, ownerAddress: owner, requesterAddress: principal.walletAddress,
       policyVersion: body.policyVersion, policyDigest, inputDigest,
@@ -781,11 +925,17 @@ async function listOwnerApprovalRequests(request: Request, env: Env) {
   if (!Number.isSafeInteger(businessId) || businessId < 1) throw new ApiError(400, "invalid_business_id");
   const business = await readKernelTuple(env, "businesses", [BigInt(businessId)]);
   const owner = String(business[0]).toLowerCase();
+  if (owner === `0x${"0".repeat(40)}`) throw new ApiError(404, "business_not_found");
   const rows = await db.prepare(`SELECT id,business_id,owner_address,requester_address,policy_version,policy_digest,input_digest,input_payload,reason_code,terms_json,terms_digest,
     approval_digest,status,approver_address,approval_signature,approved_at,created_at,updated_at FROM owner_approval_requests
     WHERE business_id=? AND (lower(owner_address)=? OR lower(requester_address)=?) ORDER BY created_at DESC LIMIT 250`)
-    .bind(businessId, principal.walletAddress, principal.walletAddress).all<Record<string, unknown> & { terms_json: string }>();
-  return { businessId, requests: rows.results.map(row => ({ ...row, inputPayload: row.input_payload ?? null, terms: parseJsonField(row.terms_json) })) };
+    .bind(businessId, principal.walletAddress, principal.walletAddress).all<StoredApprovalRow & Record<string, unknown>>();
+  const requests = [];
+  for (const row of rows.results) {
+    const terms = await verifyStoredApproval(row);
+    requests.push({ ...row, inputPayload: row.input_payload, terms });
+  }
+  return { businessId, requests };
 }
 
 async function approveOwnerApprovalRequest(requestId: string, request: Request, env: Env, origin: string): Promise<Response> {
@@ -797,13 +947,16 @@ async function approveOwnerApprovalRequest(requestId: string, request: Request, 
     throw new ApiError(400, "invalid_approval_signature_request");
   }
   const submittedApprovalDigest = body.approvalDigest!.toLowerCase();
-  const row = await db.prepare(`SELECT id,business_id,owner_address,terms_digest,approval_digest,status FROM owner_approval_requests WHERE id=?`)
-    .bind(requestId).first<{ id: string; business_id: number; owner_address: string; terms_digest: string; approval_digest: string; status: string }>();
+  const row = await db.prepare(`SELECT id,business_id,owner_address,requester_address,policy_version,policy_digest,input_digest,input_payload,reason_code,terms_json,
+    terms_digest,approval_digest,status,approver_address,approval_signature FROM owner_approval_requests WHERE id=?`)
+    .bind(requestId).first<StoredApprovalRow>();
   if (!row) throw new ApiError(404, "approval_request_not_found");
   await businessForOwner(env, row.business_id, principal.walletAddress);
+  const terms = await verifyStoredApproval(row);
   if (row.owner_address.toLowerCase() !== principal.walletAddress || row.approval_digest.toLowerCase() !== submittedApprovalDigest) {
     throw new ApiError(409, "approval_digest_or_owner_mismatch");
   }
+  if (row.status === "pending" && (terms.acceptBy ?? 0) <= Math.floor(Date.now() / 1000)) throw new ApiError(409, "approval_terms_expired");
   const requestDigest = await digest(`POST\n/v1/approvals/${requestId}/approve\n${raw}`);
   const claim = await claimIdempotency(db, principal.userId, key, requestDigest, requestId);
   if (claim.kind === "complete") return json(claim.response, 200, origin);
@@ -863,7 +1016,7 @@ async function reportJob(request: Request, env: Env, origin: string): Promise<Re
   }
   const requestDigest = await digest(`POST\n/v1/jobs/report\n${raw}`);
   const lease = await claimIdempotency(db, principal.userId, key, requestDigest, id());
-  if (lease.kind === "complete") return await renderStoredReport(db, lease.response, origin);
+  if (lease.kind === "complete") return await renderStoredReport(db, lease.response, principal, origin);
   if (lease.kind === "busy") return json({ jobId: lease.row.resource_id, state: "in_progress", retryAfterSeconds: 2 }, 202, origin);
 
   const jobId = lease.row.resource_id;
@@ -881,8 +1034,14 @@ async function reportJob(request: Request, env: Env, origin: string): Promise<Re
     WHERE j.id=? AND t.user_id=? AND lower(t.wallet_address)=?`).bind(jobId, principal.userId, principal.walletAddress).first<JobRow>();
   const savedInput = await db.prepare("SELECT user_id,owner_address,input_text,input_type FROM job_inputs WHERE job_id=?").bind(jobId).first<{ user_id: string; owner_address: string; input_text: string; input_type: "csv" | "json" }>();
   if (!job || !savedInput || savedInput.user_id !== principal.userId || job.input_digest !== inputDigest) throw new ApiError(409, "job_recovery_payload_mismatch");
-  const response = await executeReportJob(db, env, principal, job, savedInput, lease.leaseOwner, lease.leaseUntil);
-  if (response.state === "completed") return await renderStoredReport(db, response, origin);
+  let response: Record<string, unknown>;
+  try {
+    response = await executeReportJob(db, env, principal, job, savedInput, lease.leaseOwner, lease.leaseUntil);
+  } catch (error) {
+    await releaseJobExecution(db, job.id, principal.userId, key, requestDigest, lease.leaseOwner);
+    throw error;
+  }
+  if (response.state === "completed") return await renderStoredReport(db, response, principal, origin);
   return json(response, 202, origin);
 }
 
@@ -1059,8 +1218,9 @@ async function serviceJob(request: Request, env: Env, origin: string): Promise<R
   const requestDigest = await digest(`POST\n/v1/jobs/service\n${raw}`);
   const candidateJobId = id();
   const claim = await claimIdempotency(db, principal.userId, key, requestDigest, candidateJobId);
-  if (claim.kind === "complete") return json(claim.response, 200, origin);
+  if (claim.kind === "complete") return json(withServiceArtifactUrl(claim.response), 200, origin);
   if (claim.kind === "busy") return json(servicePending(claim.row.resource_id, normalizedBody.orderId, body.serviceId), 202, origin);
+  let activeJobId = claim.row.resource_id;
 
   try {
     // The idempotency key is claimed before network work, but the on-chain funding proof must pass before a job is persisted or an adapter runs.
@@ -1086,6 +1246,7 @@ async function serviceJob(request: Request, env: Env, origin: string): Promise<R
     if (mapping.payer_address.toLowerCase() !== principal.walletAddress || mapping.service_id !== body.serviceId || mapping.input_digest !== inputDigest
       || mapping.funding_tx_hash.toLowerCase() !== normalizedBody.fundingTxHash) throw new ApiError(409, "order_already_bound_to_different_service_job");
     const jobId = mapping.job_id;
+    activeJobId = jobId;
     if (jobId !== candidateJobId) {
       await db.prepare(`UPDATE idempotency_keys SET resource_id=?,updated_at=? WHERE actor=? AND key=? AND request_digest=? AND lease_owner=?`)
         .bind(jobId, timestamp, principal.userId, key, requestDigest, claim.leaseOwner).run();
@@ -1105,9 +1266,7 @@ async function serviceJob(request: Request, env: Env, origin: string): Promise<R
     const result = await executeServiceJob(db, env, principal, job, saved, body.serviceId, normalizedBody, claim.leaseOwner, principal.userId, key, requestDigest);
     return json(result, result.state === "completed" ? 200 : 202, origin);
   } catch (error) {
-    await db.prepare(`UPDATE idempotency_keys SET lease_owner=NULL,lease_until=?,updated_at=?
-      WHERE actor=? AND key=? AND request_digest=? AND state='processing' AND lease_owner=?`)
-      .bind(now(), now(), principal.userId, key, requestDigest, claim.leaseOwner).run();
+    await releaseJobExecution(db, activeJobId, principal.userId, key, requestDigest, claim.leaseOwner);
     throw error;
   }
 }
@@ -1132,6 +1291,7 @@ async function supplierPurchaseJob(request: Request, env: Env, origin: string): 
   const claim = await claimIdempotency(db, principal.userId, key, requestDigest, jobIdCandidate);
   if (claim.kind === "complete") return json(claim.response, 200, origin);
   if (claim.kind === "busy") return json({ jobId: claim.row.resource_id, purchaseId, state: "in_progress", retryAfterSeconds: 2 }, 202, origin);
+  let activeJobId = claim.row.resource_id;
   try {
     const inputDigest = await digest(body.input);
     const existing = await db.prepare(`SELECT purchase_id,job_id,debtor_business_id,supplier_business_id,service_id,input_hash,input_digest,state
@@ -1140,6 +1300,7 @@ async function supplierPurchaseJob(request: Request, env: Env, origin: string): 
       existing?.delivery_hash ?? undefined);
     if (existing && (existing.input_digest !== inputDigest || existing.service_id !== purchase.serviceId)) throw new ApiError(409, "purchase_already_bound_to_different_job");
     const jobId = existing?.job_id ?? await persistSupplierPurchase(db, principal, purchase, body, inputDigest, jobIdCandidate);
+    activeJobId = jobId;
     if (jobId !== jobIdCandidate) await db.prepare(`UPDATE idempotency_keys SET resource_id=?,updated_at=? WHERE actor=? AND key=? AND request_digest=? AND lease_owner=?`)
       .bind(jobId, now(), principal.userId, key, requestDigest, claim.leaseOwner).run();
     const job = await db.prepare("SELECT * FROM jobs WHERE id=?").bind(jobId).first<JobRow>();
@@ -1150,8 +1311,7 @@ async function supplierPurchaseJob(request: Request, env: Env, origin: string): 
     const response = await executeSupplierPurchase(db, env, principal, job, saved, purchase, claim.leaseOwner, principal.userId, key, requestDigest);
     return json(response, response.state === "completed" ? 200 : 202, origin);
   } catch (error) {
-    await db.prepare(`UPDATE idempotency_keys SET lease_owner=NULL,lease_until=?,updated_at=? WHERE actor=? AND key=? AND request_digest=? AND state='processing' AND lease_owner=?`)
-      .bind(now(), now(), principal.userId, key, requestDigest, claim.leaseOwner).run();
+    await releaseJobExecution(db, activeJobId, principal.userId, key, requestDigest, claim.leaseOwner);
     throw error;
   }
 }
@@ -2049,6 +2209,7 @@ async function finalizeServiceDelivery(
     .bind(job.id).first<{ amount_units: string; block_number: number; block_hash: string; confirmations: number }>();
   const response = {
     jobId: job.id, orderId: requestBody.orderId, serviceId, serviceVersion: job.service_version_id, state: "completed",
+    artifactUrl: `/v1/artifacts/${encodeURIComponent(`${job.id}:result`)}`,
     inputDigest: job.input_digest, outputDigest: deliveryHash.slice(2),
     funding: { verified: true, chainId: Number(env.CHAIN_ID), transactionHash: requestBody.fundingTxHash, orderId: requestBody.orderId,
       quoteId: funding.quoteId, amountUnits: fundingRow?.amount_units ?? funding.amount.toString(), blockNumber: fundingRow?.block_number ?? Number(funding.blockNumber),
@@ -2084,16 +2245,27 @@ async function finalizeServiceDelivery(
 async function serviceResponse(db: D1Database, jobId: string) {
   const idem = await db.prepare("SELECT response_json FROM idempotency_keys WHERE resource_id=? AND state='completed' ORDER BY updated_at DESC LIMIT 1").bind(jobId).first<{ response_json: string | null }>();
   if (idem?.response_json) {
-    try { return JSON.parse(idem.response_json) as Record<string, unknown>; } catch { /* Rebuild metadata from persisted artifacts below. */ }
+    try { return withServiceArtifactUrl(JSON.parse(idem.response_json) as Record<string, unknown>); } catch { /* Rebuild metadata from persisted artifacts below. */ }
   }
   const job = await db.prepare("SELECT id,order_id,service_id,service_version_id,input_digest,output_digest,state,funding_tx_hash FROM jobs WHERE id=?").bind(jobId)
     .first<{ id: string; order_id: string | null; service_id: string | null; service_version_id: string; input_digest: string; output_digest: string | null; state: string; funding_tx_hash: string | null }>();
   if (!job || job.state !== "completed") throw new ApiError(503, "completed_service_job_unavailable");
   const artifacts = await db.prepare("SELECT id,content_type,digest,size_bytes FROM artifacts WHERE job_id=? ORDER BY id").bind(jobId).all<{ id: string; content_type: string; digest: string; size_bytes: number }>();
   const descriptors = artifacts.results.map(row => ({ id: row.id, name: row.id.endsWith(":result") ? "service-result.json" : row.id.split(":").slice(-1)[0], contentType: row.content_type, digest: row.digest, sizeBytes: row.size_bytes, artifactUrl: `/v1/artifacts/${encodeURIComponent(row.id)}` }));
-  return { jobId, orderId: job.order_id, serviceId: job.service_id, serviceVersion: job.service_version_id, state: "completed", inputDigest: job.input_digest,
+  return { jobId, orderId: job.order_id, serviceId: job.service_id, serviceVersion: job.service_version_id, state: "completed",
+    artifactUrl: `/v1/artifacts/${encodeURIComponent(`${jobId}:result`)}`, inputDigest: job.input_digest,
     outputDigest: job.output_digest, artifacts: descriptors, payoutStatus: "not_observed", payoutAsserted: false,
     payoutNote: "This API verifies order funding and runs the service; it does not observe or assert any supplier payout." };
+}
+
+function withServiceArtifactUrl(response: Record<string, unknown>) {
+  if (response.state !== "completed" || typeof response.jobId !== "string") return response;
+  const resultId = `${response.jobId}:result`;
+  const hasResult = Array.isArray(response.artifacts) && response.artifacts.some(item =>
+    Boolean(item) && typeof item === "object" && (item as Record<string, unknown>).id === resultId);
+  return hasResult || typeof response.artifactUrl === "string"
+    ? { ...response, artifactUrl: `/v1/artifacts/${encodeURIComponent(resultId)}` }
+    : response;
 }
 
 async function completeIdempotency(db: D1Database, actor: string, key: string, requestDigest: string, resourceId: string, leaseOwner: string, response: unknown) {
@@ -2118,11 +2290,12 @@ async function executeReportJob(db: D1Database, env: Env, principal: Principal, 
   if (result.inputDigest !== inputDigest) throw new ApiError(500, "job_input_digest_mismatch");
   const artifactId = artifactIdFor(job.id);
   const outputBody = JSON.stringify(result);
+  const artifactDigest = await digest(outputBody);
   const metadata = { jobId: job.id, state: "completed", artifactId, artifactUrl: `/v1/artifacts/${encodeURIComponent(artifactId)}` };
   await db.batch([
     db.prepare(`INSERT OR IGNORE INTO artifacts (id,job_id,owner_address,content_type,size_bytes,digest,body,created_at)
       VALUES (?,?,?,'application/json',?,?,?,?)`)
-      .bind(artifactId, job.id, principal.walletAddress, new TextEncoder().encode(outputBody).byteLength, result.outputDigest, outputBody, timestamp),
+      .bind(artifactId, job.id, principal.walletAddress, new TextEncoder().encode(outputBody).byteLength, artifactDigest, outputBody, timestamp),
     db.prepare(`UPDATE jobs SET state='completed',output_digest=?,lease_owner=NULL,lease_until=NULL,updated_at=?
       WHERE id=? AND state='running' AND lease_owner=?`).bind(result.outputDigest, timestamp, job.id, leaseOwner),
     db.prepare(`UPDATE idempotency_keys SET state='completed',response_json=?,lease_owner=NULL,lease_until=NULL,updated_at=?
@@ -2153,12 +2326,59 @@ async function storedReportMetadata(db: D1Database, jobId: string) {
   return { jobId, state: "completed", artifactId: row.id, artifactUrl: `/v1/artifacts/${encodeURIComponent(row.id)}` };
 }
 
-async function renderStoredReport(db: D1Database, metadata: Record<string, unknown>, origin: string): Promise<Response> {
+async function parseStoredReportArtifact(body: string, storedDigest: string, outputDigest: string | null) {
+  let artifact: Record<string, unknown>;
+  try {
+    const parsed = JSON.parse(body) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("invalid report artifact");
+    artifact = parsed as Record<string, unknown>;
+  } catch { throw new ApiError(503, "stored_artifact_corrupt"); }
+  const artifactOutputDigest = typeof artifact.outputDigest === "string" ? artifact.outputDigest.toLowerCase() : "";
+  if (!/^[0-9a-f]{64}$/.test(artifactOutputDigest) || (outputDigest && artifactOutputDigest !== outputDigest.toLowerCase())) {
+    throw new ApiError(503, "artifact_digest_mismatch");
+  }
+  if (await digest(body) === storedDigest.toLowerCase()) return artifact;
+
+  // Earlier report rows stored the worker's semantic output digest instead of the
+  // digest of the serialized artifact. Validate those rows against the original
+  // worker envelope so historical deliverables remain readable without weakening
+  // integrity checks for current rows.
+  if (storedDigest.toLowerCase() !== artifactOutputDigest) throw new ApiError(503, "artifact_digest_mismatch");
+  const service = artifact.service as Record<string, unknown> | undefined;
+  const version = artifact.version;
+  const inputDigest = artifact.inputDigest;
+  const artifacts = artifact.artifacts;
+  if (!service || typeof service.id !== "string" || typeof service.version !== "string"
+    || service.version !== version || typeof inputDigest !== "string" || !Array.isArray(artifacts)) {
+    throw new ApiError(503, "artifact_digest_mismatch");
+  }
+  const artifactMetadata: { name: string; mediaType: string; sha256: string }[] = [];
+  for (const item of artifacts) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) throw new ApiError(503, "artifact_digest_mismatch");
+    const row = item as Record<string, unknown>;
+    if (typeof row.name !== "string" || typeof row.mediaType !== "string" || typeof row.sha256 !== "string"
+      || typeof row.content !== "string" || (await digest(row.content)).toLowerCase() !== row.sha256.toLowerCase()) {
+      throw new ApiError(503, "artifact_digest_mismatch");
+    }
+    artifactMetadata.push({ name: row.name, mediaType: row.mediaType, sha256: row.sha256 });
+  }
+  const { service: _service, version: _version, inputDigest: _inputDigest, outputDigest: _outputDigest, artifacts: _artifacts, ...result } = artifact;
+  const envelope = JSON.stringify({ service: service.id, version, result, artifacts: artifactMetadata });
+  if (await digest(envelope) !== artifactOutputDigest || service.outputDigest !== artifactOutputDigest
+    || service.inputDigest !== inputDigest) throw new ApiError(503, "artifact_digest_mismatch");
+  return artifact;
+}
+
+async function renderStoredReport(db: D1Database, metadata: Record<string, unknown>, principal: Principal, origin: string): Promise<Response> {
   const artifactId = typeof metadata.artifactId === "string" ? metadata.artifactId : "";
-  const row = artifactId ? await db.prepare("SELECT body FROM artifacts WHERE id=?").bind(artifactId).first<{ body: string }>() : null;
+  const row = artifactId ? await db.prepare(`SELECT a.body,a.digest,a.size_bytes,a.expires_at,j.output_digest
+    FROM artifacts a JOIN jobs j ON j.id=a.job_id JOIN job_tenants t ON t.job_id=j.id
+    WHERE a.id=? AND t.user_id=? AND lower(t.wallet_address)=?`)
+    .bind(artifactId, principal.userId, principal.walletAddress).first<{ body: string; digest: string; size_bytes: number; expires_at: string | null; output_digest: string | null }>() : null;
   if (!row) throw new ApiError(503, "completed_job_artifact_missing");
-  let artifact: unknown;
-  try { artifact = JSON.parse(row.body); } catch { throw new ApiError(503, "stored_artifact_corrupt"); }
+  if (row.expires_at && Date.parse(row.expires_at) <= Date.now()) throw new ApiError(503, "completed_job_artifact_expired");
+  if (new TextEncoder().encode(row.body).byteLength !== row.size_bytes) throw new ApiError(503, "artifact_size_mismatch");
+  const artifact = await parseStoredReportArtifact(row.body, row.digest, row.output_digest);
   return json({ ...metadata, artifact }, 200, origin);
 }
 
@@ -2184,7 +2404,12 @@ async function getJob(jobId: string, request: Request, env: Env) {
           if (!workflow) throw new ApiError(503, "supplier_workflow_state_unavailable");
           const purchase = await verifySupplierPurchase(env, principal.walletAddress, workflow.purchase_id, saved.input_text, saved.input_type,
             job.output_digest ? `0x${job.output_digest.replace(/^0x/, "")}` : workflow.delivery_hash ?? undefined);
-          return executeSupplierPurchase(db, env, principal, job, saved, purchase, claim.leaseOwner, principal.userId, idem.key, idem.request_digest);
+          try {
+            return await executeSupplierPurchase(db, env, principal, job, saved, purchase, claim.leaseOwner, principal.userId, idem.key, idem.request_digest);
+          } catch (error) {
+            await releaseJobExecution(db, jobId, principal.userId, idem.key, idem.request_digest, claim.leaseOwner);
+            throw error;
+          }
         }
       }
     }
@@ -2202,8 +2427,13 @@ async function getJob(jobId: string, request: Request, env: Env) {
         if (claim.kind === "acquired") {
           const requestBody = { orderId: job.order_id ?? "", fundingTxHash: job.funding_tx_hash ?? "", serviceId: job.service_id ?? "",
             input: saved.input_text, inputType: saved.input_type };
-          return executeServiceJob(db, env, principal, job, saved, requestBody.serviceId, requestBody, claim.leaseOwner,
-            principal.userId, idem.key, idem.request_digest);
+          try {
+            return await executeServiceJob(db, env, principal, job, saved, requestBody.serviceId, requestBody, claim.leaseOwner,
+              principal.userId, idem.key, idem.request_digest);
+          } catch (error) {
+            await releaseJobExecution(db, jobId, principal.userId, idem.key, idem.request_digest, claim.leaseOwner);
+            throw error;
+          }
         }
       }
     }
@@ -2215,7 +2445,13 @@ async function getJob(jobId: string, request: Request, env: Env) {
       const claim = await claimIdempotency(db, principal.userId, idem.key, idem.request_digest, jobId);
       if (claim.kind === "acquired") {
         const saved = await db.prepare("SELECT user_id,owner_address,input_text,input_type FROM job_inputs WHERE job_id=?").bind(jobId).first<{ user_id: string; owner_address: string; input_text: string; input_type: "csv" | "json" }>();
-        if (saved && saved.user_id === principal.userId) return await executeReportJob(db, env, principal, job, saved, claim.leaseOwner, claim.leaseUntil);
+        if (saved && saved.user_id === principal.userId) {
+          try { return await executeReportJob(db, env, principal, job, saved, claim.leaseOwner, claim.leaseUntil); }
+          catch (error) {
+            await releaseJobExecution(db, jobId, principal.userId, idem.key, idem.request_digest, claim.leaseOwner);
+            throw error;
+          }
+        }
       }
     }
     return { jobId, state: job.state, inputDigest: job.input_digest, createdAt: job.created_at, updatedAt: job.updated_at, retryAfterSeconds: 2 };
@@ -2261,57 +2497,77 @@ async function supplierWorkflowStatus(db: D1Database, env: Env, jobId: string) {
 async function getArtifact(artifactId: string, request: Request, env: Env, origin: string): Promise<Response> {
   const db = requireDb(env);
   const principal = await authenticate(request, env);
-  const artifact = await db.prepare(`SELECT a.content_type,a.body,a.digest,a.size_bytes,a.created_at,j.workflow_kind
+  const artifact = await db.prepare(`SELECT a.content_type,a.body,a.digest,a.size_bytes,a.created_at,a.expires_at,j.workflow_kind,j.output_digest
     FROM artifacts a JOIN jobs j ON j.id=a.job_id
     WHERE a.id=? AND (
       (j.workflow_kind IN ('service','supplier_purchase') AND EXISTS(SELECT 1 FROM job_participants p WHERE p.job_id=j.id AND lower(p.wallet_address)=?))
       OR (j.workflow_kind!='service' AND a.owner_address=? AND EXISTS(SELECT 1 FROM job_tenants t WHERE t.job_id=j.id AND t.user_id=? AND lower(t.wallet_address)=?))
-    )`)
-    .bind(artifactId, principal.walletAddress, principal.walletAddress, principal.userId, principal.walletAddress)
-    .first<{ content_type: string; body: string; digest: string; size_bytes: number; created_at: string; workflow_kind: string }>();
+    ) AND (a.expires_at IS NULL OR a.expires_at>?)`)
+    .bind(artifactId, principal.walletAddress, principal.walletAddress, principal.userId, principal.walletAddress, now())
+    .first<{ content_type: string; body: string; digest: string; size_bytes: number; created_at: string; expires_at: string | null; workflow_kind: string; output_digest: string | null }>();
   if (!artifact) throw new ApiError(404, "artifact_not_found");
+  if (new TextEncoder().encode(artifact.body).byteLength !== artifact.size_bytes) throw new ApiError(503, "artifact_size_mismatch");
   if (artifact.workflow_kind === "service" || artifact.workflow_kind === "supplier_purchase") {
     if (await digest(artifact.body) !== artifact.digest) throw new ApiError(503, "artifact_digest_mismatch");
     return json({ artifactId, contentType: artifact.content_type, digest: artifact.digest, sizeBytes: artifact.size_bytes, createdAt: artifact.created_at, content: artifact.body }, 200, origin);
   }
-  return json({ artifactId, contentType: artifact.content_type, digest: artifact.digest, sizeBytes: artifact.size_bytes, createdAt: artifact.created_at, artifact: JSON.parse(artifact.body) }, 200, origin);
+  const report = await parseStoredReportArtifact(artifact.body, artifact.digest, artifact.output_digest);
+  return json({ artifactId, contentType: artifact.content_type, digest: artifact.digest, sizeBytes: artifact.size_bytes, createdAt: artifact.created_at, artifact: report }, 200, origin);
 }
 
 async function trackTransaction(request: Request, env: Env, origin: string): Promise<Response> {
   const db = requireDb(env);
   const principal = await authenticate(request, env);
   const key = requireIdempotencyKey(request);
-  const body = await readJson<{ txHash?: string }>(request, 4096);
+  const raw = await readText(request, 4096);
+  let body: { txHash?: string };
+  try { body = JSON.parse(raw) as { txHash?: string }; } catch { throw new ApiError(400, "invalid_json"); }
   if (!body.txHash || !/^0x[0-9a-fA-F]{64}$/.test(body.txHash)) throw new ApiError(400, "invalid_transaction_hash");
   const txHash = body.txHash.toLowerCase();
-  const requestDigest = await digest(`POST\n/v1/chain/transactions\n${txHash}`);
+  const requestDigest = await digest(`POST\n/v1/chain/transactions\n${raw}`);
   const resourceId = `chain:${Number(env.CHAIN_ID)}:${txHash}`;
   const lease = await claimIdempotency(db, principal.userId, key, requestDigest, resourceId);
-  if (lease.kind === "complete") return json(lease.response, 200, origin);
-  if (lease.kind === "busy") return json({ transactionHash: txHash, state: "reconciliation_in_progress" }, 202, origin);
-  const timestamp = now();
-  await db.prepare(`INSERT OR IGNORE INTO chain_transactions
-    (chain_id,tx_hash,owner_address,request_digest,state,created_at,updated_at)
-    VALUES (?,?,?,?,'unknown',?,?)`)
-    .bind(Number(env.CHAIN_ID), txHash, principal.walletAddress, requestDigest, timestamp, timestamp).run();
-  const row = await db.prepare("SELECT owner_address FROM chain_transactions WHERE chain_id=? AND tx_hash=?").bind(Number(env.CHAIN_ID), txHash).first<{ owner_address: string }>();
-  if (!row) throw new ApiError(503, "transaction_record_unavailable");
-  if (row.owner_address.toLowerCase() !== principal.walletAddress) {
-    const [observedTx, observedReceipt] = await Promise.all([
-      rpc<RpcTransaction | null>(env, "eth_getTransactionByHash", [txHash]),
-      rpc<RpcReceipt | null>(env, "eth_getTransactionReceipt", [txHash])
-    ]);
-    const observedSender = observedTx?.from ?? observedReceipt?.from;
-    if (!observedSender || observedSender.toLowerCase() !== principal.walletAddress) throw new ApiError(409, "transaction_hash_owned_by_another_wallet");
-    await db.prepare("UPDATE chain_transactions SET owner_address=?,request_digest=?,state='unknown',last_error=NULL,updated_at=? WHERE chain_id=? AND tx_hash=?")
-      .bind(principal.walletAddress, requestDigest, now(), Number(env.CHAIN_ID), txHash).run();
+  if (lease.kind === "complete") {
+    const row = await db.prepare("SELECT owner_address FROM chain_transactions WHERE chain_id=? AND tx_hash=?")
+      .bind(Number(env.CHAIN_ID), txHash).first<{ owner_address: string }>();
+    if (!row || row.owner_address.toLowerCase() !== principal.walletAddress) throw new ApiError(404, "transaction_not_found");
+    const result = await reconcileTransaction(db, env, Number(env.CHAIN_ID), txHash, principal.walletAddress);
+    const response = { ...result, explorerUrl: `${env.EXPLORER_URL.replace(/\/$/, "")}/tx/${txHash}` };
+    await db.prepare(`UPDATE idempotency_keys SET response_json=?,updated_at=? WHERE actor=? AND key=? AND request_digest=? AND state='completed'`)
+      .bind(JSON.stringify(response), now(), principal.userId, key, requestDigest).run();
+    return json(response, 200, origin);
   }
-  const result = await reconcileTransaction(db, env, Number(env.CHAIN_ID), txHash, principal.walletAddress);
-  const response = { ...result, explorerUrl: `${env.EXPLORER_URL.replace(/\/$/, "")}/tx/${txHash}` };
-  await db.prepare(`UPDATE idempotency_keys SET state='completed',response_json=?,lease_owner=NULL,lease_until=NULL,updated_at=?
-    WHERE actor=? AND key=? AND request_digest=? AND state='processing' AND lease_owner=?`)
-    .bind(JSON.stringify(response), now(), principal.userId, key, requestDigest, lease.leaseOwner).run();
-  return json(response, 200, origin);
+  if (lease.kind === "busy") return json({ transactionHash: txHash, state: "reconciliation_in_progress" }, 202, origin);
+  try {
+    const timestamp = now();
+    await db.prepare(`INSERT OR IGNORE INTO chain_transactions
+      (chain_id,tx_hash,owner_address,request_digest,state,created_at,updated_at)
+      VALUES (?,?,?,?,'unknown',?,?)`)
+      .bind(Number(env.CHAIN_ID), txHash, principal.walletAddress, requestDigest, timestamp, timestamp).run();
+    const row = await db.prepare("SELECT owner_address FROM chain_transactions WHERE chain_id=? AND tx_hash=?").bind(Number(env.CHAIN_ID), txHash).first<{ owner_address: string }>();
+    if (!row) throw new ApiError(503, "transaction_record_unavailable");
+    if (row.owner_address.toLowerCase() !== principal.walletAddress) {
+      const [observedTx, observedReceipt] = await Promise.all([
+        rpc<RpcTransaction | null>(env, "eth_getTransactionByHash", [txHash]),
+        rpc<RpcReceipt | null>(env, "eth_getTransactionReceipt", [txHash])
+      ]);
+      const observedSender = observedTx?.from ?? observedReceipt?.from;
+      if (!observedSender || observedSender.toLowerCase() !== principal.walletAddress) throw new ApiError(409, "transaction_hash_owned_by_another_wallet");
+      await db.prepare("UPDATE chain_transactions SET owner_address=?,request_digest=?,state='unknown',last_error=NULL,updated_at=? WHERE chain_id=? AND tx_hash=?")
+        .bind(principal.walletAddress, requestDigest, now(), Number(env.CHAIN_ID), txHash).run();
+    }
+    const result = await reconcileTransaction(db, env, Number(env.CHAIN_ID), txHash, principal.walletAddress);
+    const response = { ...result, explorerUrl: `${env.EXPLORER_URL.replace(/\/$/, "")}/tx/${txHash}` };
+    await db.prepare(`UPDATE idempotency_keys SET state='completed',response_json=?,lease_owner=NULL,lease_until=NULL,updated_at=?
+      WHERE actor=? AND key=? AND request_digest=? AND state='processing' AND lease_owner=?`)
+      .bind(JSON.stringify(response), now(), principal.userId, key, requestDigest, lease.leaseOwner).run();
+    return json(response, 200, origin);
+  } catch (error) {
+    await db.prepare(`UPDATE idempotency_keys SET lease_owner=NULL,lease_until=?,updated_at=?
+      WHERE actor=? AND key=? AND request_digest=? AND state='processing' AND lease_owner=?`)
+      .bind(now(), now(), principal.userId, key, requestDigest, lease.leaseOwner).run();
+    throw error;
+  }
 }
 
 async function getTrackedTransaction(txHash: string, request: Request, env: Env) {
@@ -2336,6 +2592,7 @@ async function reconcileTransaction(db: D1Database, env: Env, chainId: number, t
       rpc<RpcTransaction | null>(env, "eth_getTransactionByHash", [txHash]),
       rpc<RpcReceipt | null>(env, "eth_getTransactionReceipt", [txHash])
     ]);
+    if (transaction && transaction.hash.toLowerCase() !== txHash.toLowerCase()) throw new ApiError(502, "rpc_transaction_hash_mismatch");
     if (receipt) {
       const receiptBlock = BigInt(receipt.blockNumber);
       const [block, headHex] = await Promise.all([
@@ -2345,6 +2602,8 @@ async function reconcileTransaction(db: D1Database, env: Env, chainId: number, t
       const latestBlock = BigInt(headHex);
       confirmations = latestBlock >= receiptBlock ? Number(latestBlock - receiptBlock + 1n) : 0;
       canonical = Boolean(block?.hash && block.hash.toLowerCase() === receipt.blockHash.toLowerCase());
+      if (transaction?.blockNumber && transaction.blockNumber.toLowerCase() !== receipt.blockNumber.toLowerCase()) canonical = false;
+      if (transaction?.blockHash && transaction.blockHash.toLowerCase() !== receipt.blockHash.toLowerCase()) canonical = false;
     }
   } catch (error) {
     const code = error instanceof ApiError ? error.code : "rpc_unavailable";

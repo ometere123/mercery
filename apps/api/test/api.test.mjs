@@ -192,4 +192,30 @@ test("auth, tenant isolation, idempotency, resumable jobs, artifacts, and chain 
   assert.equal(evidence.state, "succeeded");
   assert.equal(evidence.receiptStatus, "success");
   assert.equal(evidence.confirmations, 3);
+
+  // The same durable request must refresh an ambiguous/pending result after the
+  // receipt arrives instead of replaying the original stale response body.
+  const recoveredTransaction = await postJson("/v1/chain/transactions", { txHash: testTxHash }, { token: authA.sessionToken, key: "track-transaction-01" });
+  assert.equal(recoveredTransaction.status, 200);
+  assert.equal((await recoveredTransaction.json()).state, "succeeded");
+  const changedWireBody = await fetch(baseUrl + "/v1/chain/transactions", { method: "POST", headers: {
+    "content-type": "application/json", authorization: "Bearer " + authA.sessionToken, "idempotency-key": "track-transaction-01"
+  }, body: `{ "txHash" : "${testTxHash}" }` });
+  assert.equal(changedWireBody.status, 409);
+  assert.equal((await changedWireBody.json()).error, "idempotency_key_reused_with_different_request");
+
+  // Report artifacts are content addressed. A changed stored body is rejected on
+  // both direct retrieval and completed-request replay.
+  const tamper = "UPDATE artifacts SET body='{}' WHERE id='" + report.artifactId + "'";
+  await stopWorker();
+  execFileSync(wrangler, ["d1", "execute", "mercery", "--local", "--persist-to", persistDir, "--command", tamper], { cwd: apiDir, encoding: "utf8", stdio: "ignore" });
+  await startWorker();
+  const corruptedArtifact = await fetch(baseUrl + "/v1/artifacts/" + encodeURIComponent(report.artifactId), {
+    headers: { authorization: "Bearer " + authA.sessionToken }
+  });
+  assert.equal(corruptedArtifact.status, 503);
+  assert.equal((await corruptedArtifact.json()).error, "artifact_size_mismatch");
+  const corruptedReplay = await postJson("/v1/jobs/report", requestBody, { token: authA.sessionToken, key });
+  assert.equal(corruptedReplay.status, 503);
+  assert.equal((await corruptedReplay.json()).error, "artifact_size_mismatch");
 });

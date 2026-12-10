@@ -1,0 +1,8 @@
+{
+  "artifactId": "7b548bdb-66ac-48d8-a5d4-c34a72c5b124:0",
+  "contentType": "text/html; charset=utf-8",
+  "digest": "f95ad58c91ccea9e0951dbbe77fe9a2c5a3bb7e8ccb94641f18eceac57171617",
+  "sizeBytes": 751,
+  "createdAt": "2026-12-10T00:37:40.841Z",
+  "content": "<!doctype html><meta charset=\"utf-8\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\"metric\"><strong>3</strong><br>unique rows</div><div class=\"metric\"><strong>0.15</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>treasury</td><td>0.15</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>"
+}

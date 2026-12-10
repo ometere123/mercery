@@ -92,6 +92,62 @@ const sha256Hex = async (value: string) => {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 };
+type JobArtifactDescriptor = { id?: unknown; name?: unknown; contentType?: unknown; digest?: unknown; artifactUrl?: unknown; url?: unknown };
+const normalizedDigest = (value: unknown) => String(value ?? "").replace(/^0x/i, "").toLowerCase();
+function selectJobArtifact(job: Record<string, unknown>): JobArtifactDescriptor {
+  const result = job.result && typeof job.result === "object" ? job.result as Record<string, unknown> : undefined;
+  const candidates: JobArtifactDescriptor[] = [];
+  const collect = (container: Record<string, unknown> | undefined) => {
+    if (!container) return;
+    if (typeof container.artifactUrl === "string") candidates.push({ artifactUrl: container.artifactUrl, id: container.artifactId, name: container.artifactName, contentType: container.contentType, digest: container.digest });
+    if (Array.isArray(container.artifacts)) candidates.push(...container.artifacts.filter((item): item is JobArtifactDescriptor => Boolean(item) && typeof item === "object"));
+    if (container.artifact && typeof container.artifact === "object") candidates.push(container.artifact as JobArtifactDescriptor);
+    if ((container.id || container.name) && (container.url || container.artifactUrl)) candidates.push(container as JobArtifactDescriptor);
+  };
+  collect(job);
+  collect(result);
+  const withUrl = candidates.filter(item => typeof item.artifactUrl === "string" || typeof item.url === "string" || typeof item.id === "string");
+  const selected = withUrl.find(item => /application\/json/i.test(String(item.contentType ?? "")) && /(result|\.json|:result)/i.test(`${String(item.name ?? "")} ${String(item.id ?? "")}`))
+    ?? withUrl.find(item => /application\/json/i.test(String(item.contentType ?? "")))
+    ?? withUrl.find(item => /(result|\.json|:result)/i.test(`${String(item.name ?? "")} ${String(item.id ?? "")}`))
+    ?? withUrl[0];
+  if (selected) return selected;
+  if (typeof job.artifactUrl === "string") return { artifactUrl: job.artifactUrl, id: job.artifactId, digest: job.digest };
+  throw new Error("Completed job has no protected artifact descriptor.");
+}
+async function retrieveJobArtifact(job: Record<string, unknown>, sessionToken: string) {
+  const descriptor = selectJobArtifact(job);
+  const descriptorId = String(descriptor.id ?? "");
+  const rawUrl = String(descriptor.artifactUrl ?? descriptor.url ?? (descriptorId ? `/v1/artifacts/${encodeURIComponent(descriptorId)}` : ""));
+  if (!rawUrl.startsWith("/v1/artifacts/")) throw new Error("Job artifact descriptor has an invalid protected artifact path.");
+  const stored = await responseJson(await fetch(api(rawUrl), { headers: { authorization: `Bearer ${sessionToken}` } })) as Record<string, unknown>;
+  const storedDigest = normalizedDigest(stored.digest);
+  const expectedDescriptorDigest = normalizedDigest(descriptor.digest);
+  const expectedJobDigest = normalizedDigest(job.outputDigest);
+  let artifact: Record<string, unknown>;
+  let verifiedDigest = "";
+  if (typeof stored.content === "string") {
+    verifiedDigest = await sha256Hex(stored.content);
+    if (!storedDigest || verifiedDigest !== storedDigest) throw new Error("Protected artifact content does not match the Worker response digest.");
+    if (expectedDescriptorDigest && verifiedDigest !== expectedDescriptorDigest) throw new Error("Protected artifact content does not match the selected JSON/result descriptor digest.");
+    try {
+      const parsed = JSON.parse(stored.content) as unknown;
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("JSON artifact is not an object.");
+      artifact = parsed as Record<string, unknown>;
+    } catch (error) { throw new Error(`Protected JSON artifact could not be parsed: ${getError(error)}`); }
+  } else if (stored.artifact && typeof stored.artifact === "object" && !Array.isArray(stored.artifact)) {
+    artifact = stored.artifact as Record<string, unknown>;
+    const artifactOutputDigest = normalizedDigest(artifact.outputDigest);
+    verifiedDigest = storedDigest || artifactOutputDigest;
+    if (!verifiedDigest) throw new Error("Protected artifact response has no digest to verify.");
+    if (storedDigest && artifactOutputDigest && storedDigest !== artifactOutputDigest) throw new Error("Protected artifact output digest does not match the Worker response digest.");
+    if (expectedDescriptorDigest && expectedDescriptorDigest !== verifiedDigest && expectedDescriptorDigest !== artifactOutputDigest) throw new Error("Protected artifact does not match the selected descriptor digest.");
+  } else throw new Error("Protected artifact response contains no JSON result.");
+  const artifactOutputDigest = normalizedDigest(artifact.outputDigest);
+  if (expectedJobDigest && artifactOutputDigest && expectedJobDigest !== artifactOutputDigest) throw new Error("Protected artifact output digest does not match the completed job.");
+  if (artifactOutputDigest) bytes32Digest(artifactOutputDigest, "Protected artifact output digest");
+  return { artifact, artifactId: String(stored.artifactId ?? descriptor.id ?? job.artifactId ?? ""), createdAt: String(stored.createdAt ?? job.createdAt ?? new Date().toISOString()), digest: artifactOutputDigest || verifiedDigest };
+}
 const financialEventAmount = (row: ChainRecord): bigint => {
   const raw = row.eventName === "PurchaseResolved" ? row.args.payment
     : row.eventName === "PurchaseCancelled" ? row.args.releasedExposure : row.args.amount;
@@ -591,11 +647,9 @@ export default function Home() {
         result = await responseJson(await fetch(api(`/v1/jobs/${encodeURIComponent(jobId)}`), { headers: { authorization: `Bearer ${session.sessionToken}` } }));
       }
       if (result.state !== "completed") throw new Error(`Job ${jobId} remains ${String(result.state)}. Use Records → Recover job to resume it without submitting a second job.`);
-      const artifactUrl = String(result.artifactUrl ?? "");
-      if (!artifactUrl) throw new Error(`Job ${jobId} is complete but has no artifact retrieval URL.`);
-      const stored = await responseJson(await fetch(api(artifactUrl), { headers: { authorization: `Bearer ${session.sessionToken}` } }));
-      const artifact = stored.artifact as Record<string, unknown>;
-      const record = { jobId, artifactId: String(stored.artifactId ?? result.artifactId ?? ""), createdAt: String(stored.createdAt ?? new Date().toISOString()), outputDigest: String(stored.digest ?? artifact.outputDigest ?? ""), artifact };
+      const recovered = await retrieveJobArtifact(result, session.sessionToken);
+      const artifact = recovered.artifact;
+      const record = { jobId, artifactId: recovered.artifactId || String(result.artifactId ?? ""), createdAt: recovered.createdAt, outputDigest: recovered.digest, artifact };
       setReportResult(artifact);
       setArtifacts(previous => {
         const next = [record, ...previous.filter(item => item.jobId !== record.jobId)].slice(0, 30);
@@ -617,11 +671,9 @@ export default function Home() {
         job = await responseJson(await fetch(api(`/v1/jobs/${encodeURIComponent(jobId.trim())}`), { headers: { authorization: `Bearer ${session.sessionToken}` } }));
       }
       if (job.state !== "completed") throw new Error(`Job remains ${String(job.state)}. Retry recovery after the reported lease window.`);
-      const artifactUrl = String(job.artifactUrl ?? "");
-      if (!artifactUrl) throw new Error("Completed job has no artifact URL.");
-      const stored = await responseJson(await fetch(api(artifactUrl), { headers: { authorization: `Bearer ${session.sessionToken}` } }));
-      const artifact = stored.artifact as Record<string, unknown>;
-      const item: StoredArtifact = { jobId: String(job.jobId), artifactId: String(stored.artifactId ?? ""), createdAt: String(stored.createdAt ?? new Date().toISOString()), outputDigest: String(stored.digest ?? artifact.outputDigest ?? ""), artifact };
+      const recovered = await retrieveJobArtifact(job, session.sessionToken);
+      const artifact = recovered.artifact;
+      const item: StoredArtifact = { jobId: String(job.jobId), artifactId: recovered.artifactId, createdAt: recovered.createdAt, outputDigest: recovered.digest, artifact };
       setReportResult(artifact); setRecoverJobId(item.jobId); setRecentJobId(item.jobId);
       setArtifacts(previous => { const next = [item, ...previous.filter(record => record.jobId !== item.jobId)].slice(0, 30); saveJson(artifactStorageKey(account), next); return next; });
       setNotice(`Recovered job ${item.jobId} and fetched its authenticated artifact from D1.`);
@@ -630,7 +682,7 @@ export default function Home() {
   };
 
   const registerBusinessForSelf = async () => {
-    if (!account || !networkOk || !kernelV2Ready) { setNotice("Connect to the deployed V3 kernel on Aevum before registering."); return; }
+    if (!account || !networkOk || !kernelV2Ready) { setNotice("Connect to the active CommerceKernel on Aevum before registering."); return; }
     if (!enterpriseName.trim()) { setNotice("Enter an enterprise name. Only its hash is written on-chain."); return; }
     const hash = await execute("Register enterprise for this wallet", () => walletClient().writeContract({
       address: kernelAddress, abi: workspaceKernelAbi, functionName: "registerBusinessForSelf",
@@ -689,7 +741,7 @@ export default function Home() {
   };
 
   const createQuote = async () => {
-    if (!kernelV2Ready) { setNotice("The corrected V3 kernel is not detected at the configured address. Quote creation is disabled until deployment configuration points to V3."); return; }
+    if (!kernelV2Ready) { setNotice("The corrected kernel is not detected at the configured address. Quote creation is disabled until deployment configuration points to its active address."); return; }
     if (!account || !networkOk || !quoteEnterprise) { setNotice("Connect an enterprise owner or currently authorized operator wallet on Aevum."); return; }
     if (!quoteEnterprise.active) { setNotice("This provider enterprise is inactive and cannot issue a quote."); return; }
     if (!selectedService || !isAddress(payerAddress)) { setNotice("Choose a catalog service and enter a valid customer wallet address."); return; }
@@ -731,7 +783,7 @@ export default function Home() {
   };
 
   const requestSignedQuote = async () => {
-    if (!account || !networkOk || !kernelV2Ready) { setNotice("Connect the payer wallet to the configured V3 kernel on Aevum first."); return; }
+    if (!account || !networkOk || !kernelV2Ready) { setNotice("Connect the payer wallet to the configured CommerceKernel on Aevum first."); return; }
     if (!selectedService) { setNotice("Choose a listed service before requesting a quote."); return; }
     setBusy(true); setNotice("");
     try {
@@ -798,7 +850,7 @@ export default function Home() {
       if (apiQuoteId && apiQuoteId.toLowerCase() !== canonicalQuoteId.toLowerCase()) throw new Error("API quote ID differs from the kernel's EIP-712 canonical digest.");
       const returnedDomain = result.domain as Record<string, unknown> | undefined;
       if (result.chainId !== undefined && Number(result.chainId) !== chain.id) throw new Error("Quote API reports a different Aevum chain ID.");
-      if (returnedDomain && (Number(returnedDomain.chainId) !== chain.id || String(returnedDomain.verifyingContract).toLowerCase() !== kernelAddress.toLowerCase())) throw new Error("Quote EIP-712 domain does not match the configured V3 kernel and Aevum chain.");
+      if (returnedDomain && (Number(returnedDomain.chainId) !== chain.id || String(returnedDomain.verifyingContract).toLowerCase() !== kernelAddress.toLowerCase())) throw new Error("Quote EIP-712 domain does not match the configured CommerceKernel and Aevum chain.");
       if (result.kernelAddress && String(result.kernelAddress).toLowerCase() !== kernelAddress.toLowerCase()) throw new Error("Quote API is configured for a different CommerceKernel address.");
       if (result.tokenAddress && String(result.tokenAddress).toLowerCase() !== addresses.token.toLowerCase()) throw new Error("Quote API is configured for a different tUSD8 token address.");
       if (result.tokenDecimals !== undefined && Number(result.tokenDecimals) !== 6) throw new Error("Quote API token decimals do not match tUSD8's six decimals.");
@@ -882,16 +934,14 @@ export default function Home() {
       saveOrderRecord({ ...savedOrder, paidWorkflowState: `job ${String(job.state)}; resumable as ${jobId}` });
       throw new Error(`Paid job ${jobId} remains ${String(job.state)}. The order and funding receipt are saved; resume from Orders or Records.`);
     }
-    const artifactUrl = String(job.artifactUrl ?? "");
-    if (!artifactUrl) throw new Error(`Paid job ${jobId} completed without an artifact URL; no completion is claimed.`);
-    const stored = await responseJson(await fetch(api(artifactUrl), { headers: { authorization: `Bearer ${authenticated.sessionToken}` } }));
-    const artifact = stored.artifact as Record<string, unknown>;
+    const recovered = await retrieveJobArtifact(job, authenticated.sessionToken);
+    const artifact = recovered.artifact;
     const serviceFact = artifact.service as Record<string, unknown> | undefined;
     if (serviceFact?.id && serviceFact.id !== payload.serviceId) throw new Error(`Artifact service ID ${String(serviceFact.id)} does not match the paid quote service ${payload.serviceId}.`);
-    const outputDigest = String(artifact.outputDigest ?? job.outputDigest ?? stored.digest ?? "");
+    const outputDigest = String(artifact.outputDigest ?? job.outputDigest ?? recovered.digest ?? "");
     bytes32Digest(outputDigest, "Paid artifact output digest");
     const item: StoredArtifact = {
-      jobId, artifactId: String(stored.artifactId ?? job.artifactId ?? ""), createdAt: String(stored.createdAt ?? job.createdAt ?? new Date().toISOString()),
+      jobId, artifactId: recovered.artifactId || String(job.artifactId ?? ""), createdAt: recovered.createdAt,
       outputDigest, artifact, serviceId: payload.serviceId, orderId: order.orderId, fundingTxHash: order.txHash
     };
     setArtifacts(previous => { const next = [item, ...previous.filter(record => record.jobId !== jobId)].slice(0, 50); saveJson(artifactStorageKey(order.payer), next); return next; });
@@ -987,7 +1037,7 @@ export default function Home() {
   };
 
   const fundQuote = async () => {
-    if (!kernelV2Ready) { setNotice("The configured kernel does not expose the corrected V3 quote/order ABI. No funding is possible until its address points to V3."); return; }
+    if (!kernelV2Ready) { setNotice("The configured kernel does not expose the corrected quote/order ABI. Funding is disabled until the active address is configured."); return; }
     if (serviceRouteStatus !== "available") { setNotice("Confirm that Worker health advertises paid_service_jobs before funding. No token approval or transfer has been submitted."); return; }
     if (!account || !/^0x[0-9a-fA-F]{64}$/.test(quoteId)) { setNotice("Request and verify a signed payer-specific quote before funding."); return; }
     setBusy(true); setNotice("");
@@ -1014,7 +1064,7 @@ export default function Home() {
   };
 
   const recoverOrder = async (value = orderLookup) => {
-    if (!kernelV2Ready) { setNotice("Order recovery is unavailable because the configured kernel does not expose the V3 order getter yet."); return; }
+    if (!kernelV2Ready) { setNotice("Order recovery is unavailable because the configured kernel does not expose the order getter yet."); return; }
     if (!/^0x[0-9a-fA-F]{64}$/.test(value)) { setNotice("Enter the complete bytes32 order ID."); return; }
     setBusy(true); setNotice("");
     try {
@@ -1046,10 +1096,11 @@ export default function Home() {
         } else if (recovered.jobId && session?.sessionToken && session.walletAddress.toLowerCase() === account.toLowerCase()) {
           await reconcileFunding(fundingHash, loaded.payer);
           const job = await responseJson(await fetch(api(`/v1/jobs/${encodeURIComponent(recovered.jobId)}`), { headers: { authorization: `Bearer ${session.sessionToken}` } }));
-          if (job.state === "completed" && job.artifactUrl) {
-            const stored = await responseJson(await fetch(api(String(job.artifactUrl)), { headers: { authorization: `Bearer ${session.sessionToken}` } }));
-            const artifact = stored.artifact as Record<string, unknown>;
-            const item: StoredArtifact = { jobId: recovered.jobId, artifactId: String(stored.artifactId ?? ""), createdAt: String(stored.createdAt ?? new Date().toISOString()), outputDigest: String(artifact.outputDigest ?? job.outputDigest ?? stored.digest ?? ""), artifact, serviceId: recovered.serviceId, orderId: id, fundingTxHash: fundingHash };
+          if (job.state === "completed") {
+            if (job.serviceId && recovered.serviceId && String(job.serviceId) !== recovered.serviceId) throw new Error("Recovered paid job service does not match the saved order.");
+            const fetched = await retrieveJobArtifact(job, session.sessionToken);
+            const artifact = fetched.artifact;
+            const item: StoredArtifact = { jobId: recovered.jobId, artifactId: fetched.artifactId, createdAt: fetched.createdAt, outputDigest: fetched.digest, artifact, serviceId: recovered.serviceId, orderId: id, fundingTxHash: fundingHash };
             bytes32Digest(item.outputDigest, "Recovered artifact output digest");
             setArtifacts(previous => { const next = [item, ...previous.filter(record => record.jobId !== item.jobId)].slice(0, 50); saveJson(artifactStorageKey(account), next); return next; });
             setReportResult(artifact); setPaidWorkflowStatus(`Recovered paid artifact ${item.outputDigest}`);
@@ -1064,7 +1115,7 @@ export default function Home() {
 
   const orderAction = async (functionName: "submitDelivery" | "acceptMilestone" | "acceptFinal" | "claimExpired") => {
     if (!account || !orderId) { setNotice("Recover or fund an order first."); return; }
-    if (!networkOk || !kernelV2Ready) { setNotice("Connect to the corrected V3 kernel on Aevum before changing an order."); return; }
+    if (!networkOk || !kernelV2Ready) { setNotice("Connect to the active CommerceKernel on Aevum before changing an order."); return; }
     try {
       const id = orderId as Hash;
       const before = orderValues(await publicClient.readContract({ address: kernelAddress, abi: workspaceKernelAbi, functionName: "orders", args: [id] }));
@@ -1156,7 +1207,7 @@ export default function Home() {
   };
 
   const setSupplierApproval = async (approved: boolean) => {
-    if (!kernelV2Ready) { setNotice("Supplier approval requires the corrected V3 kernel deployment."); return; }
+    if (!kernelV2Ready) { setNotice("Supplier approval requires the corrected CommerceKernel deployment."); return; }
     if (!activeEnterprise || !account) return;
     const creditorId = Number(businessesState.supplierId);
     if (!creditorId || creditorId === activeEnterprise.id) { setNotice("Choose a different registered supplier enterprise."); return; }
@@ -1169,7 +1220,7 @@ export default function Home() {
   };
 
   const createPurchase = async (approved?: PendingControllerApproval) => {
-    if (!kernelV2Ready) { setNotice("Supplier purchases are unavailable until the corrected V3 contract is deployed and configured."); return; }
+    if (!kernelV2Ready) { setNotice("Supplier purchases are unavailable until the corrected CommerceKernel is deployed and configured."); return; }
     if (!purchasingEnterprise || !account) { setNotice("Connect a debtor enterprise owner or authorized operator wallet first."); return; }
     const service = services.find(item => item.id === selectedServiceId);
     const creditorId = service?.businessId ?? 0;
@@ -1479,7 +1530,7 @@ export default function Home() {
 
   const purchaseAction = async (id: Hash, action: "acceptPurchase" | "acceptDeliveredPurchase" | "cancelPendingPurchase" | "expirePendingPurchase" | "proposeMutualResolution" | "approveMutualResolution") => {
     if (!account) { setNotice("Connect the owner or authorized operator wallet for this purchase action."); return; }
-    if (!networkOk || !kernelV2Ready) { setNotice("Connect to the deployed V3 kernel on Aevum before changing a purchase."); return; }
+    if (!networkOk || !kernelV2Ready) { setNotice("Connect to the active CommerceKernel on Aevum before changing a purchase."); return; }
     try {
       const before = obligations.find(row => row.id.toLowerCase() === id.toLowerCase());
       if (!before) throw new Error("Refresh purchases before submitting an action.");
@@ -1551,7 +1602,7 @@ export default function Home() {
   };
 
   const loadClearing = async () => {
-    if (!kernelV2Ready) { setNotice("V3 purchase and clearing getters are not present at the configured kernel address yet."); return; }
+    if (!kernelV2Ready) { setNotice("Purchase and clearing getters are not present at the configured kernel address yet."); return; }
     setBusy(true); setNotice("");
     try {
       const logs = await publicClient.getLogs({ address: kernelAddress, fromBlock: deploymentBlock });
@@ -1693,6 +1744,13 @@ export default function Home() {
     return { head, records, report };
   };
 
+  const refreshFinancialWorkspace = async () => {
+    setBusy(true); setNotice("");
+    try { await loadFinancialWorkspace(); }
+    catch (error) { setNotice(`Financial report unavailable: ${getError(error)}`); }
+    finally { setBusy(false); }
+  };
+
   const createFinancialRecord = async () => {
     setBusy(true); setNotice("");
     try {
@@ -1780,6 +1838,13 @@ export default function Home() {
     anchor.href = url; anchor.download = `mercery-${item.jobId}.json`; anchor.click(); URL.revokeObjectURL(url);
   };
 
+  const downloadFinancialReport = () => {
+    if (!financialReportData || !financialHead) return;
+    const blob = new Blob([JSON.stringify({ head: financialHead, records: financialRecords, report: financialReportData }, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob); const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = `mercery-enterprise-${financialReportData.businessId}-financial-report.json`; anchor.click(); URL.revokeObjectURL(url);
+  };
+
   const restoreOwnerApprovalRequest = (request: OwnerApprovalRecord) => {
     const terms = request.terms;
     const payload = request.inputPayload ?? request.input_payload;
@@ -1853,7 +1918,7 @@ export default function Home() {
   return <div className="shell">
     <aside className="sidebar">{nav}<div className="sidebarFoot">QDay Aevum testnet · chain 44005<br />tUSD8 is a test token with no redeemable value.<br />Only wallet-signed transactions can move funds.</div></aside>
     <main className="main">
-      <header className="topbar"><div><div className="eyebrow">MERCERY workspace</div><h1 className="workspaceTitle">{workspace}</h1></div><div className="topbarTools"><span className="testnet">Aevum · 44005</span><span className={`pill ${kernelV2Checked ? (kernelV2Ready ? "confirmed" : "submitted") : ""}`}>{kernelV2Checked ? (kernelV2Ready ? "V3 kernel ready" : "V3 deployment needed") : "Connect to check V3"}</span>{account && !networkOk && <button className="wallet secondary" onClick={async () => { setBusy(true); try { await switchToAevum(); } catch (error) { setNotice(getError(error)); } finally { setBusy(false); } }} disabled={busy}>Switch to Aevum</button>}<button className="wallet" onClick={connect} disabled={busy}>{account ? short(account, 8) : "Connect wallet"}</button>{account && <button className="wallet secondary" onClick={session ? signOut : signIn} disabled={busy}>{session ? "Sign out" : "Sign in"}</button>}</div></header>
+      <header className="topbar"><div><div className="eyebrow">MERCERY workspace</div><h1 className="workspaceTitle">{workspace}</h1></div><div className="topbarTools"><span className="testnet">Aevum · 44005</span><span className={`pill ${kernelV2Checked ? (kernelV2Ready ? "confirmed" : "submitted") : ""}`}>{kernelV2Checked ? (kernelV2Ready ? "CommerceKernel ready" : "Kernel deployment needed") : "Connect to check kernel"}</span>{account && !networkOk && <button className="wallet secondary" onClick={async () => { setBusy(true); try { await switchToAevum(); } catch (error) { setNotice(getError(error)); } finally { setBusy(false); } }} disabled={busy}>Switch to Aevum</button>}<button className="wallet" onClick={connect} disabled={busy}>{account ? short(account, 8) : "Connect wallet"}</button>{account && <button className="wallet secondary" onClick={session ? signOut : signIn} disabled={busy}>{session ? "Sign out" : "Sign in"}</button>}</div></header>
       {notice && <div className="notice" role="status" aria-live="polite">{notice}</div>}
 
       {workspace === "Exchange" && <>
@@ -1890,7 +1955,7 @@ export default function Home() {
               <label className="formLabel">Exact input commitment<textarea className="formControl" value={quoteInput} onChange={event => setQuoteInput(event.target.value)} placeholder="The buyer must submit this exact CSV or JSON input" rows={4} /></label>
               <button className="action" disabled={busy || !networkOk || !kernelV2Ready} onClick={createQuote}>Create provider quote on-chain</button>
               {quoteTerms && <div className="resultPanel"><div className="metric"><span>Quote ID</span><strong className="mono">{quoteId}</strong></div><div className="metric"><span>Fixed recipient</span><strong className="mono">{quoteTerms.milestoneRecipient}</strong></div><div className="metric"><span>Price</span><strong>{formatTusd8(quoteTerms.price)}</strong></div></div>}
-            </div> : <div className="limitBox">Connect a provider enterprise owner or an unexpired authorized operator wallet. Any wallet may register a new enterprise in Enterprise after V3 is deployed.</div>}
+            </div> : <div className="limitBox">Connect a provider enterprise owner or an unexpired authorized operator wallet. Any wallet may register a new enterprise in Enterprise after the active kernel is configured.</div>}
           </div>
         </section>
       </>}
@@ -1952,7 +2017,7 @@ export default function Home() {
       </section>}
 
       {workspace === "Enterprise" && <section className="section">
-        <div className="pageIntro"><div className="eyebrow">Enterprise controls</div><h2>Register your business and manage bounded permissions.</h2><p>V3 allows any wallet to register its own business. Owners control policy, operators, quote permissions, and approved suppliers; active operators can act only within the limits and expiry set by the owner.</p></div>
+        <div className="pageIntro"><div className="eyebrow">Enterprise controls</div><h2>Register your business and manage bounded permissions.</h2><p>The active kernel allows any wallet to register its own business. Owners control policy, operators, quote permissions, and approved suppliers; active operators can act only within the limits and expiry set by the owner.</p></div>
         {!ownedBusinessId && account && <div className="card section"><div className="eyebrow">Permissionless self-registration</div><h3>Create an enterprise owned by this wallet</h3><label className="formLabel">Enterprise name<input className="formControl" value={enterpriseName} onChange={event => setEnterpriseName(event.target.value)} placeholder="Only the name hash is stored on-chain" maxLength={100} /></label><button className="action" disabled={busy || !networkOk || !kernelV2Ready || !enterpriseName.trim()} onClick={registerBusinessForSelf}>Register my enterprise on Aevum</button>{!kernelV2Ready && <p className="footnote">Registration is available when the corrected V2 kernel is configured and detected.</p>}</div>}
         <div className="grid three">{enterprises.map(item => <article key={item.id} className={"card enterpriseCard " + (item.id === ownedBusinessId ? "owned" : "")}><div className="serviceTag">Business {item.id} {item.id === ownedBusinessId ? "· OWNER" : operatorBusinessIds.includes(item.id) ? "· ACTIVE OPERATOR" : ""}</div><h3>{businessName(item.id)}</h3><div className="metric"><span>Vault free cash</span><strong>{formatTusd8(item.freeCash)}</strong></div><div className="metric"><span>Credit cap</span><strong>{formatTusd8(item.creditCap)}</strong></div><div className="metric"><span>Open / pending exposure</span><strong>{formatTusd8(item.openExposure)} / {formatTusd8(item.pendingExposure)}</strong></div><div className="metric"><span>Reserved immediate payments</span><strong>{formatTusd8(item.reservedImmediate)}</strong></div><div className="metric"><span>Owner</span><strong className="mono smallText">{short(item.owner, 9)}</strong></div><a className="textLink" href={explorerAddress(item.vault)} target="_blank" rel="noreferrer">Inspect vault ↗</a></article>)}</div>
         {activeEnterprise ? <div className="grid two section">
@@ -1984,7 +2049,7 @@ export default function Home() {
             <div className="buttonRow"><button className="action" disabled={busy || !networkOk || !kernelV2Ready} onClick={() => setSupplierApproval(true)}>Approve supplier/service</button><button className="action outline" disabled={busy || !networkOk || !kernelV2Ready || !supplierApproved} onClick={() => setSupplierApproval(false)}>Revoke supplier approval</button></div>
             <p className="footnote">Approval is bound to this debtor, supplier, and service ID tuple. Quote permissions separately control provider operator quote creation.</p>
           </div>
-        </div> : <div className="limitBox section">{operatorBusinessIds.length ? "This wallet is an authorized operator; owner policy controls are read-only. The Exchange provider tool exposes only the operator's live contract limits." : "Connect the enterprise owner wallet to administer policy. You may still inspect public vaults, and a wallet without a business can register itself while the corrected V3 kernel is configured."}</div>}
+        </div> : <div className="limitBox section">{operatorBusinessIds.length ? "This wallet is an authorized operator; owner policy controls are read-only. The Exchange provider tool exposes only the operator's live contract limits." : "Connect the enterprise owner wallet to administer policy. You may still inspect public vaults, and a wallet without a business can register itself while the corrected kernel is configured."}</div>}
       </section>}
 
       {workspace === "Treasury" && <section className="section"><div className="pageIntro"><div className="eyebrow">Treasury</div><h2>Actual token balances, vault cash, and policy.</h2><p>Wallet balances read from the canonical token; enterprise funds remain in separate vault contracts. Use an enterprise owner wallet to deposit, withdraw free cash, or set its reserve floor.</p></div><div className="grid three"><div className="card treasuryMetric"><span>Wallet tUSD8</span><strong>{formatTusd8(tokenBalance)}</strong><small>{short(account, 12)}</small></div><div className="card treasuryMetric"><span>Wallet tQDAY</span><strong>{formatUnits(gasBalance, 18)}</strong><small>Gas for Aevum transactions</small></div><div className="card treasuryMetric"><span>Kernel escrow</span><strong>{formatTusd8(totalEscrow)}</strong><small>Read from CommerceKernel.totalEscrow.</small></div></div><div className="section"><div className="sectionHeading"><div><div className="eyebrow">Separate business vaults</div><h2>Enterprise treasury balances</h2></div><button className="action outline" onClick={() => account && refreshWallet(account)}>Refresh chain state</button></div><div className="tableWrap card"><table><thead><tr><th>Enterprise</th><th>Free cash</th><th>Reserve floor</th><th>Open liabilities</th><th>Vault</th></tr></thead><tbody>{enterprises.map(item => <tr key={item.id}><td>{businessName(item.id)}{item.id === ownedBusinessId && <span className="pill mini">Owner</span>}</td><td>{formatTusd8(item.freeCash)}</td><td>{formatTusd8(item.reserveFloor)}</td><td>{formatTusd8(item.openExposure + item.pendingExposure)}</td><td><a className="textLink" href={explorerAddress(item.vault)} target="_blank" rel="noreferrer">{short(item.vault, 8)}</a></td></tr>)}</tbody></table></div></div>{activeEnterprise ? <div className="grid two section"><div className="card"><div className="eyebrow">Deposit</div><h3>Move tUSD8 to your business vault</h3><label className="formLabel">Amount<input className="formControl" inputMode="decimal" value={businessesState.deposit} onChange={event => setBusinessesState(prev => ({ ...prev, deposit: event.target.value }))} placeholder="0.000000" /></label><button className="action" disabled={busy || !networkOk} onClick={depositToVault}>Approve and deposit</button></div><div className="card"><div className="eyebrow">Withdraw free cash</div><h3>Transfer from the owner vault</h3><label className="formLabel">Recipient address<input className="formControl" value={withdrawTo} onChange={event => setWithdrawTo(event.target.value)} /></label><label className="formLabel">Amount (available {formatTusd8(activeEnterprise.freeCash)})<input className="formControl" inputMode="decimal" value={businessesState.withdrawal} onChange={event => setBusinessesState(prev => ({ ...prev, withdrawal: event.target.value }))} placeholder="0.000000" /></label><button className="action outline" disabled={busy || !networkOk} onClick={withdrawFromVault}>Withdraw free cash</button></div></div> : <div className="limitBox section">Treasury controls are read-only until you connect a registered business owner wallet. Ordinary customer wallets can inspect balances and use personal orders, but cannot administer an enterprise vault.</div>}</section>}
@@ -1993,7 +2058,38 @@ export default function Home() {
 
       {workspace === "Records" && <section className="section"><div className="pageIntro"><div className="eyebrow">Records and evidence</div><h2>Inspect contract events, receipts, and service outputs.</h2><p>On-chain events and transaction links are public. Report artifacts can be recovered from D1 with the signed-in wallet session. Transaction rows are browser-local until you submit them to Worker reconciliation.</p></div><div className="buttonRow"><button className="action" onClick={loadRecords} disabled={busy}>{busy ? "Reading chain…" : "Load kernel event log"}</button><a className="action outline" href={`${apiUrl}/v1/evidence`} target="_blank" rel="noreferrer">Open evidence API</a></div><div className="card section"><div className="eyebrow">Recover a durable job</div><h3>Resume or retrieve an artifact</h3><div className="buttonRow"><input className="formControl mono" aria-label="Worker job ID" value={recoverJobId} onChange={event => setRecoverJobId(event.target.value)} placeholder="Paste job ID" /><button className="action" disabled={busy || !session} onClick={() => recoverJob()}>Recover job</button></div><p className="footnote">Recovery is restricted to the wallet session that created the job.</p></div><div className="card section"><div className="sectionHeading"><div><div className="eyebrow">Worker deliverables</div><h3>Saved report artifacts</h3></div><span className="footnote">Protected D1 artifacts</span></div>{artifacts.length ? artifacts.map(item => <div className="artifactRow" key={item.jobId}><div><strong>Job {short(item.jobId, 12)}</strong><div className="footnote">{new Date(item.createdAt).toLocaleString()} · SHA-256 {short(item.outputDigest, 16)}</div></div><div className="buttonRow"><button className="smallAction" onClick={() => recoverJob(item.jobId)} disabled={!session || busy}>Retrieve protected copy</button><button className="smallAction" onClick={() => downloadArtifact(item)}>Download JSON</button></div></div>) : <p className="footnote">No local report artifacts for this connected wallet.</p>}</div><div className="card section"><div className="sectionHeading"><div><div className="eyebrow">Aevum receipts</div><h3>Transactions submitted in this browser</h3></div></div>{txs.length ? <div className="tableWrap"><table><thead><tr><th>Action</th><th>State</th><th>Submitted</th><th>Transaction</th></tr></thead><tbody>{txs.map(item => <tr key={item.hash}><td>{item.kind}<div className="footnote">{item.note}</div></td><td><span className={`pill ${item.state}`}>{item.state}{item.trackedState ? ` · ${item.trackedState}` : ""}</span></td><td>{new Date(item.submittedAt).toLocaleString()}</td><td><a className="textLink mono" href={explorerTx(item.hash)} target="_blank" rel="noreferrer">{short(item.hash, 12)}</a><div><button className="smallAction" disabled={!session || trackingTx === item.hash} onClick={() => reconcileTx(item.hash, Boolean(item.trackedState))}>{trackingTx === item.hash ? "Reconciling…" : item.trackedState ? "Refresh Worker receipt" : "Track with Worker"}</button></div></td></tr>)}</tbody></table></div> : <p className="footnote">No wallet transactions saved in this browser.</p>}</div><div className="card section"><div className="sectionHeading"><div><div className="eyebrow">Kernel logs</div><h3>Decoded on-chain events</h3></div><span className="footnote">From block {deploymentBlock.toString()}</span></div>{chainRecords.length ? <div className="eventList">{chainRecords.slice(0, 100).map((item, index) => <details className="eventRow" key={`${item.transactionHash}-${index}`}><summary><span>{item.eventName}</span><span>Block {item.blockNumber.toString()}</span><a href={item.transactionHash ? explorerTx(item.transactionHash) : "#"} target="_blank" rel="noreferrer">{short(item.transactionHash, 11)}</a></summary><pre>{JSON.stringify(item.args, (_, value) => typeof value === "bigint" ? value.toString() : value, 2)}</pre></details>)}</div> : <p className="footnote">Load the kernel event log to inspect emitted records.</p>}</div></section>}
 
-      {workspace === "Developer" && <section className="section"><div className="pageIntro"><div className="eyebrow">Developer and network</div><h2>Live configuration and available integration surface.</h2><p>Configuration is read from the deployed API and the connected RPC. The on-chain contract is the authority for quotes, escrow, vaults, policy, and settlement state.</p></div><div className="grid three"><div className="card"><div className="eyebrow">Worker health</div><h3>{apiHealth?.ok ? "Online" : "Unknown"}</h3><div className="metric"><span>Service</span><strong>{String(apiHealth?.service ?? "—")}</strong></div><div className="metric"><span>Chain ID</span><strong>{String(apiHealth?.chainId ?? "—")}</strong></div><div className="metric"><span>Kernel</span><strong className="mono smallText">{short(String(apiHealth?.kernelAddress ?? ""), 9)}</strong></div></div><div className="card"><div className="eyebrow">Network facts</div><h3>{networkInfo?.canonical ? "Canonical chain verified" : "Network status"}</h3><div className="metric"><span>RPC reported chain</span><strong>{String(networkInfo?.chainId ?? "—")}</strong></div><div className="metric"><span>Gas token</span><strong>{String(networkInfo?.gasToken ?? "—")}</strong></div><div className="metric"><span>Token decimals</span><strong>{String(networkInfo?.tokenDecimals ?? "—")}</strong></div><div className="metric"><span>Worker confirmations</span><strong>{String(evidence?.confirmations ?? "—")}</strong></div><div className="metric"><span>Active kernel V3</span><strong>{!kernelV2Checked ? "Connect wallet to inspect" : kernelV2Ready ? "Detected" : "Not detected at configured address"}</strong></div></div><div className="card"><div className="eyebrow">Session</div><h3>{session ? "Wallet authenticated" : "No active session"}</h3><div className="metric"><span>Address</span><strong className="mono smallText">{short(session?.walletAddress, 9)}</strong></div><div className="metric"><span>Expires</span><strong>{session ? new Date(session.expiresAt).toLocaleString() : "—"}</strong></div><p className="footnote">The signed session token is used for report submission, durable job/artifact access, and receipt reconciliation.</p></div></div><div className="grid two section"><div className="card"><div className="eyebrow">Public addresses</div><h3>Aevum testnet</h3><div className="metric"><span>Chain ID</span><strong>44005</strong></div><div className="metric"><span>Canonical tUSD8</span><a className="textLink mono" href={explorerAddress(addresses.token)} target="_blank" rel="noreferrer">{short(addresses.token, 9)}</a></div><div className="metric"><span>CommerceKernel</span><a className="textLink mono" href={explorerAddress(kernelAddress)} target="_blank" rel="noreferrer">{short(kernelAddress, 9)}</a></div><div className="metric"><span>Deployment block</span><strong>{String(apiHealth?.deployBlock ?? deploymentBlock)}</strong></div><div className="evidence"><a href="https://faucet.qday.info" target="_blank" rel="noreferrer">Aevum faucet ↗</a><a href={chain.blockExplorers.default.url} target="_blank" rel="noreferrer">Explorer ↗</a></div></div><div className="card"><div className="eyebrow">API capability checks</div><h3>Live integration routes</h3><ul className="capabilityList"><li><code>GET /v1/services</code> · service catalog</li><li><code>POST /v1/auth/challenge</code> + <code>/verify</code> · wallet sessions</li><li><code>POST /v1/quotes</code> · signed EIP-712 terms · {quoteRouteStatus === "available" ? "advertised" : quoteRouteStatus === "missing" ? "missing from health capabilities" : "not checked"}</li><li><code>POST /v1/jobs/service</code> · canonical funding gated · {serviceRouteStatus === "available" ? "advertised" : serviceRouteStatus === "missing" ? "missing from health capabilities" : "not checked"}</li><li><code>POST /v1/jobs/report</code> · unpriced preview</li><li><code>GET /v1/jobs/:id</code> + <code>/v1/artifacts/:id</code> · protected recovery</li><li><code>POST/GET /v1/chain/transactions</code> · receipt tracking</li><li><code>GET /v1/network</code> + <code>/v1/evidence</code> · public network facts</li></ul><div className="buttonRow"><button className="action outline" disabled={busy || !session} onClick={checkQuoteRoute}>Check signed quote route</button><button className="action outline" disabled={busy || !session} onClick={checkPaidServiceRoute}>Check paid service route</button></div><div className="limitBox">Read-only checks inspect the capabilities array in authenticated Worker health; they do not POST empty or incomplete quote/job requests. This build requires the Worker to advertise <code>signed_quotes</code> and <code>paid_service_jobs</code>. Paid requests are submitted only after a successful canonical funding receipt.</div></div></div><div className="card section"><div className="eyebrow">Receipt and source links</div><div className="evidence"><a href={`${apiUrl}/v1/health`} target="_blank" rel="noreferrer">Worker health ↗</a><a href={`${apiUrl}/v1/network`} target="_blank" rel="noreferrer">Network endpoint ↗</a><a href={`${apiUrl}/v1/evidence`} target="_blank" rel="noreferrer">Evidence endpoint ↗</a><a href={explorerAddress(kernelAddress)} target="_blank" rel="noreferrer">Kernel explorer ↗</a><a href={explorerAddress(addresses.token)} target="_blank" rel="noreferrer">Token explorer ↗</a></div></div></section>}
+      {workspace === "Records" && <section className="section" aria-labelledby="financial-report-title">
+        <div className="card">
+          <div className="sectionHeading"><div><div className="eyebrow">Enterprise financials</div><h2 id="financial-report-title">Signed decisions and balanced journals</h2></div>
+            <div className="buttonRow"><button className="action outline" onClick={refreshFinancialWorkspace} disabled={busy || !session || !ownedBusinessId || activeEnterprise?.owner.toLowerCase() !== account?.toLowerCase()}>{busy ? "Loading…" : "Load signed financial report"}</button><button className="action outline" onClick={downloadFinancialReport} disabled={!financialReportData || !financialHead}>Download JSON</button></div>
+          </div>
+          <p className="footnote">This report is scoped to the connected enterprise owner. MERCERY verifies the signed decision hash chain and displays the API journal totals in tUSD8 base units converted to six decimal places.</p>
+          {!ownedBusinessId || activeEnterprise?.owner.toLowerCase() !== account?.toLowerCase() ? <div className="limitBox">Connect the registered enterprise owner wallet to inspect tenant financial records. Supplier and customer accounts cannot read another enterprise’s journal.</div> : !session ? <div className="limitBox">Sign in with this owner wallet to load the private journal and financial report.</div> : null}
+          {financialReportData && financialHead && <>
+            <div className="grid three financialSummary">
+              <div className="metric vertical"><span>Journal owner</span><strong>{businessName(financialReportData.businessId)} · #{financialReportData.businessId}</strong></div>
+              <div className="metric vertical"><span>Signed records / journal lines</span><strong>{financialReportData.recordCount} / {financialReportData.journalLineCount}</strong></div>
+              <div className="metric vertical"><span>Decision chain</span><strong>{financialChainValid ? "Verified" : "Not verified"} · head {financialHead.sequence}</strong></div>
+            </div>
+            <div className="grid two section">
+              <div className="resultPanel"><strong>Balanced journal totals · {financialReportData.asset.symbol}</strong><div className="metric"><span>Debits</span><strong>{formatTusd8(BigInt(financialReportData.totals.debits))}</strong></div><div className="metric"><span>Credits</span><strong>{formatTusd8(BigInt(financialReportData.totals.credits))}</strong></div><div className="metric"><span>Balance check</span><strong>{financialReportData.totals.balanced ? "Balanced" : "Out of balance"}</strong></div></div>
+              <div className="resultPanel"><strong>Journal by category</strong>{Object.entries(financialReportData.categories).length ? Object.entries(financialReportData.categories).map(([category, totals]) => <div className="metric" key={category}><span>{category.replaceAll("_", " ")}</span><strong>Dr {formatTusd8(BigInt(totals.debits))} · Cr {formatTusd8(BigInt(totals.credits))}</strong></div>) : <p className="footnote">No journal categories have been recorded for this enterprise yet.</p>}</div>
+            </div>
+            <div className="sectionHeading"><h3>Signed financial records</h3><span className="footnote">Each record binds a canonical Aevum event to owner authorization and balanced entries.</span></div>
+            {financialRecords.length ? <div className="tableWrap"><table><thead><tr><th>Sequence</th><th>Source event</th><th>Transaction</th><th>Record hash</th></tr></thead><tbody>{financialRecords.map(record => <tr key={record.id}><td>{record.sequence}</td><td>{record.source_event_name}<div className="footnote">{String(record.created_at ?? "")}</div></td><td><a className="textLink mono" href={explorerTx(record.source_tx as Hash)} target="_blank" rel="noreferrer">{short(record.source_tx, 12)}</a></td><td className="mono">{short(record.record_hash, 15)}</td></tr>)}</tbody></table></div> : <p className="footnote">No signed financial records are recorded for this enterprise.</p>}
+          </>}
+        </div>
+        <div className="card section">
+          <div className="eyebrow">Owner-signed journal entry</div><h3>Record a canonical financial event</h3>
+          <p className="footnote">Load kernel events above, select an eligible successful event, then sign a balanced debit and credit against its exact receipt. Duplicate event entries are blocked.</p>
+          <label className="formLabel">Canonical financial event<select className="formControl" aria-label="Canonical financial event" value={financialEventSelection} onChange={event => setFinancialEventSelection(event.target.value)}><option value="">Select an event from the loaded kernel log</option>{chainRecords.filter(row => financialEventNames.has(row.eventName) && row.transactionHash && row.logIndex !== undefined && row.logIndex >= 0 && !financialRecords.some(record => String(record.source_tx).toLowerCase() === row.transactionHash!.toLowerCase() && Number(record.source_log_index) === row.logIndex)).map(row => <option key={chainRecordKey(row)} value={chainRecordKey(row)}>{row.eventName} · {short(row.transactionHash, 12)} · {formatTusd8(financialEventAmount(row))}</option>)}</select></label>
+          <div className="grid two compact"><label className="formLabel">Debit account<input className="formControl" value={financialDebitAccount} onChange={event => setFinancialDebitAccount(event.target.value)} /></label><label className="formLabel">Credit account<input className="formControl" value={financialCreditAccount} onChange={event => setFinancialCreditAccount(event.target.value)} /></label><label className="formLabel">Journal category<input className="formControl" value={financialCategory} onChange={event => setFinancialCategory(event.target.value)} /></label><label className="formLabel">Policy version<input className="formControl" value={financialPolicyVersion} onChange={event => setFinancialPolicyVersion(event.target.value)} /></label><label className="formLabel">Reason code<input className="formControl" value={financialReasonCode} onChange={event => setFinancialReasonCode(event.target.value)} /></label><label className="formLabel">Memo<input className="formControl" value={financialMemo} onChange={event => setFinancialMemo(event.target.value)} placeholder="Optional explanation for this journal entry" /></label></div>
+          <button className="action" disabled={busy || !session || !financialEventSelection || financialChainValid !== true || !activeEnterprise || activeEnterprise.owner.toLowerCase() !== account?.toLowerCase()} onClick={createFinancialRecord}>Sign and save balanced record</button>
+          {financialChainValid === false && <div className="limitBox" role="alert">The signed decision chain failed verification. New journal records are disabled until the record history is valid.</div>}
+        </div>
+      </section>}
+
+      {workspace === "Developer" && <section className="section"><div className="pageIntro"><div className="eyebrow">Developer and network</div><h2>Live configuration and available integration surface.</h2><p>Configuration is read from the deployed API and the connected RPC. The on-chain contract is the authority for quotes, escrow, vaults, policy, and settlement state.</p></div><div className="grid three"><div className="card"><div className="eyebrow">Worker health</div><h3>{apiHealth?.ok ? "Online" : "Unknown"}</h3><div className="metric"><span>Service</span><strong>{String(apiHealth?.service ?? "—")}</strong></div><div className="metric"><span>Chain ID</span><strong>{String(apiHealth?.chainId ?? "—")}</strong></div><div className="metric"><span>Kernel</span><strong className="mono smallText">{short(String(apiHealth?.kernelAddress ?? ""), 9)}</strong></div></div><div className="card"><div className="eyebrow">Network facts</div><h3>{networkInfo?.canonical ? "Canonical chain verified" : "Network status"}</h3><div className="metric"><span>RPC reported chain</span><strong>{String(networkInfo?.chainId ?? "—")}</strong></div><div className="metric"><span>Gas token</span><strong>{String(networkInfo?.gasToken ?? "—")}</strong></div><div className="metric"><span>Token decimals</span><strong>{String(networkInfo?.tokenDecimals ?? "—")}</strong></div><div className="metric"><span>Worker confirmations</span><strong>{String(evidence?.confirmations ?? "—")}</strong></div><div className="metric"><span>Active kernel</span><strong>{!kernelV2Checked ? "Connect wallet to inspect" : kernelV2Ready ? "Detected" : "Not detected at configured address"}</strong></div></div><div className="card"><div className="eyebrow">Session</div><h3>{session ? "Wallet authenticated" : "No active session"}</h3><div className="metric"><span>Address</span><strong className="mono smallText">{short(session?.walletAddress, 9)}</strong></div><div className="metric"><span>Expires</span><strong>{session ? new Date(session.expiresAt).toLocaleString() : "—"}</strong></div><p className="footnote">The signed session token is used for report submission, durable job/artifact access, and receipt reconciliation.</p></div></div><div className="grid two section"><div className="card"><div className="eyebrow">Public addresses</div><h3>Aevum testnet</h3><div className="metric"><span>Chain ID</span><strong>44005</strong></div><div className="metric"><span>Canonical tUSD8</span><a className="textLink mono" href={explorerAddress(addresses.token)} target="_blank" rel="noreferrer">{short(addresses.token, 9)}</a></div><div className="metric"><span>CommerceKernel</span><a className="textLink mono" href={explorerAddress(kernelAddress)} target="_blank" rel="noreferrer">{short(kernelAddress, 9)}</a></div><div className="metric"><span>Deployment block</span><strong>{String(apiHealth?.deployBlock ?? deploymentBlock)}</strong></div><div className="evidence"><a href="https://faucet.qday.info" target="_blank" rel="noreferrer">Aevum faucet ↗</a><a href={chain.blockExplorers.default.url} target="_blank" rel="noreferrer">Explorer ↗</a></div></div><div className="card"><div className="eyebrow">API capability checks</div><h3>Live integration routes</h3><ul className="capabilityList"><li><code>GET /v1/services</code> · service catalog</li><li><code>POST /v1/auth/challenge</code> + <code>/verify</code> · wallet sessions</li><li><code>POST /v1/quotes</code> · signed EIP-712 terms · {quoteRouteStatus === "available" ? "advertised" : quoteRouteStatus === "missing" ? "missing from health capabilities" : "not checked"}</li><li><code>POST /v1/jobs/service</code> · canonical funding gated · {serviceRouteStatus === "available" ? "advertised" : serviceRouteStatus === "missing" ? "missing from health capabilities" : "not checked"}</li><li><code>POST /v1/jobs/report</code> · unpriced preview</li><li><code>GET /v1/jobs/:id</code> + <code>/v1/artifacts/:id</code> · protected recovery</li><li><code>POST/GET /v1/chain/transactions</code> · receipt tracking</li><li><code>GET /v1/network</code> + <code>/v1/evidence</code> · public network facts</li></ul><div className="buttonRow"><button className="action outline" disabled={busy || !session} onClick={checkQuoteRoute}>Check signed quote route</button><button className="action outline" disabled={busy || !session} onClick={checkPaidServiceRoute}>Check paid service route</button></div><div className="limitBox">Read-only checks inspect the capabilities array in authenticated Worker health; they do not POST empty or incomplete quote/job requests. This build requires the Worker to advertise <code>signed_quotes</code> and <code>paid_service_jobs</code>. Paid requests are submitted only after a successful canonical funding receipt.</div></div></div><div className="card section"><div className="eyebrow">Receipt and source links</div><div className="evidence"><a href={`${apiUrl}/v1/health`} target="_blank" rel="noreferrer">Worker health ↗</a><a href={`${apiUrl}/v1/network`} target="_blank" rel="noreferrer">Network endpoint ↗</a><a href={`${apiUrl}/v1/evidence`} target="_blank" rel="noreferrer">Evidence endpoint ↗</a><a href={explorerAddress(kernelAddress)} target="_blank" rel="noreferrer">Kernel explorer ↗</a><a href={explorerAddress(addresses.token)} target="_blank" rel="noreferrer">Token explorer ↗</a></div></div></section>}
 
       <footer className="siteFooter">MERCERY is an Aevum testnet application. Test tokens have no real-money value. Wallet signatures and transactions are initiated only by you; this application never asks for a private key or seed phrase.</footer>
     </main>

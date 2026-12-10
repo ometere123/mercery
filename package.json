@@ -13,6 +13,7 @@
     "local:demo": "node scripts/local-demo.mjs",
     "live:verify": "node scripts/verify-live.mjs",
     "financial:evidence:verify": "node scripts/verify-financial-evidence.mjs",
+    "financial:v4:verify": "node scripts/verify-v4-financial-records.mjs",
     "evidence:verify": "node scripts/verify-financial-evidence.mjs && node scripts/verify-legacy-refund.mjs",
     "balances:verify": "node scripts/check-aevum-balances.mjs"
   }

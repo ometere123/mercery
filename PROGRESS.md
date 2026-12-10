@@ -1,40 +1,46 @@
 # MERCERY implementation progress
 
-Updated 2026-12-09 23:12 UTC. This file reports observed evidence and remaining acceptance work. It does not mark the complete product or submission gate as passed.
+Updated 2026-12-10 UTC. This is an evidence ledger, not a declaration that the whole-product acceptance gate has passed.
 
 ## Evidence-backed status
 
-| Area | Evidence observed | Remaining acceptance work |
+| Area | Current evidence | Remaining acceptance work |
 | --- | --- | --- |
-| Aevum configuration | Chain ID 44005; tUSD8 at 0x456569838f1d43009A91ebA4263147Afd7233483; six decimals; Shanghai target. | Keep deployment and public client configuration tied to the final source revision. |
-| Active contracts | V3 CommerceKernel at 0x1cea44fb36058316f5c72f460c269d053ac16583; three registered V3 vaults; exact compiled runtime and official QDay source verification. | EnterpriseVaults have runtime matches, but not separate official explorer source-verification records. |
-| Wallet funding and deployment cost | At block 5318764, deployer held 4.299912605354419672 tQDAY and 0.670000 tUSD8; customer held 0.010000 tUSD8. Kernel deployment consumed 5,348,652 gas at 8 wei/gas = 0.000000000042789216 tQDAY. Full balances are in evidence/aevum-wallet-balances-2026-12-09.json. | Balances are a dated testnet snapshot and should be refreshed before additional transactions. |
-| Financial correctness | Regression tests cover accepted recipients, deadlines, zero/full milestones, repeated transitions, pending expiry/cancel/resolution, exposure/reserve releases, approved suppliers/services, operator limits/expiry/revocation, and immediate commitments. | Keep all future contract edits within the tight EIP-170 runtime margin and rerun the Aevum token fork. |
-| Live customer work | A faucet-funded user funded a payer-specific 0.120000 tUSD8 quote, received an analytics deliverable, accepted a 0.020000 tUSD8 milestone at its immutable C-vault recipient, and released the remaining 0.100000 tUSD8 to A. | Execute and inspect that lifecycle from the public browser using a faucet-funded wallet; local browser tests currently mock wallet/provider behavior. |
-| Commercial services | Normalization, analytics, and assurance services each produced saved artifacts. Three real supplier purchases were accepted and linked to canonical deliveries and artifacts. | Public browser completion and owner-initiated enterprise workflows need live browser evidence. |
-| Clearing | Three accepted obligations totaled 0.085000 tUSD8. The prescribed A-vault residual-liquidity batch executed with 0.030000 tUSD8; B and C began with zero available cash. Three individual settlement simulations reverted with LimitExceeded at the pre-execution block. Restricted customer escrow stayed at 0.120000 tUSD8 through clearing. | The live clearing scenario is evidenced; continue treating each new batch as a separate exact-snapshot verification. |
-| Payment recovery | Replaying the same authenticated purchase request returned the same order, job, digest, and artifact bytes; no additional funding transaction appeared and customer balance stayed unchanged. | Exercise interrupted payment recovery through a real wallet in the deployed browser. |
-| Refund | The V1 historical fixture refund completed: 10,000 base units = 0.010000 tUSD8, with matching receipt, token transfer, customer balance delta, refunded order state, and zero legacy escrow. | No V1 contract is used by V3. Keep this refund evidence clearly labeled as historical. |
-| Signed finance | Ten owner-signed, hash-chained records across businesses A/B/C bind to on-chain event identities; all three reports balance. An operator requested approval above its 200,000-unit purchase cap; the registered owner approved the request. No spend followed that approval. | The approval request is a durable API record and owner signature; it is not represented as an executed on-chain purchase or a substitute for contract policy. |
-| API and D1 | Existing Worker and D1 are reused. API tests passed 16/16, including authenticated tenant isolation, request-digest idempotency, concurrent request protection, durable leases, recovery, protected artifacts, signed journals, and policy approvals. The public health, evidence and service routes respond successfully with production-origin CORS. | Verify the public purchase and recovery path through a real wallet in the production browser. |
-| Responsive application | Next.js production build passed. Playwright workspace suite passed its mock-backed flows at 320, 390, 768, 1024, and 1440 px. | The browser suite does not yet prove a real user wallet completing a paid order on Aevum. |
-| Contract testing | Foundry passed 32 tests: 22 CommerceKernel tests, 9 adversarial clearing tests, and 1 real Aevum token fork test. Two fuzz suites and the randomized clearing graph each ran 256 cases. | Run the final combined suite again after any later contract change. |
-| Infrastructure | Existing Cloudflare Worker, D1 and Vercel project mercery are retained. The public production domain responds successfully. The Worker and frontend release configuration use V3 on chain 44005. | Finish public browser testing with a real user's wallet; the HTTP and bundle checks do not establish an end-to-end wallet transaction. |
+| Aevum configuration | Chain 44005, Shanghai target, tUSD8 at `0x456569838f1d43009A91ebA4263147Afd7233483`, six decimals. | Continue checking public application configuration against the active manifest. |
+| Active contracts | Corrected V4 kernel `0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2`, block 5322020. Runtime 24,472 bytes, Keccak-256 `0x14934a37edb5cd8071d358bc2a1486cce0df5b7e738bf838df04e1361cd936fb`. QDay source verification passed (GUID `aba1d5dd4d2753e1f91172d8f0551e9ea987cba26b19eefd`) and retrieved source matches local source byte-for-byte. The V4 verifier now checks 47 successful deployment, setup, migration, commercial, and clearing transactions. | The complete public product gate is not passed. |
+| V3 transition | Superseded V3 kernel and receipts remain archived. The owner-authorized migration moved 150,000 base units (0.150000 tUSD8) into the matching V4 vaults after confirming zero V3 escrow, kernel token balance, pending/open exposure, and immediate reservation. V3 vaults now hold zero. | No additional legacy exposure may be introduced; the historical migration evidence is retained. |
+| Live treasury state | After V4 clearing, vaults hold A 0, B 20,000 (0.020000 tUSD8), C 10,000 (0.010000). V4 escrow and accepted-obligation exposure are zero. The complete post-clearing wallet snapshot is retained. | The live V4 clearing scenario used zero restricted escrow; a separate historical V3 scenario preserved 120,000 units of customer escrow. |
+| Policies and permissions | Three owner-signed policy/operator configurations are receipt-checked and independently read back. Operators have per-purchase/exposure caps, cumulative limits, and expiry; each service permission and A→B→C→A supplier edge was enforced by the live purchases. | Extend live negative-path verification for revocation/expiry against the public release. |
+| Historical customer activity | V3 contains a genuine 0.120000-tUSD8 customer order with a 0.020000 milestone paid to the immutable C vault, final 0.100000 to A, and three accepted supplier obligations. V3 history remains in its dated evidence files. | This is historical V3 evidence; it does not establish a new V4 customer purchase. |
+| Autonomous services and API | V4 normalize-csv, assurance-check, and operating-report jobs each produced protected artifacts, canonical delivery events, and accepted deferred obligations. Worker recovery resumed the original delivery-pending job using the same idempotency key. API suite passed 16/16. | The real customer paid-order and interrupted customer-purchase recovery path through the public wallet UI remains unverified. |
+| Financial records | Six new V4 owner-signed records bind the three on-chain accepted obligations to debtor/creditor journals. All three enterprise reports and hash-chain heads balance; `node scripts/verify-v4-financial-records.mjs` independently verified signatures, receipt events, and state. | Add a public-facing independent record export and test permission-scoped access through the app. |
+| Recovery and refunds | Supplier job delivery recovery reused its original job and produced one canonical delivery. The V3 recovery fixture is 10,000 base units = 0.010000 tUSD8. Historical V1 refund evidence reconciles receipt, transfer, balance effect, state, and zero legacy escrow. | Complete public customer purchase recovery and test refund/mutual-resolution recovery against V4. |
+| Contract security tests | Foundry passed 40 tests: 22 kernel, 9 adversarial clearing, 8 release-gate regressions, and 1 live Aevum token fork. Fuzz and randomized obligation graph cases ran 256 rounds. | Run the full suite again against the final source commit. |
+| API and application tests | Worker suite passed 16/16. Playwright passed six mocked workspace flows at 320, 390, 768, 1024, and 1440 px. Typecheck and a standalone Next.js/Wrangler build passed. | Mocked browser tests do not prove real wallet approval, purchase funding, settlement, or recovery. Repeat after production deployment and test the actual public lifecycle where funded balances permit. |
+| Infrastructure | Existing Cloudflare Worker `mercery-api` and D1 `mercery` were retained. Worker now points to V4 and keeps the existing secret bindings. Vercel production/preview/development kernel and deployment-block settings now point to V4. | Push the final validated source to `main`, wait for the exact Vercel commit deployment, and verify the public application against the V4 Worker. |
 
-## Public evidence files
+## Current evidence files
 
-- Wallet balance snapshot: evidence/aevum-wallet-balances-2026-12-09.json
-- Active on-chain manifest: deployments/aevum-44005.json
-- Full live verifier output: evidence/aevum-44005-live-verification-2026-12-09.json
-- Clearing direct-settlement preflight: evidence/clearing-direct-preflight.json
-- Commercial deliverables: evidence/live-service-deliverables.json
-- Purchase recovery replay: evidence/live-purchase-recovery.json
-- Signed enterprise records and reports: evidence/live-financial-records.json
-- Owner approval request: evidence/live-owner-approval.json
-- Historical V1 refund: evidence/live-legacy-refund.json
+- Active deployment manifest and all exact receipt records: `deployments/aevum-44005.json`
+- V3 superseded deployment and final treasury state: `deployments/aevum-44005-v3-superseded.json`
+- V4 live verifier output: `evidence/aevum-44005-live-verification-v4-2026-12-10.json`
+- V4 real supplier workflows and liquidity-constrained clearing: `evidence/v4-commercial-clearing.json`
+- V4 retrieved service artifacts: `evidence/v4-commercial-artifacts/`
+- V4 signed enterprise records and independent verification: `evidence/v4-financial-records.json`, `scripts/verify-v4-financial-records.mjs`
+- Post-clearing wallet snapshot: `evidence/aevum-wallet-balances-post-clearing-2026-12-10.json`
+- V3-to-V4 cash migration and canonical receipts: `evidence/v3-v4-treasury-migration.json`
+- Pre-V4 wallet snapshot: `evidence/aevum-wallet-balances-pre-v4-2026-12-09.json`
+- V3 clearing, services, recovery, signed-record and historical refund evidence: `evidence/` files referenced in `EVIDENCE.md`
+- Reproducible V4 compiler input: `docs/compiler-input-aevum-44005.json`
+- V4 kernel and vault ABIs with hashes: `deployments/abis/manifest.json`
 
-Run the active-chain verifier with pnpm live:verify. Verify signed records and the historical refund with pnpm evidence:verify. Refresh public wallet balances with pnpm balances:verify. The browser suite uses mocked wallet/provider interactions and is not live-wallet evidence.
+## Release gates
 
-## Release status
+- **Corrected contract deployment and live receipt/liability/policy verification:** passed at the observed block in the V4 verifier output.
+- **Official V4 source verification:** passed; QDay source and compiler metadata are recorded in `evidence/aevum-v4-source-verification.json`.
+- **V4 treasury migration:** passed conservation checks; all V3 vault cash is zero and all three amounts are present in V4.
+- **V4 enterprise supplier work, signed V4 records, and liquidity-constrained atomic clearing:** passed; all three obligations came from accepted service jobs. V4 restricted escrow was zero before/after this batch; nonzero escrow isolation is separately evidenced on V3.
+- **Real public browser wallet purchase and interrupted-purchase recovery:** incomplete. Existing browser coverage is mocked, and the available customer wallet balance is 0.010000 tUSD8 while the least-priced service is 0.025000 tUSD8.
+- **Final source-to-production alignment:** in progress; the source must be pushed to `main` and the resulting Vercel deployment must match that commit.
 
-The smart-contract and public testnet financial evidence is materially complete for the recorded scenarios. The whole MERCERY product is not yet declared complete: a real wallet-driven public-browser lifecycle, including a paid purchase and interrupted-purchase recovery, remains unverified. No full-product acceptance gate is marked passed.
+No whole-product acceptance gate is declared passed.

@@ -420,6 +420,14 @@ test("each paid order runs its own durable normalization, analytics, and assuran
     assert.ok(body.delivery.transactionHash);
     assert.ok(body.artifacts.some(item => item.name === "service-result.json"));
     assert.ok(body.artifacts.some(item => item.name !== "service-result.json"));
+    const recoveredJobResponse = await get(`/v1/jobs/${body.jobId}`, payerSession);
+    assert.equal(recoveredJobResponse.status, 200);
+    const recoveredJob = await recoveredJobResponse.json();
+    const resultArtifact = body.artifacts.find(item => item.name === "service-result.json");
+    assert.equal(recoveredJob.artifactUrl, resultArtifact.artifactUrl);
+    const recoveredArtifactResponse = await get(recoveredJob.artifactUrl, payerSession);
+    assert.equal(recoveredArtifactResponse.status, 200);
+    assert.equal((await recoveredArtifactResponse.json()).digest, resultArtifact.digest);
     for (const descriptor of body.artifacts) {
       const artifactResponse = await get(descriptor.artifactUrl, payerSession);
       assert.equal(artifactResponse.status, 200);

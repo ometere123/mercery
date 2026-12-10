@@ -1,0 +1,20 @@
+{
+  "chainId": 44005,
+  "releaseVersion": "V4",
+  "kernelAddress": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+  "exportedAt": "2026-12-10T00:41:39.438Z",
+  "contracts": [
+    {
+      "contract": "CommerceKernel",
+      "path": "deployments/abis/CommerceKernel-v4.json",
+      "sha256": "2a205127a2a3c0d6bb72e66a3a5a6523bdeb850340f047b62a0694bf53fe20c9",
+      "entries": 89
+    },
+    {
+      "contract": "EnterpriseVault",
+      "path": "deployments/abis/EnterpriseVault-v4.json",
+      "sha256": "155c10a747c918387aed4e4cdc193a78dcbdfbe330011abacdf1ae9fe5ed0946",
+      "entries": 21
+    }
+  ]
+}

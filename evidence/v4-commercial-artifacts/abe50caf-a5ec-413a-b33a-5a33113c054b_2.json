@@ -1,0 +1,8 @@
+{
+  "artifactId": "abe50caf-a5ec-413a-b33a-5a33113c054b:2",
+  "contentType": "application/json",
+  "digest": "4955f6605624af1444ba820891e6d346f86c818dbc944d54482716f30d6483ff",
+  "sizeBytes": 310,
+  "createdAt": "2026-12-10T00:36:54.080Z",
+  "content": "{\n  \"verdict\": \"pass\",\n  \"transactionCount\": 3,\n  \"checkedTransferCount\": 3,\n  \"checkedJournalCount\": 3,\n  \"checkedBalanceEffectCount\": 3,\n  \"findings\": [],\n  \"summary\": {\n    \"successfulReceiptCount\": 3,\n    \"tokenEventMatchedCount\": 3,\n    \"balancedJournalCount\": 3,\n    \"matchedBalanceEffectCount\": 3\n  }\n}\n"
+}

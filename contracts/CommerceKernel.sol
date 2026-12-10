@@ -736,7 +736,7 @@ contract CommerceKernel {
         Order storage o = orders[orderId];
         if (
             o.price == 0 || o.payer != msg.sender
-                || (o.status != OrderStatus.Delivered && o.status != OrderStatus.PartiallyAccepted)
+                || o.status != OrderStatus.Delivered
                 || (o.milestoneAmount != 0 && !o.milestoneAccepted)
         ) {
             revert Unauthorized();
@@ -1096,6 +1096,7 @@ contract CommerceKernel {
             (participantCount,) = _addNet(
                 participants, nets, participantCount, p.creditorBusinessId, int256(p.amount)
             );
+            if (participantCount > 8) revert InvalidBatch();
         }
         _sort(participants, nets, participantCount);
         uint256 residual;

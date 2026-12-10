@@ -1,0 +1,8 @@
+{
+  "artifactId": "9acec99e-eb56-4f16-9e9c-618ce04d8787:0",
+  "contentType": "text/csv; charset=utf-8",
+  "digest": "de168f32955e6e010799284ffa9328e6110464a9e17137a36fa94a68d2e98ca4",
+  "sizeBytes": 367,
+  "createdAt": "2026-12-10T00:35:01.272Z",
+  "content": "date,category,description,amount_cents\n2026-12-10,treasury,V4 treasury deposit 0x6bda304225717d9c98260301575c3df2ac5a0d331b57a96bef462659889fbaa6,10\n2026-12-10,treasury,V4 treasury deposit 0xec2efd8e608b98fc7a3ad4ed4108dcb3ac2b585edd6d70062595370368ba21cf,2\n2026-12-10,treasury,V4 treasury deposit 0x0db9407ee5252216e65027f0176b5a56635d33d7c79fb768618f647838ffdb21,3\n"
+}

@@ -1,0 +1,154 @@
+{
+  "checkedAt": "2026-12-10T00:06:29.088Z",
+  "chainId": 44005,
+  "token": "0x456569838f1d43009a91eba4263147afd7233483",
+  "fromKernel": "0x1cea44fb36058316f5c72F460C269d053Ac16583",
+  "toKernel": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+  "restrictedEscrowUnitsBeforeMigration": "0",
+  "businessTreasuries": [
+    {
+      "businessId": 1,
+      "owner": "0xf21b7189455BB980086108edC88e8047fe2ecba8",
+      "oldVault": "0xFB0B4648Ad9Dcce7328d1FA4A11e1A7b03a96C23",
+      "newVault": "0x82167c889538194A908605bCC485486B4Ea458C6",
+      "amountUnits": "100000",
+      "alreadyMigrated": false,
+      "transactions": [
+        {
+          "action": "withdrawFree",
+          "hash": "0x8099d86557a52e88cf07b00508ed0a8032a47c7450c9f0a09e955d307f2ad0d2",
+          "amountUnits": "100000",
+          "blockNumber": 5322295,
+          "gasUsed": "68802",
+          "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+          "to": "0xfb0b4648ad9dcce7328d1fa4a11e1a7b03a96c23",
+          "calldata": "0x3bf7284b000000000000000000000000f21b7189455bb980086108edc88e8047fe2ecba800000000000000000000000000000000000000000000000000000000000186a0",
+          "owner": "0xf21b7189455BB980086108edC88e8047fe2ecba8"
+        },
+        {
+          "action": "approveExact",
+          "hash": "0xb0618dc217cd2dbc3c59fbecf66dba77dfae7f2ed0cb31fc355bc1982c386eab",
+          "amountUnits": "100000",
+          "blockNumber": 5322320,
+          "gasUsed": "55580",
+          "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+          "to": "0x456569838f1d43009a91eba4263147afd7233483",
+          "calldata": "0x095ea7b300000000000000000000000082167c889538194a908605bcc485486b4ea458c600000000000000000000000000000000000000000000000000000000000186a0",
+          "owner": "0xf21b7189455BB980086108edC88e8047fe2ecba8"
+        },
+        {
+          "action": "deposit",
+          "hash": "0x6bda304225717d9c98260301575c3df2ac5a0d331b57a96bef462659889fbaa6",
+          "amountUnits": "100000",
+          "blockNumber": 5322345,
+          "gasUsed": "63432",
+          "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+          "to": "0x82167c889538194a908605bcc485486b4ea458c6",
+          "calldata": "0xb6b55f2500000000000000000000000000000000000000000000000000000000000186a0",
+          "owner": "0xf21b7189455BB980086108edC88e8047fe2ecba8"
+        }
+      ],
+      "historyReconciledFromCanonicalReceipts": true,
+      "oldVaultBalanceAfter": "0",
+      "newVaultBalanceAfter": "100000",
+      "ownerBalanceUnchanged": true
+    },
+    {
+      "businessId": 2,
+      "owner": "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273",
+      "oldVault": "0x13Ac43D466473D0874feabef1Aeb32CDf05e0E38",
+      "newVault": "0x622d9d5b2De7eC3eE7f4CF487Bb396bF766A7eEE",
+      "amountUnits": "20000",
+      "alreadyMigrated": false,
+      "transactions": [
+        {
+          "action": "withdrawFree",
+          "hash": "0x816e3161d0abe3a838052518ee1005994562baa5139681e9a1f54ced025c4726",
+          "amountUnits": "20000",
+          "blockNumber": 5322374,
+          "gasUsed": "68790",
+          "from": "0x2876ac3b9b8a2b87c77c5f435d61c0427a020273",
+          "to": "0x13ac43d466473d0874feabef1aeb32cdf05e0e38",
+          "calldata": "0x3bf7284b0000000000000000000000002876ac3b9b8a2b87c77c5f435d61c0427a0202730000000000000000000000000000000000000000000000000000000000004e20",
+          "owner": "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273"
+        },
+        {
+          "action": "approveExact",
+          "hash": "0xfa4cd1d9bfb34d106f7174ff57b0dfa38399a56478abfd88a55099861301f283",
+          "amountUnits": "20000",
+          "blockNumber": 5322400,
+          "gasUsed": "55568",
+          "from": "0x2876ac3b9b8a2b87c77c5f435d61c0427a020273",
+          "to": "0x456569838f1d43009a91eba4263147afd7233483",
+          "calldata": "0x095ea7b3000000000000000000000000622d9d5b2de7ec3ee7f4cf487bb396bf766a7eee0000000000000000000000000000000000000000000000000000000000004e20",
+          "owner": "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273"
+        },
+        {
+          "action": "deposit",
+          "hash": "0xec2efd8e608b98fc7a3ad4ed4108dcb3ac2b585edd6d70062595370368ba21cf",
+          "amountUnits": "20000",
+          "blockNumber": 5322425,
+          "gasUsed": "63420",
+          "from": "0x2876ac3b9b8a2b87c77c5f435d61c0427a020273",
+          "to": "0x622d9d5b2de7ec3ee7f4cf487bb396bf766a7eee",
+          "calldata": "0xb6b55f250000000000000000000000000000000000000000000000000000000000004e20",
+          "owner": "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273"
+        }
+      ],
+      "historyReconciledFromCanonicalReceipts": true,
+      "oldVaultBalanceAfter": "0",
+      "newVaultBalanceAfter": "20000",
+      "ownerBalanceUnchanged": true
+    },
+    {
+      "businessId": 3,
+      "owner": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+      "oldVault": "0x33c0ad19980B5cAf9133fC86e55B4a5a1c5fF279",
+      "newVault": "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA",
+      "amountUnits": "30000",
+      "oldVaultBalanceAfter": "0",
+      "newVaultBalanceAfter": "30000",
+      "ownerBalanceUnchanged": true,
+      "alreadyMigrated": false,
+      "transactions": [
+        {
+          "action": "withdrawFree",
+          "hash": "0x69996d8a8064f2827bfcd408c4aea26458e15bf0ac04b2bbd6fbb2cb2998a78f",
+          "amountUnits": "30000",
+          "blockNumber": 5322504,
+          "gasUsed": "68790",
+          "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+          "to": "0x33c0ad19980b5caf9133fc86e55b4a5a1c5ff279",
+          "calldata": "0x3bf7284b000000000000000000000000f4a51288b9e6f5a04d467154a053c843a84bfd420000000000000000000000000000000000000000000000000000000000007530",
+          "owner": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42"
+        },
+        {
+          "action": "approveExact",
+          "hash": "0xb1fb3ea2f7183ec68dcc101a342a1ae52e34367ac1a8e9ad6ff9864b790a35b1",
+          "amountUnits": "30000",
+          "blockNumber": 5322529,
+          "gasUsed": "55568",
+          "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+          "to": "0x456569838f1d43009a91eba4263147afd7233483",
+          "calldata": "0x095ea7b30000000000000000000000004646fa7dfc1362cc2c9c9cb6a7aa53caae0f2fda0000000000000000000000000000000000000000000000000000000000007530",
+          "owner": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42"
+        },
+        {
+          "action": "deposit",
+          "hash": "0x0db9407ee5252216e65027f0176b5a56635d33d7c79fb768618f647838ffdb21",
+          "amountUnits": "30000",
+          "blockNumber": 5322554,
+          "gasUsed": "63420",
+          "from": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
+          "to": "0x4646fa7dfc1362cc2c9c9cb6a7aa53caae0f2fda",
+          "calldata": "0xb6b55f250000000000000000000000000000000000000000000000000000000000007530",
+          "owner": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42"
+        }
+      ],
+      "historyReconciledFromCanonicalReceipts": true
+    }
+  ],
+  "totalUnitsMoved": "150000",
+  "conservation": true,
+  "canonicalLatestBlock": 5322759
+}

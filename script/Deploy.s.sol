@@ -5,8 +5,9 @@ import { CommerceKernel, IERC20 } from "../contracts/CommerceKernel.sol";
 
 interface Vm {
     function envAddress(string calldata name) external returns (address);
+    function envUint(string calldata name) external returns (uint256);
     function getCode(string calldata artifactPath) external returns (bytes memory);
-    function startBroadcast() external;
+    function startBroadcast(uint256 privateKey) external;
     function stopBroadcast() external;
 }
 
@@ -18,7 +19,7 @@ contract Deploy {
         address ownerA = vm.envAddress("BUSINESS_A_OWNER");
         address ownerB = vm.envAddress("BUSINESS_B_OWNER");
         address ownerC = vm.envAddress("BUSINESS_C_OWNER");
-        vm.startBroadcast();
+        vm.startBroadcast(vm.envUint("DEPLOYER_PRIVATE_KEY"));
         bytes memory creationCode = abi.encodePacked(
             vm.getCode("CommerceKernel.sol:CommerceKernel"), abi.encode(IERC20(token))
         );
