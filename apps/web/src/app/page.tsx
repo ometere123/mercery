@@ -45,6 +45,27 @@ const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "";
 const deploymentBlock = BigInt(process.env.NEXT_PUBLIC_DEPLOY_BLOCK ?? "5303653");
 const kernelAddress = (process.env.NEXT_PUBLIC_KERNEL_ADDRESS ?? addresses.kernel) as Address;
 const publicClient = createPublicClient({ chain, transport: http(process.env.NEXT_PUBLIC_RPC_URL ?? chain.rpcUrls.default.http[0]) });
+async function kernelLogsSinceDeployment() {
+  const latest = await publicClient.getBlockNumber();
+  const logs = [];
+  for (let fromBlock = deploymentBlock; fromBlock <= latest;) {
+    const toBlock = fromBlock + 999n < latest ? fromBlock + 999n : latest;
+    logs.push(...await publicClient.getLogs({ address: kernelAddress, fromBlock, toBlock }));
+    fromBlock = toBlock + 1n;
+  }
+  return logs;
+}
+async function findOrderFundingTransaction(orderId: Hash) {
+  const latest = await publicClient.getBlockNumber();
+  for (let fromBlock = deploymentBlock; fromBlock <= latest;) {
+    const toBlock = fromBlock + 999n < latest ? fromBlock + 999n : latest;
+    const logs = await publicClient.getLogs({ address: kernelAddress, event: orderFundedEventAbi[0], args: { orderId }, fromBlock, toBlock });
+    if (logs.length > 1) throw new Error(`Multiple OrderFunded events were returned for order ${orderId}.`);
+    if (logs.length === 1) return logs[0].transactionHash;
+    fromBlock = toBlock + 1n;
+  }
+  return undefined;
+}
 const workspaces: Workspace[] = ["Exchange", "Orders", "Enterprise", "Treasury", "Clearing", "Records", "Developer"];
 const slug = (value: Workspace) => value.toLowerCase();
 const api = (path: string) => `${apiUrl.replace(/\/$/, "")}${path}`;
@@ -991,8 +1012,7 @@ export default function Home() {
       if (existing.quoteId.toLowerCase() !== canonicalQuoteId.toLowerCase() || existing.payer.toLowerCase() !== account.toLowerCase() || existing.price !== terms.price || existing.inputHash.toLowerCase() !== terms.inputHash.toLowerCase()) throw new Error("Saved order ID is already bound to different on-chain terms.");
       let fundingHash = order.txHash;
       if (!fundingHash) {
-        const logs = await publicClient.getLogs({ address: kernelAddress, event: orderFundedEventAbi[0], args: { orderId: order.orderId }, fromBlock: deploymentBlock });
-        fundingHash = logs[0]?.transactionHash;
+        fundingHash = await findOrderFundingTransaction(order.orderId);
       }
       if (!fundingHash) throw new Error("Order exists but its original OrderFunded receipt could not be found; no additional charge was attempted.");
       const recovered = { ...order, txHash: fundingHash, signedQuote: terms, quoteSignature: signature, serviceId: payload.serviceId, state: orderStatusNames[existing.status] };
@@ -1091,8 +1111,7 @@ export default function Home() {
       const saved = loadJson<StoredOrder[]>(orderStorageKey(account), []).find(item => item.orderId.toLowerCase() === id.toLowerCase());
       let fundingHash = saved?.txHash;
       if (!fundingHash) {
-        const logs = await publicClient.getLogs({ address: kernelAddress, event: orderFundedEventAbi[0], args: { orderId: id }, fromBlock: deploymentBlock });
-        fundingHash = logs[0]?.transactionHash;
+        fundingHash = await findOrderFundingTransaction(id);
       }
       const recovered: StoredOrder = { ...saved, orderId: id, quoteId: loaded.quoteId, payer: loaded.payer, createdAt: saved?.createdAt ?? new Date().toISOString(), txHash: fundingHash, serviceId: saved?.serviceId, jobId: saved?.jobId, outputDigest: saved?.outputDigest, canonicalFunding: saved?.canonicalFunding, signedQuote: saved?.signedQuote, quoteSignature: saved?.quoteSignature, paidWorkflowState: saved?.paidWorkflowState ?? "original artifact metadata lookup needed", state: orderStatusNames[loaded.status] };
       if (recovered.signedQuote) { setSignedQuote(recovered.signedQuote); setQuoteSignature(recovered.quoteSignature); setQuoteId(recovered.quoteId); }
@@ -1617,7 +1636,7 @@ export default function Home() {
     if (!kernelV2Ready) { setNotice("Purchase and clearing getters are not present at the configured kernel address yet."); return; }
     setBusy(true); setNotice("");
     try {
-      const logs = await publicClient.getLogs({ address: kernelAddress, fromBlock: deploymentBlock });
+      const logs = await kernelLogsSinceDeployment();
       const parsed = parseEventLogs({ abi: workspaceKernelAbi, logs, strict: false }) as unknown as Array<{ eventName: string; blockNumber: bigint | null; transactionHash?: Hash; args: Record<string, unknown> }>;
       const rows = parsed.filter(row => ["PurchaseCommitted", "ObligationAccepted", "PurchaseDelivered", "PurchaseCancelled", "PurchaseResolved", "DirectSettlement", "BatchApproved", "BatchRevoked", "BatchExecuted"].includes(row.eventName));
       setChainRecords(rows.map(row => ({ ...row, blockNumber: row.blockNumber ?? 0n })));
@@ -1836,7 +1855,7 @@ export default function Home() {
   const loadRecords = async () => {
     setBusy(true); setNotice("");
     try {
-      const logs = await publicClient.getLogs({ address: kernelAddress, fromBlock: deploymentBlock });
+      const logs = await kernelLogsSinceDeployment();
       const parsed = parseEventLogs({ abi: workspaceKernelAbi, logs, strict: false }) as unknown as Array<{ eventName: string; blockNumber: bigint | null; transactionHash?: Hash; args: Record<string, unknown> }>;
       setChainRecords(parsed.map(row => ({ eventName: row.eventName, blockNumber: row.blockNumber ?? 0n, logIndex: Number((row as unknown as { logIndex?: number }).logIndex ?? -1), transactionHash: row.transactionHash, args: row.args })).reverse());
       setNotice(`Loaded ${parsed.length} decodable kernel event records from deployment block ${deploymentBlock}.`);

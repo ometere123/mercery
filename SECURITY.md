@@ -29,7 +29,7 @@ These protections are covered by contract and API tests and by the published liv
 ## Limits and remaining product checks
 
 - V4 has a verified real supplier-workflow cycle, durable delivery recovery, signed financial records, and the liquidity-constrained clearing graph. That V4 batch started with zero restricted customer escrow; a separate historical V3 batch verifies a nonzero 120,000-unit escrow remained unchanged.
-- A real public customer-wallet purchase, interrupted customer-purchase recovery, and the complete public refund/mutual-resolution lifecycle have not yet been demonstrated against V4.
+- A real public customer-wallet purchase and on-chain delivery have been demonstrated once. Recovery after the interrupted Worker response, protected artifact retrieval and customer acceptance are still being verified against V4. The full public refund/mutual-resolution lifecycle has not been demonstrated against V4.
 - The Playwright workspace tests mock wallet/provider behavior; they do not prove the ordinary public browser wallet lifecycle.
 - The API approval workflow persists a signed owner decision. That record alone does not execute or authorize an on-chain purchase; contract terms and current policy still govern actual spending.
 - Service artifacts are deterministic outputs over submitted input. A digest proves byte identity, not the truth of the input or a real-world claim.

@@ -47,4 +47,4 @@ The V4 verifier checks 47 deployment, setup, migration, commercial, and settleme
 
 The V4 signed-record verifier checks six new owner signatures, receipt bindings, hash-chain continuation, journals, and enterprise report heads. The historical V3 record evidence and V1 refund verifier remain available separately.
 
-Build and mock-backed browser passes do not prove the public wallet lifecycle. A real V4 supplier workflow and clearing batch are verified, but a public customer wallet purchase and interrupted customer-purchase recovery are still open. The final `main` commit must also match the Vercel production deployment before the complete product gate can be declared.
+Build and mock-backed browser passes do not prove the full public wallet lifecycle. A real V4 customer purchase and on-chain delivery have now occurred, but recovery after the interrupted Worker response, protected artifact retrieval, customer acceptance, and final Vercel commit alignment remain open. The funding-event lookup fix is locally built and tested but awaits deployment; the complete product gate remains open.
