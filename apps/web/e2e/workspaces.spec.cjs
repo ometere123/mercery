@@ -414,6 +414,20 @@ async function assertMockedWalletQuoteFlow() {
   const orderIdLine = () => page.locator(".resultPanel").filter({ hasText: "Verified EIP-712 quote · no funds moved" }).getByText("Unique buyer order ID").locator("xpath=..");
   const firstId = (await orderIdLine().innerText()).match(/0x[0-9a-fA-F]{64}/)?.[0];
   assert.ok(firstId, "signed quote should display a full buyer-specific order ID");
+  const persistedOrder = await page.evaluate(address => {
+    const rows = JSON.parse(localStorage.getItem(`mercery:orders:${address.toLowerCase()}`) ?? "[]");
+    return rows.find(row => row.orderId === document.body.innerText.match(/Unique buyer order ID[\s\S]*?(0x[0-9a-fA-F]{64})/)?.[1]);
+  }, BUYER);
+  assert.equal(persistedOrder?.orderId, firstId, "the buyer-salted order must be written to durable browser storage before funding");
+  assert.deepEqual(persistedOrder.signedQuote.price, { "$mercery:bigint": "120000" }, "signed uint256 quote terms must serialize without losing BigInt precision");
+  assert.equal(persistedOrder.buyerSalt.length, 66, "the original buyer salt must be persisted with the quote");
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Connect wallet" }).click();
+  await page.getByRole("link", { name: "Orders", exact: true }).click();
+  await page.waitForFunction(orderId => document.body.innerText.includes(orderId), firstId);
+  const recoveredOrderId = (await orderIdLine().innerText()).match(/0x[0-9a-fA-F]{64}/)?.[0];
+  assert.equal(recoveredOrderId, firstId, "reload must recover the original buyer order identity and signed quote");
+  assert.equal(await page.getByLabel("Exact job input").inputValue(), "date,category,amount\n2026-12-01,Sales,125.00", "the exact input committed by the quote must survive reload for workflow recovery");
   await page.getByLabel("Exact job input").fill("date,category,amount\n2026-12-02,Costs,42.50");
   await page.getByLabel("Service").selectOption("normalize-csv");
   const secondQuoteResponse = page.waitForResponse(response => response.url() === `${API_URL}/v1/quotes` && response.request().method() === "POST");

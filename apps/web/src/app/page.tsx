@@ -157,10 +157,22 @@ const chainRecordKey = (row: ChainRecord) => `${row.transactionHash?.toLowerCase
 const financialEventNames = new Set(["OrderFunded", "OrderCompleted", "OrderRefunded", "MilestoneAccepted", "PurchaseCommitted", "ObligationAccepted", "DirectSettlement", "PurchaseResolved", "PurchaseCancelled"]);
 
 function saveJson(key: string, value: unknown) {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Private browsing can disable storage. */ }
+  try {
+    localStorage.setItem(key, JSON.stringify(value, (_property, item) =>
+      typeof item === "bigint" ? { "$mercery:bigint": item.toString() } : item));
+  } catch { /* Private browsing can disable storage. */ }
 }
 function loadJson<T>(key: string, fallback: T): T {
-  try { const value = localStorage.getItem(key); return value ? JSON.parse(value) as T : fallback; } catch { return fallback; }
+  try {
+    const value = localStorage.getItem(key);
+    return value ? JSON.parse(value, (_property, item) => {
+      if (item && typeof item === "object" && Object.keys(item).length === 1
+        && typeof item["$mercery:bigint"] === "string" && /^-?\d+$/.test(item["$mercery:bigint"])) {
+        return BigInt(item["$mercery:bigint"]);
+      }
+      return item;
+    }) as T : fallback;
+  } catch { return fallback; }
 }
 function getError(error: unknown) {
   if (error instanceof Error) return error.message.replace(/^ContractFunctionExecutionError: /, "");
@@ -1975,11 +1987,11 @@ export default function Home() {
                 <div>Provider enterprise<strong>{businessName(Number(signedQuote.providerBusinessId))}</strong></div>
                 <div>Payer<strong className="mono">{signedQuote.payer}</strong></div>
                 <div>Service<strong>{services.find(service => keccak256(stringToHex(service.id)).toLowerCase() === signedQuote.serviceId.toLowerCase())?.name ?? short(signedQuote.serviceId, 12)}</strong></div>
-                <div>Exact price<strong>{formatTusd8(signedQuote.price)} tUSD8</strong></div>
+                <div>Exact price<strong>{formatTusd8(signedQuote.price)}</strong></div>
                 <div>Input digest<strong className="mono">{signedQuote.inputHash}</strong></div>
                 <div>Funding deadline<strong>{new Date(Number(signedQuote.deliveryDeadline) * 1000).toLocaleString()}</strong></div>
                 <div>Acceptance window<strong>{signedQuote.acceptanceWindow.toString()} seconds</strong></div>
-                <div>Milestone amount<strong>{formatTusd8(signedQuote.milestoneAmount)} tUSD8</strong></div>
+                <div>Milestone amount<strong>{formatTusd8(signedQuote.milestoneAmount)}</strong></div>
                 <div>Immutable milestone recipient<strong className="mono">{signedQuote.milestoneRecipient}</strong></div>
               </div>
               <div className="metric"><span>Kernel quote digest</span><strong className="mono">{quoteId}</strong></div>

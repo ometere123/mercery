@@ -14,6 +14,12 @@ Last checked 2026-12-10 UTC. Amounts in this document are tUSD8 base units unles
 - Owner-authorized migration moved exactly 150,000 base units (0.150000 tUSD8) from V3 vaults into corresponding V4 vaults. V3 free-cash withdrawal preconditions were zero escrow, zero kernel token balance, zero pending/open business exposure, and zero reserved immediate payments. The nine canonical withdrawal, exact-approval, and deposit receipts plus before/after conservation are in `evidence/v3-v4-treasury-migration.json`. The V3 vaults now hold zero; the customer balance was not part of this migration.
 - Exact V4 ABIs and SHA-256 digests are in `deployments/abis/`.
 
+## Public-checkout customer funding
+
+At block 5318764, the customer's historical snapshot showed 10,000 units = 0.010000 tUSD8. To prepare the real public assurance-check flow (price 25,000 units = 0.025000 tUSD8), the existing provisioned deployer wallet transferred exactly 15,000 units = 0.015000 tUSD8. Transaction `0xc5be522d9b25a38939cb3100463d7fb258a3f402a33f5c39185f8f216184d9fc` succeeded canonically at block 5326088 and emitted the matching tUSD8 Transfer event. The deployer balance decreased 670,000→655,000 units and the customer increased 10,000→25,000 units. Receipt, gas, event and balance evidence is in `evidence/customer-checkout-funding-2026-12-10.json`. This is deployer funding, not a new faucet claim or customer purchase.
+
+The public V4 purchase has not yet been performed. During a prior browser attempt, BigInt quote terms could not be serialized to localStorage, so the buyer-salted order was not durable. The source now uses lossless BigInt JSON encoding/decoding; a Playwright reload regression verifies the exact quote terms, buyer salt, order ID and job input survive reload. Production remains at commit `14ef476836416825836b574a52c3d3ce8e6c1c82` until the fix is pushed and deployed. Do not treat the top-up or mocked regression as proof of a paid public order.
+
 ## V4 autonomous supplier work and atomic clearing
 
 Three unique V4 purchases created the directed obligation cycle. Each supplier accepted an approved service purchase, ran the deployed Worker service, saved retrievable artifacts, delivered a digest on chain, and received debtor acceptance. The Worker returned a delivery-pending response once; recovery under the same idempotency key returned the original job and delivery without another purchase or delivery.

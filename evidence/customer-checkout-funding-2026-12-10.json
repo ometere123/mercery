@@ -1,0 +1,45 @@
+{
+  "checkedAt": "2026-12-10T01:03:43.583Z",
+  "purpose": "Fund the existing public-checkout customer to the exact 0.025 tUSD8 assurance-service price.",
+  "network": {
+    "chainId": 44005,
+    "rpc": "https://rpc-test.qday.info",
+    "token": "0x456569838f1d43009A91ebA4263147Afd7233483",
+    "decimals": 6
+  },
+  "service": {
+    "id": "assurance-check",
+    "priceUnits": "25000",
+    "price": "0.025000 tUSD8"
+  },
+  "transfer": {
+    "amountUnits": "15000",
+    "amount": "0.015",
+    "from": "0xe7DDfC3244c1FE0a619a7a8B763d872B9154313b",
+    "to": "0x9ee56B65c32BFefC6276E4a4a54dE9D2b08A6Db0",
+    "hash": "0xc5be522d9b25a38939cb3100463d7fb258a3f402a33f5c39185f8f216184d9fc",
+    "blockNumber": "5326088",
+    "blockHash": "0xb225fccb2afc704cb8e51996325df790a3475e982c4ee005e4f9c54884c6ad18",
+    "transactionIndex": 1,
+    "gasUsed": "45271",
+    "effectiveGasPrice": "20000",
+    "gasCostWei": "905420000",
+    "estimatedGas": "45491",
+    "timestamp": "2026-12-10T01:03:37.000Z",
+    "canonical": true,
+    "receiptStatus": "success",
+    "event": {
+      "from": "0xe7DDfC3244c1FE0a619a7a8B763d872B9154313b",
+      "to": "0x9ee56B65c32BFefC6276E4a4a54dE9D2b08A6Db0",
+      "value": "15000"
+    }
+  },
+  "balances": {
+    "deployerBeforeUnits": "670000",
+    "deployerAfterUnits": "655000",
+    "customerBeforeUnits": "10000",
+    "customerAfterUnits": "25000",
+    "customerAfter": "0.025",
+    "transferDeltaUnits": "15000"
+  }
+}
