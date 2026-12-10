@@ -2054,7 +2054,7 @@ export default function Home() {
             <label className="formLabel" htmlFor="report-input">CSV or JSON input</label>
             <textarea id="report-input" className="formControl reportInput" value={reportInput} onChange={event => setReportInput(event.target.value)} placeholder="Paste your own records, for example: date,category,amount,description" rows={8} />
             <div className="buttonRow">
-              <button className="action" disabled={busy || !reportInput.trim() || !session} onClick={() => runReport(false)}>{busy ? "Running…" : session ? "Run unpriced preview" : "Sign in to run preview"}</button>
+              <button className="action" disabled={busy || !reportInput.trim() || !session} onClick={() => runReport(false)}>{busy ? "Running…" : session ? "Run unpriced preview" : "Authenticate to run preview"}</button>
               <button className="action outline" disabled={busy || !reportInput.trim() || !session} onClick={() => runReport(true)}>Run as a new preview job</button>
               <button className="action outline" onClick={() => setReportInput("date,category,amount,description\n2026-12-01,Sales,125.00,Invoice A\n2026-12-02,Costs,40.00,Hosting")}>Load editable sample</button>
             </div>

@@ -494,7 +494,7 @@ async function assertSessionGating() {
   await page.getByText(/already expired/).waitFor();
   assert.equal(await quoteButton.isDisabled(), true, "an expired session returned by the API must leave checkout gated");
   await page.getByRole("link", { name: "Exchange", exact: true }).click();
-  const previewButton = page.getByRole("button", { name: "Sign in to run preview" });
+  const previewButton = page.getByRole("button", { name: "Authenticate to run preview" });
   await page.getByLabel("CSV or JSON input").fill("date,category,amount\n2026-12-09,fixture,1.00");
   assert.equal(await previewButton.isDisabled(), true, "durable report submission must remain gated without a valid session");
   await page.getByRole("link", { name: "Records", exact: true }).click();
