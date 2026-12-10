@@ -1,17 +1,17 @@
 {
-  "verifiedAt": "2026-12-10T18:19:44Z",
+  "verifiedAt": "2026-12-10T18:22:20Z",
   "provider": "Vercel",
   "projectId": "prj_0RvJpVweZkvhJ4CFh6HzuSrqe3g1",
   "project": "mercery",
-  "deploymentId": "dpl_GPXgYx4yVagBYLR4P15gNr5JKgd2",
-  "deploymentUrl": "https://mercery-fjml1rqy2-delealufejoel-4184s-projects.vercel.app",
+  "deploymentId": "dpl_ABrGJtM9wtKk3EB8ZsTPmfCgQ7rN",
+  "deploymentUrl": "https://mercery-4hd601szz-delealufejoel-4184s-projects.vercel.app",
   "target": "production",
   "readyState": "READY",
   "source": {
     "repository": "ometere123/mercery",
     "branch": "main",
     "commit": "aab6eaba938066634a2cedea8e68e7b7ec3bd0a1",
-    "message": "Complete Mercery release compliance and bounded autonomy"
+    "message": "Record final Mercery production alignment"
   },
   "aliases": [
     "mercery.vercel.app",
