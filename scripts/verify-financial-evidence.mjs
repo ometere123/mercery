@@ -8,7 +8,9 @@ const root = new URL("../", import.meta.url);
 const read = (path) => JSON.parse(fs.readFileSync(new URL(path, root), "utf8"));
 const ledger = read("evidence/live-financial-records.json");
 const approval = read("evidence/live-owner-approval.json");
-const manifest = read("deployments/aevum-44005.json");
+// These signed decision records are historical V3 records. Keep their chain
+// bindings pointed at the archived V3 deployment and verifier, never the active V4 manifest.
+const manifest = read("deployments/aevum-44005-v3-superseded.json");
 const live = read("evidence/aevum-44005-live-verification-2026-12-09.json");
 const fail = (message) => { throw new Error("financial evidence verification failed: " + message); };
 function normalize(value) {
@@ -32,7 +34,7 @@ let verifiedRecords = 0;
 const reportSummaries = [];
 
 if (live.verified !== true || live.chainId !== 44005 || live.kernel.toLowerCase() !== manifest.contracts.CommerceKernel.address.toLowerCase()) {
-  fail("live verifier evidence is not the active Aevum V3 deployment");
+  fail("live verifier evidence does not match the archived Aevum V3 deployment");
 }
 for (const [businessIdText, records] of Object.entries(ledger.recordsByBusiness)) {
   const businessId = Number(businessIdText);

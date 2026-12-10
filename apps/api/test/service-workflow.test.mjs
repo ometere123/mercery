@@ -89,7 +89,7 @@ const transferAbi = [{ type: "event", name: "Transfer", anonymous: false, inputs
 ] }];
 const txAbi = serviceAbi;
 const deliveryAbi = serviceAbi;
-const rpcState = { fixture: null, purchase: null, deliveryMode: "success", deliverySendCount: 0, deliveryTx: null, deliveryReceipt: null, deliveryLog: null };
+const rpcState = { fixture: null, purchase: null, deliveryMode: "success", deliverySendCount: 0, deliveryTx: null, deliveryReceipt: null, deliveryLog: null, headBlock: "0xa", logQueries: [] };
 const quoteAssuranceRecipient = "0x8800000000000000000000000000000000000088";
 const testQuoteTypes = { QuoteTerms: [
   { name: "providerBusinessId", type: "uint256" }, { name: "payer", type: "address" }, { name: "serviceId", type: "bytes32" },
@@ -164,6 +164,8 @@ async function fixture(serviceId, input, options = {}) {
   rpcState.deliveryTx = null;
   rpcState.deliveryReceipt = null;
   rpcState.deliveryLog = null;
+  rpcState.headBlock = "0xa";
+  rpcState.logQueries = [];
   return { orderId, quoteId, txHash, body: { orderId, fundingTxHash: txHash, serviceId, input, inputType: sampleFor(serviceId).inputType } };
 }
 
@@ -181,14 +183,22 @@ before(async () => {
     const current = rpcState.fixture;
     let result = null;
     if (method === "eth_chainId") result = "0xabe5";
-    else if (method === "eth_blockNumber") result = "0xa";
+    else if (method === "eth_blockNumber") result = rpcState.headBlock;
     else if (method === "eth_getBlockByNumber") result = { number: params[0], hash: current?.canonicalHash ?? blockHash };
     else if (method === "eth_getTransactionByHash") result = current?.txHash === params[0] ? current.tx : rpcState.deliveryTx?.hash === params[0] ? rpcState.deliveryTx : null;
     else if (method === "eth_getTransactionReceipt") result = current?.txHash === params[0] ? current.receipt : rpcState.deliveryTx?.hash === params[0] ? rpcState.deliveryReceipt : null;
     else if (method === "eth_getTransactionCount") result = "0x" + (rpcState.deliverySendCount + 1).toString(16);
     else if (method === "eth_gasPrice") result = "0x1";
     else if (method === "eth_estimateGas") result = "0x30d40";
-    else if (method === "eth_getLogs") result = rpcState.deliveryLog ? [rpcState.deliveryLog] : [];
+    else if (method === "eth_getLogs") {
+      const filter = params[0];
+      const fromBlock = BigInt(filter.fromBlock);
+      const toBlock = BigInt(filter.toBlock);
+      rpcState.logQueries.push({ fromBlock: fromBlock.toString(), toBlock: toBlock.toString() });
+      if (toBlock - fromBlock + 1n > 1000n) throw new Error("eth_getLogs range exceeds provider cap");
+      const eventBlock = rpcState.deliveryLog?.blockNumber ? BigInt(rpcState.deliveryLog.blockNumber) : -1n;
+      result = rpcState.deliveryLog && eventBlock >= fromBlock && eventBlock <= toBlock ? [rpcState.deliveryLog] : [];
+    }
     else if (method === "eth_sendRawTransaction") {
       const rawTx = params[0];
       const parsed = parseTransaction(rawTx);
@@ -514,6 +524,8 @@ test("a canonical DeliverySubmitted event after a crash is recovered from chain 
     logIndex: "0x0", transactionHash: rpcState.deliveryTx.hash, blockNumber: "0x8", blockHash };
   rpcState.deliveryReceipt = { transactionHash: rpcState.deliveryTx.hash, status: "0x1", blockNumber: "0x8", blockHash,
     from: rpcState.deliveryTx.from, to: kernel, logs: [rpcState.deliveryLog] };
+  rpcState.headBlock = "0x500";
+  rpcState.logQueries = [];
   await startWorker();
   const recovered = await get(`/v1/jobs/${jobId}`, payerSession);
   const body = await recovered.json();
@@ -521,6 +533,8 @@ test("a canonical DeliverySubmitted event after a crash is recovered from chain 
   assert.equal(body.delivery.transactionHash, rpcState.deliveryTx.hash);
   assert.equal(body.delivery.status, "confirmed");
   assert.equal(rpcState.deliverySendCount, 1);
+  assert.equal(rpcState.logQueries.length, 2, "the long recovery scan should use bounded pages");
+  for (const query of rpcState.logQueries) assert.ok(BigInt(query.toBlock) - BigInt(query.fromBlock) + 1n <= 1000n);
 });
 
 test("supplier purchase workflows execute each adapter, persist artifacts, and reconcile PurchaseDelivered before debtor acceptance", async () => {

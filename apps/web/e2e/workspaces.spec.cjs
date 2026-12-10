@@ -18,6 +18,7 @@ const API_URL = "http://mercery-api.test";
 const RPC_URL = "http://mercery-rpc.test";
 const KERNEL = "0x1111111111111111111111111111111111111111";
 const TOKEN = "0x456569838f1d43009A91ebA4263147Afd7233483";
+const MOCK_DEPLOY_BLOCK = 5_322_020n;
 const BUYER = "0x00000000000000000000000000000000000000b0";
 const SECOND_BUYER = "0x00000000000000000000000000000000000000b1";
 const RECIPIENT = "0x3333333333333333333333333333333333333333";
@@ -125,7 +126,7 @@ function startServer() {
       NEXT_PUBLIC_API_URL: API_URL,
       NEXT_PUBLIC_RPC_URL: RPC_URL,
       NEXT_PUBLIC_KERNEL_ADDRESS: KERNEL,
-      NEXT_PUBLIC_DEPLOY_BLOCK: "0",
+      NEXT_PUBLIC_DEPLOY_BLOCK: MOCK_DEPLOY_BLOCK.toString(),
       NEXT_TELEMETRY_DISABLED: "1",
     },
     stdio: "ignore",
@@ -283,14 +284,14 @@ async function rpcResponse(route) {
   const one = async (rpc) => {
     let result = "0x";
     if (rpc.method === "eth_chainId") result = "0xabe5";
-    else if (rpc.method === "eth_blockNumber") result = "0x520000";
+    else if (rpc.method === "eth_blockNumber") result = `0x${MOCK_DEPLOY_BLOCK.toString(16)}`;
     else if (rpc.method === "eth_getBalance") result = `0x${(5n * 10n ** 18n).toString(16)}`;
     else if (rpc.method === "eth_getTransactionReceipt") result = {
-      transactionHash: rpc.params[0], transactionIndex: "0x0", blockHash: BLOCK_HASH, blockNumber: "0x520000",
+      transactionHash: rpc.params[0], transactionIndex: "0x0", blockHash: BLOCK_HASH, blockNumber: `0x${MOCK_DEPLOY_BLOCK.toString(16)}`,
       from: BUYER, to: KERNEL, cumulativeGasUsed: "0x5208", gasUsed: "0x5208", contractAddress: null,
       logs: [], logsBloom: `0x${"00".repeat(256)}`, status: "0x1", effectiveGasPrice: "0x1",
     };
-    else if (rpc.method === "eth_getBlockByNumber") result = { hash: BLOCK_HASH, number: "0x520000", timestamp: `0x${Math.floor(Date.now() / 1000).toString(16)}`, transactions: [] };
+    else if (rpc.method === "eth_getBlockByNumber") result = { hash: BLOCK_HASH, number: `0x${MOCK_DEPLOY_BLOCK.toString(16)}`, timestamp: `0x${Math.floor(Date.now() / 1000).toString(16)}`, transactions: [] };
     else if (rpc.method === "eth_call") {
       const tx = rpc.params[0];
       if (tx.to?.toLowerCase() === TOKEN.toLowerCase()) {

@@ -2,7 +2,7 @@
   "verified": true,
   "scope": "active deployment, transaction receipts/calldata/events/transfers, escrow and obligation liabilities, and clearing state",
   "chainId": 44005,
-  "latestBlock": 5324890,
+  "latestBlock": 5330104,
   "kernel": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
   "kernelRuntimeBytes": 24472,
   "kernelRuntimeKeccak256": "0x14934a37edb5cd8071d358bc2a1486cce0df5b7e738bf838df04e1361cd936fb",
@@ -28,9 +28,18 @@
   "escrow": {
     "totalUnits": "0",
     "tokenBalanceUnits": "0",
-    "enumeratedOrders": 0
+    "enumeratedOrders": 1
   },
-  "orderStates": [],
+  "orderStates": [
+    {
+      "orderId": "0x6e97db2ae7e28ff4741c74cd32ed262ec1910e7ba3c81735687b8322603168da",
+      "status": 4,
+      "priceUnits": "25000",
+      "releasedUnits": "25000",
+      "refundedUnits": "0",
+      "outstandingUnits": "0"
+    }
+  ],
   "purchaseStates": [
     {
       "purchaseId": "0x2c85f944d247d3ec7f247dede0405eedac893e179ae40773eab32ef8f910e9a3",
@@ -61,8 +70,8 @@
     }
   ],
   "releaseConfiguration": {
-    "observedAtBlock": 5325095,
-    "currentTimestamp": "1796863548",
+    "observedAtBlock": 5330178,
+    "currentTimestamp": "1796869695",
     "businesses": 3,
     "servicePermissions": 3,
     "quoteRecipientPermissions": 1,
@@ -95,8 +104,8 @@
       "businessId": 3,
       "owner": "0xf4a51288b9e6f5a04d467154a053c843a84bfd42",
       "address": "0x4646fa7dfc1362cc2c9c9cb6a7aa53caae0f2fda",
-      "units": "10000",
-      "freeCashUnits": "10000",
+      "units": "35000",
+      "freeCashUnits": "35000",
       "reserveFloorUnits": "0",
       "reservedImmediateUnits": "0",
       "pendingExposureUnits": "0",
@@ -960,6 +969,94 @@
           "from": "0x82167c889538194a908605bcc485486b4ea458c6",
           "to": "0x4646fa7dfc1362cc2c9c9cb6a7aa53caae0f2fda",
           "amountUnits": "10000"
+        }
+      ]
+    },
+    {
+      "label": "Public customer exact token approval",
+      "hash": "0x39929e71c11075edd9a4331a856df0d8cbf8b1ef2f06288a3638f2362d332efa",
+      "from": "0x9ee56b65c32bfefc6276e4a4a54de9d2b08a6db0",
+      "to": "0x456569838f1d43009a91eba4263147afd7233483",
+      "calldata": "0x095ea7b3000000000000000000000000aba1d5dd4d2753e1f91172d8f0551e9ea987cba200000000000000000000000000000000000000000000000000000000000061a8",
+      "blockNumber": 5327072,
+      "gasUsed": "55568",
+      "eventsVerified": [
+        {
+          "signature": "Approval(address,address,uint256)",
+          "count": 1
+        }
+      ],
+      "tokenTransfers": []
+    },
+    {
+      "label": "Public customer assurance order funding",
+      "hash": "0x7ecbf1c257a2d340bafecc5480a9b80bace2fad0d8d7c20425b219fbdc0c06ea",
+      "from": "0x9ee56b65c32bfefc6276e4a4a54de9d2b08a6db0",
+      "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+      "calldata": "0x141b166f00000000000000000000000000000000000000000000000000000000000000030000000000000000000000009ee56b65c32bfefc6276e4a4a54de9d2b08a6db0f7d215811e6aa322d83cec272b91a4e9abe91a00507bb4d628af753db041161e52a6721e65830ceec68738d20628682ca41f9a9e4dc95e92417ada22ada90bfb00000000000000000000000000000000000000000000000000000000000061a800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000456569838f1d43009a91eba4263147afd7233483000000000000000000000000000000000000000000000000000000006b1b50930000000000000000000000000000000000000000000000000000000000001c20c0d1527eb9ddb2f51a0c880a5dfba3b46f206189bf1a7ba3d18287aa3abacf0100000000000000000000000000000000000000000000000000000000000001a06e97db2ae7e28ff4741c74cd32ed262ec1910e7ba3c81735687b8322603168da00000000000000000000000000000000000000000000000000000000000000411a6eca03b4f1e429a603273f201dd6336fa740ff3966992f07697b046292efd00c99739e0c8ddc8197c0eddd443c425bbe2b7e20da5a023c6f737bb864792e3c1b00000000000000000000000000000000000000000000000000000000000000",
+      "blockNumber": 5327079,
+      "gasUsed": "465450",
+      "eventsVerified": [
+        {
+          "signature": "QuoteCreated(bytes32,uint256,uint256)",
+          "count": 1
+        },
+        {
+          "signature": "Transfer(address,address,uint256)",
+          "count": 1
+        },
+        {
+          "signature": "OrderFunded(bytes32,bytes32,uint256)",
+          "count": 1
+        }
+      ],
+      "tokenTransfers": [
+        {
+          "from": "0x9ee56b65c32bfefc6276e4a4a54de9d2b08a6db0",
+          "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+          "amountUnits": "25000"
+        }
+      ]
+    },
+    {
+      "label": "Public customer assurance artifact delivery",
+      "hash": "0x1ad00ad8be071c677700e159afac99de757dcd6743df101f3991aba12810cee9",
+      "from": "0x4a23964fa6a6164fe97dd2002a694bf43a9204c1",
+      "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+      "calldata": "0x94e8b0286e97db2ae7e28ff4741c74cd32ed262ec1910e7ba3c81735687b8322603168da9970d5dc289cdee6368ef198358a746a77f67b1049d01d04b051b8d5e3acf4be",
+      "blockNumber": 5327092,
+      "gasUsed": "72609",
+      "eventsVerified": [
+        {
+          "signature": "DeliverySubmitted(bytes32,bytes32)",
+          "count": 1
+        }
+      ],
+      "tokenTransfers": []
+    },
+    {
+      "label": "Public customer assurance order acceptance",
+      "hash": "0x34ffeff75c27bbf0ef639287f76ffa53431198adf0195d2ab2d998c0d1e5af28",
+      "from": "0x9ee56b65c32bfefc6276e4a4a54de9d2b08a6db0",
+      "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+      "calldata": "0x7e7af29e6e97db2ae7e28ff4741c74cd32ed262ec1910e7ba3c81735687b8322603168da",
+      "blockNumber": 5327825,
+      "gasUsed": "100338",
+      "eventsVerified": [
+        {
+          "signature": "Transfer(address,address,uint256)",
+          "count": 1
+        },
+        {
+          "signature": "OrderCompleted(bytes32,uint256)",
+          "count": 1
+        }
+      ],
+      "tokenTransfers": [
+        {
+          "from": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+          "to": "0x4646fa7dfc1362cc2c9c9cb6a7aa53caae0f2fda",
+          "amountUnits": "25000"
         }
       ]
     }

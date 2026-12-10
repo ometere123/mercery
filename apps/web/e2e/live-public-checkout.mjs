@@ -20,6 +20,7 @@ const assuranceVault = "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA";
 const customerAddress = "0x9ee56B65c32BFefC6276E4a4a54dE9D2b08A6Db0";
 const serviceId = "assurance-check";
 const serviceAmount = 25_000n;
+const orderStatusNames = ["None", "Funded", "Delivered", "Partially accepted", "Completed", "Refunded"];
 const recoveryOrderId = process.env.MERCERY_EXISTING_ORDER_ID;
 const recoveryFundingTx = process.env.MERCERY_EXISTING_FUNDING_TX;
 const zeroAddress = "0x0000000000000000000000000000000000000000";
@@ -29,9 +30,10 @@ const erc20Abi = [
   { type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint256" }] },
   { type: "function", name: "totalEscrow", stateMutability: "view", inputs: [], outputs: [{ type: "uint256" }] },
   { type: "function", name: "vaultOf", stateMutability: "view", inputs: [{ name: "businessId", type: "uint256" }], outputs: [{ type: "address" }] },
+  { type: "event", name: "Approval", anonymous: false, inputs: [{ indexed: true, name: "owner", type: "address" }, { indexed: true, name: "spender", type: "address" }, { indexed: false, name: "value", type: "uint256" }] },
   { type: "event", name: "Transfer", anonymous: false, inputs: [{ indexed: true, name: "from", type: "address" }, { indexed: true, name: "to", type: "address" }, { indexed: false, name: "value", type: "uint256" }] },
 ];
-const kernelAbi = JSON.parse(fs.readFileSync(path.join(root, "deployments/abis/CommerceKernel-v4.json"), "utf8")).abi;
+const kernelAbi = JSON.parse(fs.readFileSync(path.join(root, "deployments/abis/CommerceKernel-v4.json"), "utf8"));
 const publicClient = createPublicClient({ chain, transport: http(rpc, { timeout: 30_000 }) });
 const clearingEvidence = JSON.parse(fs.readFileSync(path.join(root, "evidence/v4-commercial-clearing.json"), "utf8"));
 const clearTx = clearingEvidence.clearing.executeTx;
@@ -69,15 +71,28 @@ const customer = privateKeyToAccount(key.startsWith("0x") ? key : `0x${key}`);
 assert(customer.address.toLowerCase() === customerAddress.toLowerCase(), "The supplied wallet is not the existing customer wallet.");
 const signingClient = createWalletClient({ account: customer, chain, transport: http(rpc, { timeout: 30_000 }) });
 
-async function snapshot() {
+async function snapshot(blockNumber) {
+  const block = blockNumber === undefined ? {} : { blockNumber };
   const [customerToken, kernelToken, escrow, providerToken, gas] = await Promise.all([
-    publicClient.readContract({ address: token, abi: erc20Abi, functionName: "balanceOf", args: [customerAddress] }),
-    publicClient.readContract({ address: token, abi: erc20Abi, functionName: "balanceOf", args: [kernel] }),
-    publicClient.readContract({ address: kernel, abi: erc20Abi, functionName: "totalEscrow" }),
-    publicClient.readContract({ address: token, abi: erc20Abi, functionName: "balanceOf", args: [assuranceVault] }),
-    publicClient.getBalance({ address: customerAddress }),
+    publicClient.readContract({ address: token, abi: erc20Abi, functionName: "balanceOf", args: [customerAddress], ...block }),
+    publicClient.readContract({ address: token, abi: erc20Abi, functionName: "balanceOf", args: [kernel], ...block }),
+    publicClient.readContract({ address: kernel, abi: erc20Abi, functionName: "totalEscrow", ...block }),
+    publicClient.readContract({ address: token, abi: erc20Abi, functionName: "balanceOf", args: [assuranceVault], ...block }),
+    publicClient.getBalance({ address: customerAddress, ...block }),
   ]);
   return { customerToken, kernelToken, escrow, providerToken, gas };
+}
+async function kernelEventLogs(eventName, args, fromBlock, toBlock) {
+  if (toBlock === undefined) toBlock = await publicClient.getBlockNumber();
+  const event = kernelAbi.find(row => row.type === "event" && row.name === eventName);
+  assert(event, `Kernel ABI is missing ${eventName}.`);
+  const logs = [];
+  for (let start = fromBlock; start <= toBlock;) {
+    const end = start + 999n < toBlock ? start + 999n : toBlock;
+    logs.push(...await publicClient.getLogs({ address: kernel, event, args, fromBlock: start, toBlock: end }));
+    start = end + 1n;
+  }
+  return logs;
 }
 
 const [chainId, decimals, before] = await Promise.all([
@@ -86,8 +101,13 @@ const [chainId, decimals, before] = await Promise.all([
   snapshot(),
 ]);
 assert(chainId === 44005 && decimals === 6, `Unexpected network/token configuration ${chainId}/${decimals}.`);
+const initialOrder = recoveryOrderId ? await publicClient.readContract({ address: kernel, abi: kernelAbi, functionName: "orders", args: [recoveryOrderId] }) : undefined;
+const initialOrderFields = initialOrder === undefined ? undefined : Array.isArray(initialOrder) ? initialOrder : Object.values(initialOrder);
+const initialOrderStatus = initialOrderFields ? Number(initialOrderFields[13]) : undefined;
 if (recoveryOrderId) {
-  assert(before.customerToken === 0n && before.kernelToken >= serviceAmount && before.escrow >= serviceAmount, `Existing paid order is not awaiting recovery: buyer=${before.customerToken}, kernel=${before.kernelToken}, escrow=${before.escrow}.`);
+  if (initialOrderStatus === 2 || initialOrderStatus === 3) assert(before.customerToken === 0n && before.kernelToken >= serviceAmount && before.escrow >= serviceAmount, `Existing paid order is not awaiting recovery: buyer=${before.customerToken}, kernel=${before.kernelToken}, escrow=${before.escrow}.`);
+  else if (initialOrderStatus === 4) assert(before.customerToken === 0n, `Completed recovery fixture has unexpected buyer balance ${before.customerToken}.`);
+  else throw new Error(`Existing recovery order has unexpected on-chain state ${initialOrderStatus}.`);
 } else {
   assert(before.customerToken === serviceAmount, `Customer balance must equal the exact assurance price (25,000 base units); observed ${before.customerToken}.`);
 }
@@ -105,9 +125,12 @@ const context = await browser.newContext({ viewport: { width: 1440, height: 1000
 const errors = [];
 const workerAttempts = [];
 const rpcFailures = [];
+let expectedApiInterruptionIssued = false;
 const page = await context.newPage();
 page.on("pageerror", error => errors.push(error.message));
-page.on("console", message => { if (message.type() === "error") errors.push(message.text().slice(0, 300)); });
+page.on("console", message => {
+  if (message.type() === "error" && !(expectedApiInterruptionIssued && /503 \(Service Unavailable\)/.test(message.text()))) errors.push(message.text().slice(0, 300));
+});
 page.on("requestfailed", request => {
   if (request.url().includes("rpc-test.qday.info")) rpcFailures.push({ method: request.method(), error: request.failure()?.errorText ?? "unknown" });
 });
@@ -178,14 +201,17 @@ await context.route(`${apiUrl}/v1/jobs/service`, async route => {
   const upstream = await route.fetch({ timeout: 120_000 });
   const bytes = await upstream.body();
   const body = JSON.parse(bytes.toString("utf8"));
-  workerAttempts.push({ status: upstream.status(), jobId: body.jobId, state: body.state, outputDigest: body.outputDigest, deliveryTxHash: body.delivery?.transactionHash, canonical: body.delivery?.canonical, requestKey: request.headers()["idempotency-key"], requestBody: JSON.parse(request.postData() ?? "{}") });
+  workerAttempts.push({ upstreamStatus: upstream.status(), clientStatus: null, jobId: body.jobId, state: body.state, outputDigest: body.outputDigest, deliveryTxHash: body.delivery?.transactionHash, canonical: body.delivery?.canonical, requestKey: request.headers()["idempotency-key"], requestBody: JSON.parse(request.postData() ?? "{}") });
   if (workerAttempts.length === 1) {
     const headers = upstream.headers();
     const cors = Object.fromEntries(Object.entries(headers).filter(([name]) => name.startsWith("access-control-") || name === "vary"));
+    expectedApiInterruptionIssued = true;
+    workerAttempts[0].clientStatus = 503;
     await route.fulfill({ status: 503, contentType: "application/json", headers: cors, body: JSON.stringify({ error: "simulated_response_interruption", message: "The durable Worker result was committed; the client response was interrupted for recovery verification." }) });
   } else {
     const headers = upstream.headers();
     const safeHeaders = Object.fromEntries(Object.entries(headers).filter(([name]) => name.startsWith("access-control-") || name === "vary" || name === "cache-control"));
+    workerAttempts[workerAttempts.length - 1].clientStatus = upstream.status();
     await route.fulfill({ status: upstream.status(), contentType: "application/json", headers: safeHeaders, body: bytes });
   }
 });
@@ -210,9 +236,9 @@ try {
     await page.getByLabel("Order ID").fill(recoveryOrderId);
     await page.getByRole("button", { name: "Read and resume order" }).click();
     await page.getByText("Order recovery:", { exact: false }).waitFor({ timeout: 120_000 });
-    assert(workerAttempts.length === 1 && workerAttempts[0].status === 200 && workerAttempts[0].state === "completed", "The existing Worker job was not returned from durable idempotency before the response interruption.");
+    assert(workerAttempts.length === 1 && workerAttempts[0].upstreamStatus === 200 && workerAttempts[0].clientStatus === 503 && workerAttempts[0].state === "completed", "The existing Worker job was not durably completed before its client response was interrupted.");
     await page.reload({ waitUntil: "domcontentloaded" });
-    await page.getByText("3 listed services", { exact: true }).waitFor({ timeout: 60_000 });
+    await page.getByRole("heading", { name: "Orders" }).waitFor({ timeout: 60_000 });
     const connectButton = page.getByRole("button", { name: "Connect wallet" });
     if (await connectButton.count()) await connectButton.click();
     const signInButton = page.locator(".topbarTools").getByRole("button", { name: "Sign in" });
@@ -226,7 +252,7 @@ try {
     await page.getByText("Paid service verified for order", { exact: false }).waitFor({ timeout: 120_000 });
     assert(workerAttempts.length === 2, "Reload recovery did not replay the original durable API request.");
     fundingTx = recoveryFundingTx;
-    savedOrder = await page.evaluate((address, id) => JSON.parse(localStorage.getItem(`mercery:orders:${address.toLowerCase()}`) ?? "[]").find(row => row.orderId.toLowerCase() === id.toLowerCase()), customerAddress, recoveryOrderId);
+    savedOrder = await page.evaluate(({ address, id }) => JSON.parse(localStorage.getItem(`mercery:orders:${address.toLowerCase()}`) ?? "[]").find(row => row.orderId.toLowerCase() === id.toLowerCase()), { address: customerAddress, id: recoveryOrderId });
     assert(savedOrder?.txHash?.toLowerCase() === recoveryFundingTx.toLowerCase(), "Reload recovery did not restore the original funding transaction.");
   } else {
     await page.getByRole("link", { name: "Orders" }).click();
@@ -248,7 +274,7 @@ try {
     console.log(JSON.stringify({ savedBeforeFunding }));
     await page.getByRole("button", { name: "Approve exact amount and fund signed quote" }).click();
     await page.getByText("Order funding/recovery:", { exact: false }).waitFor({ timeout: 120_000 });
-    assert(workerAttempts.length === 1 && workerAttempts[0].status === 200 && workerAttempts[0].state === "completed", "The first Worker execution did not durably complete before its response was interrupted.");
+    assert(workerAttempts.length === 1 && workerAttempts[0].upstreamStatus === 200 && workerAttempts[0].clientStatus === 503 && workerAttempts[0].state === "completed", "The first Worker execution did not durably complete before its response was interrupted.");
     const savedAfterInterruption = await page.evaluate(address => JSON.parse(localStorage.getItem(`mercery:orders:${address.toLowerCase()}`) ?? "[]"), customerAddress);
     savedOrder = savedAfterInterruption.find(row => row.serviceId === serviceId && row.signedQuote);
     assert(savedOrder?.orderId && savedOrder?.txHash, "The original order and funding transaction were not retained for recovery.");
@@ -258,7 +284,7 @@ try {
     await page.getByText("Paid service verified for order", { exact: false }).waitFor({ timeout: 120_000 });
     assert(workerAttempts.length === 2, "Recovery did not replay the original durable API request.");
   }
-  assert(workerAttempts[1].status === 200 && workerAttempts[1].state === "completed", "The recovered Worker response is not complete.");
+  assert(workerAttempts[1].upstreamStatus === 200 && workerAttempts[1].clientStatus === 200 && workerAttempts[1].state === "completed", "The recovered Worker response is not complete.");
   assert(workerAttempts[0].jobId === workerAttempts[1].jobId && workerAttempts[0].outputDigest === workerAttempts[1].outputDigest && workerAttempts[0].deliveryTxHash === workerAttempts[1].deliveryTxHash, "Recovery created a different job, artifact, or on-chain delivery.");
   assert(workerAttempts[0].requestKey === workerAttempts[1].requestKey && JSON.stringify(workerAttempts[0].requestBody) === JSON.stringify(workerAttempts[1].requestBody), "Recovery did not reuse the original API idempotency key and byte-equivalent request body.");
   const savedArtifacts = await page.evaluate(address => JSON.parse(localStorage.getItem(`mercery:artifacts:${address.toLowerCase()}`) ?? "[]"), customerAddress);
@@ -268,34 +294,46 @@ try {
 
   await page.getByLabel("Order ID").fill(orderId);
   await page.getByRole("button", { name: "Read and resume order" }).click();
-  await page.locator(".orderDetails").getByText("Delivered", { exact: true }).waitFor({ timeout: 60_000 });
-  const accept = page.getByRole("button", { name: "Accept final" });
-  await accept.waitFor({ state: "visible" });
-  assert(await accept.isEnabled(), "The payer's final acceptance action is not enabled for the delivered zero-milestone order.");
-  await accept.click();
+  const currentOrderStatus = await page.locator(".orderDetails .pill").innerText({ timeout: 60_000 });
+  if (currentOrderStatus === "Delivered") {
+    const accept = page.getByRole("button", { name: "Accept final" });
+    await accept.waitFor({ state: "visible" });
+    await page.waitForFunction(() => {
+      const button = [...document.querySelectorAll(".orderDetails button")].find(element => element.textContent?.trim() === "Accept final");
+      return Boolean(button && !button.disabled);
+    }, undefined, { timeout: 15_000 });
+    await accept.click();
+  } else {
+    assert(currentOrderStatus === "Completed", `Existing order has unexpected pre-acceptance state ${currentOrderStatus}.`);
+  }
   await page.locator(".orderDetails").getByText("Completed", { exact: true }).waitFor({ timeout: 60_000 });
 
-  const savedTransactions = await page.evaluate(address => JSON.parse(localStorage.getItem(`mercery:wallet-transactions:${address.toLowerCase()}`) ?? "[]"), customerAddress);
-  const accepted = savedTransactions.find(row => row.kind === "acceptFinal" && row.note?.includes(orderId));
-  acceptanceTx = accepted?.hash;
-  assert(fundingTx && acceptanceTx && workerAttempts[1].deliveryTxHash, "Funding, delivery, or acceptance transaction evidence is missing.");
-
-  const [fundingReceipt, deliveryReceipt, acceptanceReceipt] = await Promise.all([
+  assert(fundingTx && workerAttempts[1].deliveryTxHash, "Funding or delivery transaction evidence is missing.");
+  const [fundingReceipt, deliveryReceipt] = await Promise.all([
     publicClient.getTransactionReceipt({ hash: fundingTx }),
     publicClient.getTransactionReceipt({ hash: workerAttempts[1].deliveryTxHash }),
-    publicClient.getTransactionReceipt({ hash: acceptanceTx }),
   ]);
-  for (const receipt of [fundingReceipt, deliveryReceipt, acceptanceReceipt]) {
+  const approvalLogs = await publicClient.getLogs({ address: token, event: erc20Abi.find(row => row.type === "event" && row.name === "Approval"), args: { owner: customerAddress, spender: kernel }, fromBlock: fundingReceipt.blockNumber - 999n, toBlock: fundingReceipt.blockNumber });
+  const exactApproval = approvalLogs.filter(log => log.args.value === serviceAmount);
+  assert(exactApproval.length === 1 && exactApproval[0].transactionHash, "The exact customer-to-kernel allowance receipt is missing or duplicated.");
+  const approvalTx = exactApproval[0].transactionHash;
+  const approvalReceipt = await publicClient.getTransactionReceipt({ hash: approvalTx });
+  const completedLogs = await kernelEventLogs("OrderCompleted", { orderId }, fundingReceipt.blockNumber);
+  assert(completedLogs.length === 1 && completedLogs[0].transactionHash, "The canonical order has no unique OrderCompleted receipt.");
+  acceptanceTx = completedLogs[0].transactionHash;
+  const acceptanceReceipt = await publicClient.getTransactionReceipt({ hash: acceptanceTx });
+  for (const receipt of [approvalReceipt, fundingReceipt, deliveryReceipt, acceptanceReceipt]) {
     assert(receipt.status === "success", `A purchase receipt failed: ${receipt.transactionHash}`);
     const block = await publicClient.getBlock({ blockNumber: receipt.blockNumber });
     assert(block.hash.toLowerCase() === receipt.blockHash.toLowerCase(), `A purchase receipt is not canonical: ${receipt.transactionHash}`);
   }
   const funded = parseEventLogs({ abi: kernelAbi, logs: fundingReceipt.logs, eventName: "OrderFunded", strict: false }).find(row => row.args.orderId.toLowerCase() === orderId.toLowerCase() && row.args.amount === serviceAmount);
+  const approved = parseEventLogs({ abi: erc20Abi, logs: approvalReceipt.logs, eventName: "Approval", strict: false }).find(row => row.address.toLowerCase() === token.toLowerCase() && row.args.owner.toLowerCase() === customerAddress.toLowerCase() && row.args.spender.toLowerCase() === kernel.toLowerCase() && row.args.value === serviceAmount);
   const paidTransfer = parseEventLogs({ abi: erc20Abi, logs: fundingReceipt.logs, eventName: "Transfer", strict: false }).find(row => row.address.toLowerCase() === token.toLowerCase() && row.args.from.toLowerCase() === customerAddress.toLowerCase() && row.args.to.toLowerCase() === kernel.toLowerCase() && row.args.value === serviceAmount);
   const delivered = parseEventLogs({ abi: kernelAbi, logs: deliveryReceipt.logs, eventName: "DeliverySubmitted", strict: false }).find(row => row.args.orderId.toLowerCase() === orderId.toLowerCase() && row.args.deliveryHash.toLowerCase() === `0x${recoveredArtifact.outputDigest}`.toLowerCase());
   const completed = parseEventLogs({ abi: kernelAbi, logs: acceptanceReceipt.logs, eventName: "OrderCompleted", strict: false }).find(row => row.args.orderId.toLowerCase() === orderId.toLowerCase() && row.args.amount === serviceAmount);
   const receivedTransfer = parseEventLogs({ abi: erc20Abi, logs: acceptanceReceipt.logs, eventName: "Transfer", strict: false }).find(row => row.address.toLowerCase() === token.toLowerCase() && row.args.from.toLowerCase() === kernel.toLowerCase() && row.args.to.toLowerCase() === assuranceVault.toLowerCase() && row.args.value === serviceAmount);
-  assert(funded && paidTransfer && delivered && completed && receivedTransfer, "Canonical receipts do not contain exact funding, delivery, completion and token-transfer events.");
+  assert(approved && funded && paidTransfer && delivered && completed && receivedTransfer && approvalReceipt.blockNumber <= fundingReceipt.blockNumber, "Canonical receipts do not contain exact allowance, funding, delivery, completion and token-transfer events.");
 
   const [rawOrder, rawQuote] = await Promise.all([
     publicClient.readContract({ address: kernel, abi: kernelAbi, functionName: "orders", args: [orderId] }),
@@ -308,16 +346,26 @@ try {
   const [after, providerVault] = await Promise.all([snapshot(), publicClient.readContract({ address: kernel, abi: erc20Abi, functionName: "vaultOf", args: [3n] })]);
   assert(bigint(fields[3]) === serviceAmount && bigint(fields[4]) === 0n && String(fields[5]).toLowerCase() === zeroAddress.toLowerCase() && Number(fields[13]) === 4, "On-chain order terms or final state are not correct.");
   const balancesReconcile = recoveryOrderId
-    ? after.customerToken === before.customerToken && after.escrow === before.escrow - serviceAmount && after.kernelToken === before.kernelToken - serviceAmount && after.providerToken - before.providerToken === serviceAmount
+    ? initialOrderStatus === 4
+      ? after.customerToken === before.customerToken && after.escrow === before.escrow && after.kernelToken === before.kernelToken && after.providerToken === before.providerToken
+      : after.customerToken === before.customerToken && after.escrow === before.escrow - serviceAmount && after.kernelToken === before.kernelToken - serviceAmount && after.providerToken - before.providerToken === serviceAmount
     : after.customerToken === 0n && after.escrow === before.escrow && after.kernelToken === before.kernelToken && after.providerToken - before.providerToken === serviceAmount;
   assert(balancesReconcile, "Post-purchase tUSD8 balances or escrow do not reconcile.");
-  const allFundingEvents = await publicClient.getLogs({ address: kernel, event: kernelAbi.find(row => row.type === "event" && row.name === "OrderFunded"), args: { orderId }, fromBlock: fundingReceipt.blockNumber, toBlock: await publicClient.getBlockNumber() });
+  const allFundingEvents = await kernelEventLogs("OrderFunded", { orderId }, fundingReceipt.blockNumber);
   assert(allFundingEvents.length === 1 && allFundingEvents[0].transactionHash.toLowerCase() === fundingTx.toLowerCase(), "The recovered order does not have exactly one canonical funding event.");
+  const allDeliveryEvents = await kernelEventLogs("DeliverySubmitted", { orderId }, fundingReceipt.blockNumber);
+  assert(allDeliveryEvents.length === 1 && allDeliveryEvents[0].transactionHash.toLowerCase() === workerAttempts[1].deliveryTxHash.toLowerCase(), "The recovered order does not have exactly one canonical delivery event.");
+  const [approvalBefore, approvalAfter, fundingBefore, fundingAfter, acceptanceBefore, acceptanceAfter] = await Promise.all([
+    snapshot(approvalReceipt.blockNumber - 1n), snapshot(approvalReceipt.blockNumber), snapshot(fundingReceipt.blockNumber - 1n), snapshot(fundingReceipt.blockNumber), snapshot(acceptanceReceipt.blockNumber - 1n), snapshot(acceptanceReceipt.blockNumber),
+  ]);
+  assert(approvalBefore.customerToken === approvalAfter.customerToken && approvalBefore.kernelToken === approvalAfter.kernelToken && approvalBefore.escrow === approvalAfter.escrow && approvalAfter.gas < approvalBefore.gas, "The exact allowance receipt unexpectedly moved tUSD8 or omitted its native gas effect.");
+  assert(fundingBefore.customerToken - fundingAfter.customerToken === serviceAmount && fundingAfter.kernelToken - fundingBefore.kernelToken === serviceAmount && fundingAfter.escrow - fundingBefore.escrow === serviceAmount, "Funding block-specific customer/kernel/escrow effects do not equal the exact authorized amount.");
+  assert(acceptanceBefore.kernelToken - acceptanceAfter.kernelToken === serviceAmount && acceptanceAfter.providerToken - acceptanceBefore.providerToken === serviceAmount && acceptanceBefore.escrow - acceptanceAfter.escrow === serviceAmount, "Acceptance block-specific kernel/vault/escrow effects do not equal the exact authorized amount.");
   assert(String(providerVault).toLowerCase() === assuranceVault.toLowerCase(), "The provider vault does not match Enterprise C.");
   assert(errors.length === 0, `Public browser errors: ${errors.join(" | ")}`);
   assert(rpcFailures.length === 0, `Browser RPC proxy failures: ${JSON.stringify(rpcFailures)}`);
 
-  const transactions = [fundingReceipt, deliveryReceipt, acceptanceReceipt].map(receipt => ({
+  const transactions = [approvalReceipt, fundingReceipt, deliveryReceipt, acceptanceReceipt].map(receipt => ({
     hash: receipt.transactionHash, from: receipt.from, to: receipt.to, blockNumber: receipt.blockNumber.toString(), blockHash: receipt.blockHash,
     status: receipt.status, gasUsed: receipt.gasUsed.toString(), effectiveGasPrice: receipt.effectiveGasPrice?.toString() ?? null,
     gasCostWei: weiCost(receipt), canonical: true,
@@ -326,11 +374,11 @@ try {
     checkedAt: new Date().toISOString(), releaseCommit, publicUrl: appUrl,
     chain: { chainId, rpc, token, decimals, kernel },
     buyer: customerAddress,
-    recoveryRun: recoveryOrderId ? { interruptedAfterOriginalPaidDelivery: true, recoveredExistingOrder: true, noReplacementQuoteOrFunding: true, recoveryOrderId, originalFundingTx: recoveryFundingTx } : null,
-    service: { id: serviceId, providerBusinessId: 3, priceUnits: serviceAmount.toString(), price: formatUnits(serviceAmount, decimals), milestoneUnits: "0", milestoneRecipient: zeroAddress },
+    recoveryRun: recoveryOrderId ? { interruptedAfterOriginalPaidDelivery: true, recoveredExistingOrder: true, noReplacementQuoteOrFunding: true, initialOrderStatus: initialOrderStatus === undefined ? null : orderStatusNames[initialOrderStatus], recoveryOrderId, originalFundingTx: recoveryFundingTx } : null,
+    service: { id: serviceId, providerBusinessId: 3, priceUnits: serviceAmount.toString(), price: `${formatUnits(serviceAmount, decimals)} tUSD8`, milestoneUnits: "0", milestoneRecipient: zeroAddress },
     order: { orderId, quoteId: savedOrder.quoteId, inputHash, fundingTxHash: fundingTx, deliveryTxHash: workerAttempts[1].deliveryTxHash, acceptanceTxHash: acceptanceTx,
-      status: Number(fields[13]), releasedUnits: String(fields[6]), refundedUnits: String(fields[7]), deliveryHash: String(fields[11]), outputDigest: recoveredArtifact.outputDigest,
-      jobId: recoveredArtifact.jobId, verdict: recoveredArtifact.artifact.verdict, findings: recoveredArtifact.artifact.findings, recoveryAttemptCount: workerAttempts.length,
+      status: Number(fields[13]), releasedUnits: String(fields[6]), refundedUnits: String(fields[7]), deliveryHash: String(fields[11]), outputDigest: recoveredArtifact.outputDigest, approvalTxHash: approvalTx,
+      jobId: recoveredArtifact.jobId, verdict: recoveredArtifact.artifact.verdict, findings: recoveredArtifact.artifact.findings, artifact: recoveredArtifact.artifact, recoveryAttemptCount: workerAttempts.length,
       originalRequestKey: workerAttempts[0].requestKey, replayRequestKey: workerAttempts[1].requestKey, exactRequestBodyReused: JSON.stringify(workerAttempts[0].requestBody) === JSON.stringify(workerAttempts[1].requestBody),
       originalAndReplayJobIdEqual: workerAttempts[0].jobId === workerAttempts[1].jobId,
       originalAndReplayDeliveryTxEqual: workerAttempts[0].deliveryTxHash === workerAttempts[1].deliveryTxHash },
@@ -338,9 +386,10 @@ try {
     receipts: transactions,
     balances: { beforeBaseUnits: { buyer: before.customerToken.toString(), kernel: before.kernelToken.toString(), escrow: before.escrow.toString(), providerVault: before.providerToken.toString(), buyerGasWei: before.gas.toString() },
       afterBaseUnits: { buyer: after.customerToken.toString(), kernel: after.kernelToken.toString(), escrow: after.escrow.toString(), providerVault: after.providerToken.toString(), buyerGasWei: after.gas.toString() },
-      escrowDecreasedByAcceptedPrice: after.escrow === before.escrow - serviceAmount,
-      providerVaultDeltaUnits: (after.providerToken - before.providerToken).toString(), buyerTokenDeltaUnits: (after.customerToken - before.customerToken).toString() },
-    assertions: { exactOrderFunded: Boolean(funded), exactlyOneFundingEvent: allFundingEvents.length === 1, exactCustomerTokenTransfer: Boolean(paidTransfer), exactArtifactDelivery: Boolean(delivered), exactOrderCompleted: Boolean(completed), exactProviderVaultTransfer: Boolean(receivedTransfer), canonicalSuccessReceipts: true, noSecondJobOrDelivery: workerAttempts[0].jobId === workerAttempts[1].jobId && workerAttempts[0].deliveryTxHash === workerAttempts[1].deliveryTxHash },
+      escrowDecreasedByAcceptedPrice: acceptanceBefore.escrow - acceptanceAfter.escrow === serviceAmount,
+      providerVaultDeltaUnits: (acceptanceAfter.providerToken - acceptanceBefore.providerToken).toString(), buyerTokenDeltaUnits: (fundingAfter.customerToken - fundingBefore.customerToken).toString(),
+      historicalLifecycleBlockSnapshots: { approvalBefore: Object.fromEntries(Object.entries(approvalBefore).map(([key, value]) => [key, value.toString()])), approvalAfter: Object.fromEntries(Object.entries(approvalAfter).map(([key, value]) => [key, value.toString()])), fundingBefore: Object.fromEntries(Object.entries(fundingBefore).map(([key, value]) => [key, value.toString()])), fundingAfter: Object.fromEntries(Object.entries(fundingAfter).map(([key, value]) => [key, value.toString()])), acceptanceBefore: Object.fromEntries(Object.entries(acceptanceBefore).map(([key, value]) => [key, value.toString()])), acceptanceAfter: Object.fromEntries(Object.entries(acceptanceAfter).map(([key, value]) => [key, value.toString()])) } },
+    assertions: { exactAllowance: Boolean(approved), exactOrderFunded: Boolean(funded), exactlyOneFundingEvent: allFundingEvents.length === 1, exactCustomerTokenTransfer: Boolean(paidTransfer), exactArtifactDelivery: Boolean(delivered), exactlyOneDeliveryEvent: allDeliveryEvents.length === 1, exactOrderCompleted: Boolean(completed), exactProviderVaultTransfer: Boolean(receivedTransfer), canonicalSuccessReceipts: true, noSecondJobOrDelivery: workerAttempts[0].jobId === workerAttempts[1].jobId && workerAttempts[0].deliveryTxHash === workerAttempts[1].deliveryTxHash },
   };
   fs.writeFileSync(path.join(root, "evidence/v4-public-customer-checkout-2026-12-10.json"), `${JSON.stringify(evidence, null, 2)}\n`);
   console.log(JSON.stringify({ success: true, orderId, fundingTx, deliveryTx: workerAttempts[1].deliveryTxHash, acceptanceTx, jobId: recoveredArtifact.jobId, artifactDigest: recoveredArtifact.outputDigest, assuranceVerdict: recoveredArtifact.artifact.verdict, customerAfter: formatUnits(after.customerToken, decimals), providerVaultAfter: formatUnits(after.providerToken, decimals), evidence: "evidence/v4-public-customer-checkout-2026-12-10.json" }));

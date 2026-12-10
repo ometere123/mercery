@@ -1,0 +1,83 @@
+{
+  "checkedAt": "2026-12-10T02:18:01.873Z",
+  "chainId": 44005,
+  "verifier": "scripts/verify-public-customer-checkout.mjs",
+  "kernelRuntimeKeccak256": "0x14934a37edb5cd8071d358bc2a1486cce0df5b7e738bf838df04e1361cd936fb",
+  "orderId": "0x6e97db2ae7e28ff4741c74cd32ed262ec1910e7ba3c81735687b8322603168da",
+  "jobId": "9e68dcdc-40d6-4520-9a65-cf19977a8acb",
+  "artifactDigest": "9970d5dc289cdee6368ef198358a746a77f67b1049d01d04b051b8d5e3acf4be",
+  "recoveredRequestAttempts": 3,
+  "recovery": {
+    "interruptedClientStatus": 503,
+    "committedWorkerStatus": 200,
+    "replayClientStatus": 200,
+    "sameIdempotencyKey": true,
+    "requestBodySha256": "0054958da35f74d9ae9d3ca9cb26a85729789e9c4e6713ec13d16975bfd729eb",
+    "sameJobAndDelivery": true
+  },
+  "transactions": [
+    {
+      "hash": "0x39929e71c11075edd9a4331a856df0d8cbf8b1ef2f06288a3638f2362d332efa",
+      "gasUsed": "55568",
+      "gasCostWei": "1111360000",
+      "canonicalSuccess": true
+    },
+    {
+      "hash": "0x7ecbf1c257a2d340bafecc5480a9b80bace2fad0d8d7c20425b219fbdc0c06ea",
+      "gasUsed": "465450",
+      "gasCostWei": "9309000000",
+      "canonicalSuccess": true
+    },
+    {
+      "hash": "0x1ad00ad8be071c677700e159afac99de757dcd6743df101f3991aba12810cee9",
+      "gasUsed": "72609",
+      "gasCostWei": "72609000000000",
+      "canonicalSuccess": true
+    },
+    {
+      "hash": "0x34ffeff75c27bbf0ef639287f76ffa53431198adf0195d2ab2d998c0d1e5af28",
+      "gasUsed": "100338",
+      "gasCostWei": "2006760000",
+      "canonicalSuccess": true
+    }
+  ],
+  "uniqueCanonicalEvents": {
+    "OrderFunded": 1,
+    "DeliverySubmitted": 1,
+    "OrderCompleted": 1
+  },
+  "balances": {
+    "beforeFunding": {
+      "buyer": "25000",
+      "kernel": "0",
+      "escrow": "0",
+      "provider": "10000"
+    },
+    "afterFunding": {
+      "buyer": "0",
+      "kernel": "25000",
+      "escrow": "25000",
+      "provider": "10000"
+    },
+    "beforeAcceptance": {
+      "buyer": "0",
+      "kernel": "25000",
+      "escrow": "25000",
+      "provider": "10000"
+    },
+    "afterAcceptance": {
+      "buyer": "0",
+      "kernel": "0",
+      "escrow": "0",
+      "provider": "35000"
+    },
+    "currentKernelTokenUnits": "0",
+    "currentEscrowUnits": "0"
+  },
+  "finalOrderState": {
+    "status": 4,
+    "releasedUnits": "25000",
+    "refundedUnits": "0"
+  },
+  "cashConserved": true
+}

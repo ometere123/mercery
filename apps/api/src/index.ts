@@ -1600,8 +1600,8 @@ async function inspectSupplierDelivery(env: Env, txHash: string, purchaseId: str
 async function findSupplierDeliveryEvent(env: Env, purchaseId: string, deliveryHash: string, operator: string) {
   const topic = keccak256(stringToHex("PurchaseDelivered(bytes32,bytes32)"));
   let logs: RpcLog[];
-  try { logs = await rpc<RpcLog[]>(env, "eth_getLogs", [{ address: env.KERNEL_ADDRESS, fromBlock: `0x${BigInt(env.DEPLOY_BLOCK || "0").toString(16)}`,
-    toBlock: "latest", topics: [topic, purchaseId] }]); }
+  try { logs = await getLogsInBoundedRanges(env, { address: env.KERNEL_ADDRESS!, fromBlock: `0x${BigInt(env.DEPLOY_BLOCK || "0").toString(16)}`,
+    toBlock: "latest", topics: [topic, purchaseId] }); }
   catch { return null; }
   for (const log of logs.slice().reverse()) {
     if (log.address.toLowerCase() !== env.KERNEL_ADDRESS?.toLowerCase() || !log.transactionHash) continue;
@@ -2171,7 +2171,7 @@ async function findCanonicalDeliveryEvent(env: Env, orderId: string, deliveryHas
   const fromBlock = `0x${BigInt(env.DEPLOY_BLOCK || "0").toString(16)}`;
   let logs: RpcLog[];
   try {
-    logs = await rpc<RpcLog[]>(env, "eth_getLogs", [{ address: env.KERNEL_ADDRESS, fromBlock, toBlock: "latest", topics: [eventTopic, orderId] }]);
+    logs = await getLogsInBoundedRanges(env, { address: env.KERNEL_ADDRESS!, fromBlock, toBlock: "latest", topics: [eventTopic, orderId] });
   } catch { return null; }
   for (const log of logs.slice().reverse()) {
     if (log.address.toLowerCase() !== env.KERNEL_ADDRESS?.toLowerCase() || !log.transactionHash) continue;
@@ -2647,4 +2647,26 @@ async function rpc<T>(env: Env, method: string, params: unknown[]): Promise<T> {
   if (envelope.error) throw new ApiError(503, "rpc_error", envelope.error.message);
   if (envelope.result === undefined) throw new ApiError(503, "invalid_rpc_response");
   return envelope.result;
+}
+
+async function getLogsInBoundedRanges(env: Env, filter: { address: string; fromBlock: string; toBlock?: string; topics?: readonly string[] }): Promise<RpcLog[]> {
+  const from = BigInt(filter.fromBlock);
+  const to = filter.toBlock === undefined || filter.toBlock === "latest"
+    ? BigInt(await rpc<string>(env, "eth_blockNumber", []))
+    : BigInt(filter.toBlock);
+  if (from > to) return [];
+  const logs: RpcLog[] = [];
+  const maxRange = 1000n;
+  for (let start = from; start <= to;) {
+    const end = start + maxRange - 1n < to ? start + maxRange - 1n : to;
+    const page = await rpc<RpcLog[]>(env, "eth_getLogs", [{ ...filter, fromBlock: `0x${start.toString(16)}`, toBlock: `0x${end.toString(16)}` }]);
+    logs.push(...page);
+    start = end + 1n;
+  }
+  return logs.sort((left, right) => {
+    const blockOrder = BigInt(left.blockNumber ?? "0x0") - BigInt(right.blockNumber ?? "0x0");
+    if (blockOrder !== 0n) return blockOrder < 0n ? -1 : 1;
+    const logOrder = BigInt(left.logIndex) - BigInt(right.logIndex);
+    return logOrder < 0n ? -1 : logOrder > 0n ? 1 : 0;
+  });
 }

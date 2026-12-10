@@ -51,6 +51,7 @@ const client = createPublicClient({ chain, transport });
 const oldManifest = JSON.parse(await fs.readFile(oldPath, "utf8"));
 const currentManifest = await readJsonOptional(manifestPath);
 const commercial = await readJsonOptional("evidence/v4-commercial-clearing.json");
+const publicCustomer = await readJsonOptional("evidence/v4-public-customer-checkout-2026-12-10.json");
 const deployBroadcast = JSON.parse(await fs.readFile("broadcast/Deploy.s.sol/44005/run-latest.json", "utf8"));
 const configBroadcastPath = "broadcast/ConfigureReleaseV4.s.sol/44005/run-latest.json";
 let configBroadcast = null;
@@ -103,6 +104,7 @@ if (migration?.businessTreasuries) {
   for (const treasury of migration.businessTreasuries) for (const tx of treasury.transactions ?? []) transactionHashes.push(tx.hash);
 }
 for (const transaction of commercial?.transactions ?? []) transactionHashes.push(transaction.hash);
+for (const receipt of publicCustomer?.receipts ?? []) transactionHashes.push(receipt.hash);
 const uniqueHashes = [...new Set(transactionHashes)];
 const txEvidence = [];
 for (const [index, hash] of uniqueHashes.entries()) {
@@ -139,6 +141,11 @@ for (const [index, hash] of uniqueHashes.entries()) {
 }
 
 function labelFor(hash, index) {
+  const publicReceiptIndex = publicCustomer?.receipts?.findIndex((item) => item.hash.toLowerCase() === hash.toLowerCase()) ?? -1;
+  if (publicReceiptIndex === 0) return "Public customer exact token approval";
+  if (publicReceiptIndex === 1) return "Public customer assurance order funding";
+  if (publicReceiptIndex === 2) return "Public customer assurance artifact delivery";
+  if (publicReceiptIndex === 3) return "Public customer assurance order acceptance";
   const commercialTransaction = commercial?.transactions?.find((item) => item.hash.toLowerCase() === hash.toLowerCase());
   if (commercialTransaction) return commercialTransaction.label;
   const indexInDeployment = deploymentHashes.findIndex((item) => item.toLowerCase() === hash.toLowerCase());
@@ -167,6 +174,9 @@ const currentVaultBalances = await Promise.all(vaults.map(async (vault) => ({
   businessId: vault.businessId,
   units: (await client.readContract({ address: token, abi: tokenAbi, functionName: "balanceOf", args: [vault.address] })).toString(),
 })));
+const currentEscrowUnits = await client.readContract({ address: kernelAddress, abi: kernelArtifact.abi, functionName: "totalEscrow" });
+const currentKernelTokenBalance = await client.readContract({ address: token, abi: tokenAbi, functionName: "balanceOf", args: [kernelAddress] });
+if (currentEscrowUnits !== currentKernelTokenBalance) throw new Error("V4 kernel token balance and escrow liability do not reconcile.");
 const serviceIds = Object.fromEntries(["operating-report", "normalize-csv", "assurance-check"].map((name) => [name, keccak256(toBytes(name))]));
 const businessStates = await Promise.all(vaults.map(async (vault) => {
   const values = await client.readContract({ address: kernelAddress, abi: kernelArtifact.abi, functionName: "businesses", args: [BigInt(vault.businessId)] });
@@ -210,8 +220,10 @@ const preservedSourceVerification = currentManifest?.contracts?.CommerceKernel?.
 const manifest = {
   ...oldManifest,
   releaseVersion: "V4",
-  releaseStatus: commercial?.clearing?.executeTx
-    ? "active; V4 source and live clearing independently verified; full public acceptance remains incomplete"
+  releaseStatus: commercial?.clearing?.executeTx && publicCustomer?.assertions?.exactOrderCompleted && publicCustomer?.recoveryRun?.recoveredExistingOrder && publicCustomer?.order?.originalAndReplayJobIdEqual && publicCustomer?.order?.originalAndReplayDeliveryTxEqual
+    ? "active; V4 source, live clearing, and public customer recovery/acceptance independently verified; full product acceptance remains incomplete"
+    : commercial?.clearing?.executeTx
+    ? "active; V4 source and live clearing independently verified; public customer lifecycle incomplete"
     : "active; independent verification pending",
   deploymentBlock: Number(deploymentReceipt.blockNumber),
   compilerSettings: {
@@ -246,14 +258,17 @@ const manifest = {
   verification: {
     confirmations: 2,
     observedLatestBlock: Number(latestBlock),
-    currentEscrowUnits: "0",
+    currentEscrowUnits: currentEscrowUnits.toString(),
+    currentKernelTokenBalanceUnits: currentKernelTokenBalance.toString(),
     currentVaultBalances,
     transactions: txEvidence,
     releaseConfiguration: { observedAtBlock: Number(latestBlock), businesses: businessStates, servicePermissions, quoteRecipientPermissions, approvedSuppliers },
     verifiedAt: new Date().toISOString(),
     ...(migration ? { treasuryMigration: "evidence/v3-v4-treasury-migration.json" } : {}),
     ...(commercial?.clearing ? { clearing: commercial.clearing, commercialWorkflow: "evidence/v4-commercial-clearing.json" } : {}),
+    ...(publicCustomer ? { publicCustomerOrder: { evidence: "evidence/v4-public-customer-checkout-2026-12-10.json", orderId: publicCustomer.order.orderId, jobId: publicCustomer.order.jobId, status: publicCustomer.order.status, fundingTxHash: publicCustomer.order.fundingTxHash, deliveryTxHash: publicCustomer.order.deliveryTxHash, acceptanceTxHash: publicCustomer.order.acceptanceTxHash } } : {}),
   },
+  ...(publicCustomer ? { publicCustomerWorkflow: "evidence/v4-public-customer-checkout-2026-12-10.json" } : {}),
 };
 for (const vault of manifest.contracts.EnterpriseVaults) {
   const business = manifest.businesses.find((item) => Number(item.id) === vault.businessId);

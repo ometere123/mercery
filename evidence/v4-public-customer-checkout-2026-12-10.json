@@ -1,0 +1,228 @@
+{
+  "checkedAt": "2026-12-10T02:12:59.695Z",
+  "releaseCommit": "128accf1b9e4a6837fddb520381c805f4842e9d7",
+  "publicUrl": "https://mercery.vercel.app",
+  "chain": {
+    "chainId": 44005,
+    "rpc": "https://rpc-test.qday.info",
+    "token": "0x456569838f1d43009A91ebA4263147Afd7233483",
+    "decimals": 6,
+    "kernel": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2"
+  },
+  "buyer": "0x9ee56B65c32BFefC6276E4a4a54dE9D2b08A6Db0",
+  "recoveryRun": {
+    "interruptedAfterOriginalPaidDelivery": true,
+    "recoveredExistingOrder": true,
+    "noReplacementQuoteOrFunding": true,
+    "initialOrderStatus": "Completed",
+    "recoveryOrderId": "0x6e97db2ae7e28ff4741c74cd32ed262ec1910e7ba3c81735687b8322603168da",
+    "originalFundingTx": "0x7ecbf1c257a2d340bafecc5480a9b80bace2fad0d8d7c20425b219fbdc0c06ea"
+  },
+  "service": {
+    "id": "assurance-check",
+    "providerBusinessId": 3,
+    "priceUnits": "25000",
+    "price": "0.025 tUSD8",
+    "milestoneUnits": "0",
+    "milestoneRecipient": "0x0000000000000000000000000000000000000000"
+  },
+  "order": {
+    "orderId": "0x6e97db2ae7e28ff4741c74cd32ed262ec1910e7ba3c81735687b8322603168da",
+    "quoteId": "0x616df52087345df4edbf00695b84e6e354e783509827a2afaffe66d755d9aef5",
+    "inputHash": "0x52a6721e65830ceec68738d20628682ca41f9a9e4dc95e92417ada22ada90bfb",
+    "fundingTxHash": "0x7ecbf1c257a2d340bafecc5480a9b80bace2fad0d8d7c20425b219fbdc0c06ea",
+    "deliveryTxHash": "0x1ad00ad8be071c677700e159afac99de757dcd6743df101f3991aba12810cee9",
+    "acceptanceTxHash": "0x34ffeff75c27bbf0ef639287f76ffa53431198adf0195d2ab2d998c0d1e5af28",
+    "status": 4,
+    "releasedUnits": "25000",
+    "refundedUnits": "0",
+    "deliveryHash": "0x9970d5dc289cdee6368ef198358a746a77f67b1049d01d04b051b8d5e3acf4be",
+    "outputDigest": "9970d5dc289cdee6368ef198358a746a77f67b1049d01d04b051b8d5e3acf4be",
+    "approvalTxHash": "0x39929e71c11075edd9a4331a856df0d8cbf8b1ef2f06288a3638f2362d332efa",
+    "jobId": "9e68dcdc-40d6-4520-9a65-cf19977a8acb",
+    "verdict": "pass",
+    "findings": [],
+    "artifact": {
+      "verdict": "pass",
+      "transactionCount": 1,
+      "checkedTransferCount": 2,
+      "checkedJournalCount": 2,
+      "checkedBalanceEffectCount": 1,
+      "findings": [],
+      "summary": {
+        "successfulReceiptCount": 1,
+        "tokenEventMatchedCount": 1,
+        "balancedJournalCount": 1,
+        "matchedBalanceEffectCount": 1
+      }
+    },
+    "recoveryAttemptCount": 3,
+    "originalRequestKey": "service-6e97db2ae7e28ff4741c74cd32ed262ec1910e7ba3c81735687b8322603168da",
+    "replayRequestKey": "service-6e97db2ae7e28ff4741c74cd32ed262ec1910e7ba3c81735687b8322603168da",
+    "exactRequestBodyReused": true,
+    "originalAndReplayJobIdEqual": true,
+    "originalAndReplayDeliveryTxEqual": true
+  },
+  "recovery": {
+    "firstDurableWorkerResponse": {
+      "upstreamStatus": 200,
+      "clientStatus": 503,
+      "jobId": "9e68dcdc-40d6-4520-9a65-cf19977a8acb",
+      "state": "completed",
+      "outputDigest": "9970d5dc289cdee6368ef198358a746a77f67b1049d01d04b051b8d5e3acf4be",
+      "deliveryTxHash": "0x1ad00ad8be071c677700e159afac99de757dcd6743df101f3991aba12810cee9",
+      "canonical": true,
+      "requestKey": "service-6e97db2ae7e28ff4741c74cd32ed262ec1910e7ba3c81735687b8322603168da",
+      "requestBody": {
+        "orderId": "0x6e97db2ae7e28ff4741c74cd32ed262ec1910e7ba3c81735687b8322603168da",
+        "fundingTxHash": "0x7ecbf1c257a2d340bafecc5480a9b80bace2fad0d8d7c20425b219fbdc0c06ea",
+        "serviceId": "assurance-check",
+        "input": "{\"transactions\":[{\"id\":\"v4-atomic-clearing\",\"txHash\":\"0xe283b621b18320d818a0e69993a8cf454c940bb086b22ea46208f58d873dad9a\",\"amountCents\":3,\"receiptStatus\":\"success\",\"canonical\":true}],\"transferEvents\":[{\"transactionId\":\"v4-atomic-clearing\",\"from\":\"0x82167c889538194A908605bCC485486B4Ea458C6\",\"to\":\"0x622d9d5b2de7ec3eE7f4CF487Bb396bF766A7eEE\",\"amountCents\":2,\"canonical\":true},{\"transactionId\":\"v4-atomic-clearing\",\"from\":\"0x82167c889538194A908605bCC485486B4Ea458C6\",\"to\":\"0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA\",\"amountCents\":1,\"canonical\":true}],\"journals\":[{\"transactionId\":\"v4-atomic-clearing\",\"debitCents\":3,\"creditCents\":0},{\"transactionId\":\"v4-atomic-clearing\",\"debitCents\":0,\"creditCents\":3}],\"balanceEffects\":[{\"transactionId\":\"v4-atomic-clearing\",\"beforeCents\":3,\"afterCents\":0,\"expectedDeltaCents\":-3}]}",
+        "inputType": "json"
+      }
+    },
+    "replayedWorkerResponse": {
+      "upstreamStatus": 200,
+      "clientStatus": 200,
+      "jobId": "9e68dcdc-40d6-4520-9a65-cf19977a8acb",
+      "state": "completed",
+      "outputDigest": "9970d5dc289cdee6368ef198358a746a77f67b1049d01d04b051b8d5e3acf4be",
+      "deliveryTxHash": "0x1ad00ad8be071c677700e159afac99de757dcd6743df101f3991aba12810cee9",
+      "canonical": true,
+      "requestKey": "service-6e97db2ae7e28ff4741c74cd32ed262ec1910e7ba3c81735687b8322603168da",
+      "requestBody": {
+        "orderId": "0x6e97db2ae7e28ff4741c74cd32ed262ec1910e7ba3c81735687b8322603168da",
+        "fundingTxHash": "0x7ecbf1c257a2d340bafecc5480a9b80bace2fad0d8d7c20425b219fbdc0c06ea",
+        "serviceId": "assurance-check",
+        "input": "{\"transactions\":[{\"id\":\"v4-atomic-clearing\",\"txHash\":\"0xe283b621b18320d818a0e69993a8cf454c940bb086b22ea46208f58d873dad9a\",\"amountCents\":3,\"receiptStatus\":\"success\",\"canonical\":true}],\"transferEvents\":[{\"transactionId\":\"v4-atomic-clearing\",\"from\":\"0x82167c889538194A908605bCC485486B4Ea458C6\",\"to\":\"0x622d9d5b2de7ec3eE7f4CF487Bb396bF766A7eEE\",\"amountCents\":2,\"canonical\":true},{\"transactionId\":\"v4-atomic-clearing\",\"from\":\"0x82167c889538194A908605bCC485486B4Ea458C6\",\"to\":\"0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA\",\"amountCents\":1,\"canonical\":true}],\"journals\":[{\"transactionId\":\"v4-atomic-clearing\",\"debitCents\":3,\"creditCents\":0},{\"transactionId\":\"v4-atomic-clearing\",\"debitCents\":0,\"creditCents\":3}],\"balanceEffects\":[{\"transactionId\":\"v4-atomic-clearing\",\"beforeCents\":3,\"afterCents\":0,\"expectedDeltaCents\":-3}]}",
+        "inputType": "json"
+      }
+    },
+    "sameResult": true
+  },
+  "receipts": [
+    {
+      "hash": "0x39929e71c11075edd9a4331a856df0d8cbf8b1ef2f06288a3638f2362d332efa",
+      "from": "0x9ee56b65c32bfefc6276e4a4a54de9d2b08a6db0",
+      "to": "0x456569838f1d43009a91eba4263147afd7233483",
+      "blockNumber": "5327072",
+      "blockHash": "0xfec86179d993cb922389fd2d6061658cf570117e07515112b0e228613f9ab022",
+      "status": "success",
+      "gasUsed": "55568",
+      "effectiveGasPrice": "20000",
+      "gasCostWei": "1111360000",
+      "canonical": true
+    },
+    {
+      "hash": "0x7ecbf1c257a2d340bafecc5480a9b80bace2fad0d8d7c20425b219fbdc0c06ea",
+      "from": "0x9ee56b65c32bfefc6276e4a4a54de9d2b08a6db0",
+      "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+      "blockNumber": "5327079",
+      "blockHash": "0xefbba5677d78a7ced2c9c3d35688e0468d2bd99c52b7bfbf8412ddcf3f8a9184",
+      "status": "success",
+      "gasUsed": "465450",
+      "effectiveGasPrice": "20000",
+      "gasCostWei": "9309000000",
+      "canonical": true
+    },
+    {
+      "hash": "0x1ad00ad8be071c677700e159afac99de757dcd6743df101f3991aba12810cee9",
+      "from": "0x4a23964fa6a6164fe97dd2002a694bf43a9204c1",
+      "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+      "blockNumber": "5327092",
+      "blockHash": "0x7aa9b8bb3794f5ffb5debe97c36ed6592952cb4edd6c2055eb3623f664568c8b",
+      "status": "success",
+      "gasUsed": "72609",
+      "effectiveGasPrice": "1000000000",
+      "gasCostWei": "72609000000000",
+      "canonical": true
+    },
+    {
+      "hash": "0x34ffeff75c27bbf0ef639287f76ffa53431198adf0195d2ab2d998c0d1e5af28",
+      "from": "0x9ee56b65c32bfefc6276e4a4a54de9d2b08a6db0",
+      "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+      "blockNumber": "5327825",
+      "blockHash": "0x1120051e03e9a1c2d6b1833b15f7d20bc211959a3598560cf44afc3c929ed224",
+      "status": "success",
+      "gasUsed": "100338",
+      "effectiveGasPrice": "20000",
+      "gasCostWei": "2006760000",
+      "canonical": true
+    }
+  ],
+  "balances": {
+    "beforeBaseUnits": {
+      "buyer": "0",
+      "kernel": "0",
+      "escrow": "0",
+      "providerVault": "35000",
+      "buyerGasWei": "99030059361176952"
+    },
+    "afterBaseUnits": {
+      "buyer": "0",
+      "kernel": "0",
+      "escrow": "0",
+      "providerVault": "35000",
+      "buyerGasWei": "99030059361176952"
+    },
+    "escrowDecreasedByAcceptedPrice": true,
+    "providerVaultDeltaUnits": "25000",
+    "buyerTokenDeltaUnits": "-25000",
+    "historicalLifecycleBlockSnapshots": {
+      "approvalBefore": {
+        "customerToken": "25000",
+        "kernelToken": "0",
+        "escrow": "0",
+        "providerToken": "10000",
+        "gas": "99030071788296952"
+      },
+      "approvalAfter": {
+        "customerToken": "25000",
+        "kernelToken": "0",
+        "escrow": "0",
+        "providerToken": "10000",
+        "gas": "99030070676936952"
+      },
+      "fundingBefore": {
+        "customerToken": "25000",
+        "kernelToken": "0",
+        "escrow": "0",
+        "providerToken": "10000",
+        "gas": "99030070676936952"
+      },
+      "fundingAfter": {
+        "customerToken": "0",
+        "kernelToken": "25000",
+        "escrow": "25000",
+        "providerToken": "10000",
+        "gas": "99030061367936952"
+      },
+      "acceptanceBefore": {
+        "customerToken": "0",
+        "kernelToken": "25000",
+        "escrow": "25000",
+        "providerToken": "10000",
+        "gas": "99030061367936952"
+      },
+      "acceptanceAfter": {
+        "customerToken": "0",
+        "kernelToken": "0",
+        "escrow": "0",
+        "providerToken": "35000",
+        "gas": "99030059361176952"
+      }
+    }
+  },
+  "assertions": {
+    "exactAllowance": true,
+    "exactOrderFunded": true,
+    "exactlyOneFundingEvent": true,
+    "exactCustomerTokenTransfer": true,
+    "exactArtifactDelivery": true,
+    "exactlyOneDeliveryEvent": true,
+    "exactOrderCompleted": true,
+    "exactProviderVaultTransfer": true,
+    "canonicalSuccessReceipts": true,
+    "noSecondJobOrDelivery": true
+  }
+}

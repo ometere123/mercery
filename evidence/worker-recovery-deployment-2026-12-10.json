@@ -1,0 +1,60 @@
+{
+  "checkedAt": "2026-12-10T02:11:59Z",
+  "worker": "mercery-api",
+  "endpoint": "https://mercery-api.delealufejoel.workers.dev",
+  "deployment": {
+    "id": "3bcee6c9-9adc-461b-9f6b-59dd625b1320",
+    "versionId": "c99456be-ff7a-4e90-bb4e-dd752dd19ec2",
+    "createdAt": "2026-12-10T02:11:34.480748Z",
+    "source": "api",
+    "trafficPercent": 100,
+    "previousDeploymentId": "08ee2cd0-610a-4d8a-9e80-28e724a12344"
+  },
+  "bundle": {
+    "module": "index.js",
+    "bytes": 527765,
+    "sha256": "75d536e1f800eabb2251b071fa2b0dbe5bb036a9b5995c4e7a4d06be5b03d837a",
+    "compatibilityDate": "2026-12-09",
+    "compatibilityFlags": ["nodejs_compat"],
+    "wranglerVersion": "3.114.17"
+  },
+  "preservedBindings": {
+    "d1": {
+      "name": "DB",
+      "databaseId": "5375e789-0ce8-49b3-8c04-1adbe15bef06"
+    },
+    "plainTextNames": [
+      "ALLOWED_ORIGINS",
+      "CHAIN_ID",
+      "CONFIRMATIONS",
+      "DEPLOY_BLOCK",
+      "EXPLORER_URL",
+      "INPUT_LIMIT_BYTES",
+      "KERNEL_ADDRESS",
+      "QUOTE_ASSURANCE_RECIPIENT",
+      "RPC_URL",
+      "TOKEN_ADDRESS"
+    ],
+    "secretNames": [
+      "SERVICE_A_PRIVATE_KEY",
+      "SERVICE_B_PRIVATE_KEY",
+      "SERVICE_C_PRIVATE_KEY",
+      "SESSION_SECRET",
+      "WORKER_AUTH_SECRET"
+    ]
+  },
+  "healthCheck": {
+    "ok": true,
+    "chainId": 44005,
+    "kernelAddress": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+    "deployBlock": "5322020"
+  },
+  "assertions": {
+    "uploadedBundleHashMatchesLocalWranglerBuild": true,
+    "activeDeploymentReceivesAllTraffic": true,
+    "existingD1BindingPreserved": true,
+    "allExistingSecretBindingsPreserved": true,
+    "boundedDeliveryRecoveryRegressionPassed": true,
+    "publicHealthAndEvidenceEndpointsPass": true
+  }
+}

@@ -42,7 +42,7 @@ type SignedQuoteTerms = { providerBusinessId: bigint; payer: Address; serviceId:
 type PaidInput = { serviceId: string; input: string; inputType: "csv" | "json" };
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "";
-const deploymentBlock = BigInt(process.env.NEXT_PUBLIC_DEPLOY_BLOCK ?? "5303653");
+const deploymentBlock = BigInt(process.env.NEXT_PUBLIC_DEPLOY_BLOCK ?? "5322020");
 const kernelAddress = (process.env.NEXT_PUBLIC_KERNEL_ADDRESS ?? addresses.kernel) as Address;
 const publicClient = createPublicClient({ chain, transport: http(process.env.NEXT_PUBLIC_RPC_URL ?? chain.rpcUrls.default.http[0]) });
 async function kernelLogsSinceDeployment() {
