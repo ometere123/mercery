@@ -1,0 +1,24 @@
+{
+  "appUrl": "https://mercery.vercel.app",
+  "fixturePath": "evidence/v4-refund-fixtures-2026-12-10.json",
+  "nonPayerDenied": true,
+  "walletMode": "address-only",
+  "observations": [
+    {
+      "orderId": "0xe62a300b03b35a5199446e12cbcd6ed944cc7be4fae94814d5627e58384cf1ee",
+      "status": "Refunded",
+      "releasedUnits": "0",
+      "expectedRefundUnits": "10000",
+      "expectedRefundTusd8": "0.01",
+      "refundEnabled": false
+    },
+    {
+      "orderId": "0xc8906ddd4691098d575f16be2d6c22d5d7d44d087f9abe1a3875634ff51a60da",
+      "status": "Refunded",
+      "releasedUnits": "2000",
+      "expectedRefundUnits": "8000",
+      "expectedRefundTusd8": "0.008",
+      "refundEnabled": false
+    }
+  ]
+}

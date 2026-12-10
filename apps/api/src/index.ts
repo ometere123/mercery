@@ -1,3 +1,8 @@
+import { parseTickProof, reconciledProcurement, type TickProof } from "./commercial-driver";
+import { checkpointCommercialRun } from "./commercial-workflow";
+import { advanceKernelIndex, latestIndexedKernelEvents } from "./kernel-event-index";
+import { authorizeFinance, FinanceError, importIndexedFinance, ingestFinanceReceipt } from "./finance";
+import { CommercialEnrollmentError, commercialPorts, enrollOwnerRun, getOwnerRunStatus, type CommercialChain } from "./commercial-adapter";
 import { decodeEventLog, decodeFunctionData, decodeFunctionResult, encodeFunctionData, hashTypedData, keccak256, recoverMessageAddress, stringToHex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { runAssurance, runNormalization, runOperatingReport, SERVICE_VERSIONS, type ServiceArtifact } from "@mercery/workers";
@@ -16,6 +21,8 @@ interface Env {
   INPUT_LIMIT_BYTES: string;
   SESSION_SECRET?: string;
   WORKER_AUTH_SECRET?: string;
+  FINANCE_INDEX_IMPORT?: string;
+  FINANCE_UNORDERED_IMPORT?: string;
   SERVICE_A_PRIVATE_KEY?: string;
   SERVICE_B_PRIVATE_KEY?: string;
   SERVICE_C_PRIVATE_KEY?: string;
@@ -152,6 +159,7 @@ const tokenConfigAbi = [
 const tokenTransferAbi = [{ type: "event", name: "Transfer", anonymous: false, inputs: [
   { indexed: true, name: "from", type: "address" }, { indexed: true, name: "to", type: "address" }, { indexed: false, name: "value", type: "uint256" }
 ] }] as const;
+const commercialReserveAbi = [{ type: "function", name: "reservedImmediate", stateMutability: "view", inputs: [{ type: "uint256" }], outputs: [{ type: "uint256" }] }] as const;
 const tokenBalanceAbi = [{ type: "function", name: "balanceOf", stateMutability: "view", inputs: [{ name: "account", type: "address" }], outputs: [{ type: "uint256" }] }] as const;
 
 const now = () => new Date().toISOString();
@@ -160,7 +168,7 @@ const digest = async (text: string) => { const bytes = await crypto.subtle.diges
 const id = () => crypto.randomUUID();
 const artifactIdFor = (jobId: string) => `artifact:${jobId}`;
 
-export default { async fetch(request: Request, env: Env): Promise<Response> {
+export default { async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const requestOrigin = request.headers.get("origin") ?? "";
   const allowedOrigins = env.ALLOWED_ORIGINS === "*" ? ["*"] : env.ALLOWED_ORIGINS.split(",").map(value => value.trim()).filter(Boolean);
   const origin = allowedOrigins.includes("*") ? "*" : (allowedOrigins.includes(requestOrigin) ? requestOrigin : (allowedOrigins[0] ?? ""));
@@ -168,16 +176,83 @@ export default { async fetch(request: Request, env: Env): Promise<Response> {
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": origin, "access-control-allow-headers": "content-type, authorization, idempotency-key", "access-control-allow-methods": "GET,POST,OPTIONS", "vary": "Origin" } });
   const url = new URL(request.url);
   try {
+    const financeReceipt = url.pathname.match(/^\/v1\/internal\/finance\/receipts\/(0x[0-9a-fA-F]{64})$/);
+    const financeImport = url.pathname === "/v1/internal/finance/import";
+    if ((financeReceipt || financeImport) && request.method === "POST") {
+      const auth = request.headers.get("authorization") ?? "";
+      if (!await authorizeFinance(auth, env.WORKER_AUTH_SECRET)) throw new ApiError(401, "finance_auth_required");
+      if (!env.KERNEL_ADDRESS || !env.DEPLOY_BLOCK) throw new ApiError(503, "finance_unconfigured");
+      try {
+        if (financeImport) return json(await advanceFinanceImport(env), 200, origin);
+        if (env.FINANCE_UNORDERED_IMPORT !== "true" || env.FINANCE_INDEX_IMPORT === "true")
+          throw new ApiError(409, "finance_index_import_required");
+        return json(await ingestFinanceReceipt(requireDb(env), (method, params) => rpc(env, method, params),
+          financeConfig(env), financeReceipt![1].toLowerCase() as `0x${string}`), 200, origin);
+      } catch (error) {
+        if (error instanceof FinanceError) throw new ApiError(409, "finance_receipt_unavailable", error.message);
+        throw error;
+      }
+    }
     if (url.pathname === "/v1/health" && request.method === "GET") return json({ ok: true, service: "mercery-api", now: now(), chainId: Number(env.CHAIN_ID), kernelAddress: env.KERNEL_ADDRESS ?? null, deployBlock: env.DEPLOY_BLOCK ?? null,
       capabilities: ["signed_quotes", "paid_service_jobs", "durable_idempotency", "authenticated_sessions", "supplier_purchase_workflows", "signed_financial_records", "owner_policy_approvals"] }, 200, origin);
+    if (url.pathname === "/v1/chain/kernel-events" && request.method === "GET") {
+      ctx.waitUntil(refreshReadModels(env).catch(error => {
+        console.error("Kernel index refresh failed", error instanceof Error ? error.message : "unknown");
+      }));
+      return json(await latestIndexedKernelEvents(requireDb(env), kernelIndexScope(env)), 200, origin);
+    }
     if (url.pathname === "/v1/network" && request.method === "GET") return json(await network(env), 200, origin);
     if (url.pathname === "/v1/services" && request.method === "GET") return json({ services }, 200, origin);
     if (url.pathname === "/v1/auth/challenge" && request.method === "POST") return json(await createChallenge(request, env), 200, origin);
+    if (url.pathname === "/v1/auth/revoke" && request.method === "POST") {
+      const principal = await authenticate(request, env);
+      await requireDb(env).prepare("UPDATE sessions SET revoked_at=? WHERE id=? AND revoked_at IS NULL")
+        .bind(now(), principal.sessionId).run();
+      return json({ revoked: true }, 200, origin);
+    }
     if (url.pathname === "/v1/auth/verify" && request.method === "POST") return json(await verifyChallenge(request, env), 200, origin);
     if (url.pathname === "/v1/quotes" && request.method === "POST") return await createSignedQuote(request, env, origin);
+    const tickMatch = url.pathname.match(/^\/v1\/commercial\/(0x[0-9a-fA-F]{64})\/tick$/);
+    if (tickMatch && request.method === "POST") {
+      return await tickOwnerCommercialRun(tickMatch[1].toLowerCase(), request, env, origin);
+    }
+    const enrollmentMatch = url.pathname.match(/^\/v1\/commercial\/(0x[0-9a-fA-F]{64})$/);
+    if (enrollmentMatch && request.method === "GET") {
+      const principal = await authenticate(request, env);
+      const status = await getOwnerRunStatus(requireDb(env), enrollmentMatch[1].toLowerCase(), principal.walletAddress);
+      if (!status) throw new ApiError(404, "commercial_run_not_found");
+      return json(status, 200, origin);
+    }
+    if (enrollmentMatch && request.method === "POST") {
+      const principal = await authenticate(request, env);
+      let body: unknown;
+      try { body = JSON.parse(await readText(request, 8192)); }
+      catch (error) { if (error instanceof ApiError) throw error; throw new ApiError(400, "invalid_json"); }
+      try {
+        const db = requireDb(env);
+        return json(await enrollOwnerRun(db, commercialChain(env, db), enrollmentMatch[1].toLowerCase(),
+          principal.walletAddress, body, Math.floor(Date.now() / 1000)), 202, origin);
+      } catch (error) {
+        if (!(error instanceof CommercialEnrollmentError)) throw error;
+        throw new ApiError({ invalid_terms: 400, owner_required: 403, order_unavailable: 404, terms_conflict: 409 }[error.code], error.code);
+      }
+    }
     if (url.pathname === "/v1/jobs/report" && request.method === "POST") return await reportJob(request, env, origin);
     if (url.pathname === "/v1/jobs/service" && request.method === "POST") return await serviceJob(request, env, origin);
+    if (url.pathname === "/v1/purchase-intents" && (request.method === "GET" || request.method === "POST")) {
+      return json(await supplierSubmissionIntent(request, env, url), 200, origin);
+    }
     if (url.pathname === "/v1/jobs/purchase" && request.method === "POST") return await supplierPurchaseJob(request, env, origin);
+    const paidOrderMatch = url.pathname.match(/^\/v1\/orders\/(0x[0-9a-fA-F]{64})\/workflow$/);
+    if (paidOrderMatch && request.method === "GET") {
+      const principal = await authenticate(request, env);
+      const order = await requireDb(env).prepare(`SELECT job_id,service_id,funding_tx_hash FROM service_job_orders
+        WHERE order_id=? AND lower(payer_address)=?`).bind(paidOrderMatch[1].toLowerCase(), principal.walletAddress)
+        .first<{ job_id: string; service_id: string; funding_tx_hash: string }>();
+      if (!order) throw new ApiError(404, "paid_order_workflow_not_found");
+      return json({ ...await getJob(order.job_id, request, env), jobId: order.job_id,
+        serviceId: order.service_id, fundingTxHash: order.funding_tx_hash }, 200, origin);
+    }
     const purchaseWorkflowMatch = url.pathname.match(/^\/v1\/purchases\/(0x[0-9a-fA-F]{64})\/workflow$/);
     if (purchaseWorkflowMatch && request.method === "GET") return json(await getSupplierPurchaseWorkflow(purchaseWorkflowMatch[1].toLowerCase(), request, env), 200, origin);
     if (url.pathname === "/v1/financial/records" && request.method === "POST") return await createFinancialRecord(request, env, origin);
@@ -189,6 +264,10 @@ export default { async fetch(request: Request, env: Env): Promise<Response> {
     const approvalMatch = url.pathname.match(/^\/v1\/approvals\/([^/]+)\/approve$/);
     if (approvalMatch && request.method === "POST") return await approveOwnerApprovalRequest(decodeURIComponent(approvalMatch[1]), request, env, origin);
     if (url.pathname === "/v1/chain/transactions" && request.method === "POST") return await trackTransaction(request, env, origin);
+    const purgeMatch = url.pathname.match(/^\/v1\/jobs\/([^/]+)\/purge-input$/);
+    if (purgeMatch && request.method === "POST") {
+      return json(await purgeCompletedJobInput(decodeURIComponent(purgeMatch[1]), request, env), 200, origin);
+    }
     const jobMatch = url.pathname.match(/^\/v1\/jobs\/([^/]+)$/);
     if (jobMatch && request.method === "GET") return json(await getJob(decodeURIComponent(jobMatch[1]), request, env), 200, origin);
     const artifactMatch = url.pathname.match(/^\/v1\/artifacts\/([^/]+)$/);
@@ -202,7 +281,54 @@ export default { async fetch(request: Request, env: Env): Promise<Response> {
     console.error(JSON.stringify({ event: "api_request_failed", path: url.pathname, error: error instanceof Error ? error.message : "unknown" }));
     return json({ error: "request_failed", message: "The request could not be completed" }, 500, origin);
   }
+}, async scheduled(_controller: ScheduledController, env: Env) {
+  await refreshReadModels(env);
 } };
+
+async function refreshReadModels(env: Env) {
+  const result = await refreshKernelIndex(env);
+  if (result && result.state !== "busy" && result.state !== "rewound" &&
+      env.FINANCE_INDEX_IMPORT === "true" && env.KERNEL_ADDRESS && env.DEPLOY_BLOCK) {
+    await advanceFinanceImport(env);
+  }
+}
+
+async function refreshKernelIndex(env: Env) {
+  const address = env.KERNEL_ADDRESS;
+  const deployBlock = Number(env.DEPLOY_BLOCK);
+  if (!address || !Number.isSafeInteger(deployBlock) || deployBlock <= 0) return;
+  const toHexBlock = (block: number) => `0x${block.toString(16)}`;
+  return advanceKernelIndex(requireDb(env), kernelIndexScope(env), address, deployBlock, {
+    async confirmedHead() {
+      const head = Number(BigInt(await rpc<string>(env, "eth_blockNumber", [])));
+      return head - Math.max(2, Number(env.CONFIRMATIONS) || 2) + 1;
+    },
+    async hash(block) {
+      const result = await rpc<{ hash: string } | null>(env, "eth_getBlockByNumber", [toHexBlock(block), false]);
+      if (!result?.hash) throw new Error("Kernel index checkpoint block unavailable");
+      return result.hash;
+    },
+    logs(from, to) {
+      return rpc(env, "eth_getLogs", [{ address, fromBlock: toHexBlock(from), toBlock: toHexBlock(to) }]);
+    }
+  }, 240_000);
+}
+
+function financeConfig(env: Env) {
+  return {
+    kernel: env.KERNEL_ADDRESS as `0x${string}`, token: env.TOKEN_ADDRESS as `0x${string}`,
+    chainId: env.CHAIN_ID, confirmations: BigInt(env.CONFIRMATIONS), deployBlock: BigInt(env.DEPLOY_BLOCK!),
+  };
+}
+
+function advanceFinanceImport(env: Env) {
+  return importIndexedFinance(requireDb(env), (method, params) => rpc(env, method, params), financeConfig(env));
+}
+
+function kernelIndexScope(env: Env) {
+  return `${env.CHAIN_ID}:${env.KERNEL_ADDRESS?.toLowerCase()}`;
+}
+
 
 function requireDb(env: Env): D1Database {
   if (!env.DB) throw new ApiError(503, "database_unavailable");
@@ -378,6 +504,43 @@ type FinancialRecordRequest = {
   entries?: FinancialLineRequest[];
   signature?: string;
 };
+
+async function supplierSubmissionIntent(request: Request, env: Env, url: URL) {
+  const principal = await authenticate(request, env);
+  const businessId = Number(url.searchParams.get("businessId"));
+  const proposalKey = url.searchParams.get("key") ?? "";
+  if (!Number.isSafeInteger(businessId) || businessId < 1 || !/^0x[0-9a-f]{64}$/.test(proposalKey)) {
+    throw new ApiError(400, "invalid_purchase_intent");
+  }
+  const business = await readKernelTuple(env, "businesses", [BigInt(businessId)]);
+  const owner = String(business[0]).toLowerCase() === principal.walletAddress;
+  const operator = String(business[6]).toLowerCase() === principal.walletAddress &&
+    BigInt(business[7] as bigint) > BigInt(Math.floor(Date.now() / 1000));
+  if (!Boolean(business[11]) || (!owner && !operator)) throw new ApiError(404, "business_not_found");
+  const db = requireDb(env);
+  const scope = [Number(env.CHAIN_ID), env.KERNEL_ADDRESS!.toLowerCase(), businessId, proposalKey] as const;
+  if (request.method === "POST") {
+    const raw = await readText(request, 2048);
+    let terms: Record<string, unknown>;
+    try { terms = JSON.parse(raw); } catch { throw new ApiError(400, "invalid_purchase_intent"); }
+    if (!terms || typeof terms !== "object" || Array.isArray(terms)) throw new ApiError(400, "invalid_purchase_intent");
+    const purchaseId = String(terms.purchaseId);
+    const names = ["evaluatedAt", "acceptBy", "deliveryDeadline", "acceptanceWindow", "dueDate"];
+    if (!/^0x[0-9a-f]{64}$/.test(purchaseId) ||
+      names.some(name => typeof terms[name] !== "string" || !/^[0-9]{1,15}$/.test(terms[name] as string))) {
+      throw new ApiError(400, "invalid_purchase_intent");
+    }
+    const exactTerms = Object.fromEntries(names.map(name => [name, terms[name]]));
+    await db.prepare(`INSERT INTO supplier_submission_intents
+      (chain_id,kernel,business_id,proposal_key,purchase_id,terms_json,created_at) VALUES(?,?,?,?,?,?,?)
+      ON CONFLICT(chain_id,kernel,business_id,proposal_key) DO NOTHING`)
+      .bind(...scope, purchaseId, JSON.stringify(exactTerms), now()).run();
+  }
+  const row = await db.prepare(`SELECT purchase_id,terms_json FROM supplier_submission_intents
+    WHERE chain_id=? AND kernel=? AND business_id=? AND proposal_key=?`).bind(...scope)
+    .first<{ purchase_id: string; terms_json: string }>();
+  return { intent: row ? { ...JSON.parse(row.terms_json), purchaseId: row.purchase_id } : null };
+}
 
 async function businessForOwner(env: Env, businessId: number, wallet: string) {
   if (!Number.isSafeInteger(businessId) || businessId < 1) throw new ApiError(400, "invalid_business_id");
@@ -1289,7 +1452,10 @@ async function supplierPurchaseJob(request: Request, env: Env, origin: string): 
   const requestDigest = await digest(`POST\n/v1/jobs/purchase\n${raw}`);
   const jobIdCandidate = id();
   const claim = await claimIdempotency(db, principal.userId, key, requestDigest, jobIdCandidate);
-  if (claim.kind === "complete") return json(claim.response, 200, origin);
+  if (claim.kind === "complete") {
+    await requireCurrentPurchaseParticipant(db, env, claim.row.resource_id, principal.walletAddress);
+    return json(claim.response, 200, origin);
+  }
   if (claim.kind === "busy") return json({ jobId: claim.row.resource_id, purchaseId, state: "in_progress", retryAfterSeconds: 2 }, 202, origin);
   let activeJobId = claim.row.resource_id;
   try {
@@ -1793,6 +1959,106 @@ async function verifyOrderFunding(env: Env, payerAddress: string, request: Servi
     orderStatus, fundedLogIndex: receipt.logs.indexOf(funded.log), providerBusinessId,
     milestoneAmount: quoteMilestoneAmount, milestoneRecipient: quoteMilestoneRecipient as `0x${string}`,
     deliveryDeadline: quoteDeadline, acceptanceWindow: quoteAcceptanceWindow, deliveryHash: orderDeliveryHash
+  };
+}
+
+async function tickOwnerCommercialRun(orderId: string, request: Request, env: Env, origin: string) {
+  const principal = await authenticate(request, env);
+  const db = requireDb(env);
+  const status = await getOwnerRunStatus(db, orderId, principal.walletAddress);
+  if (!status) throw new ApiError(404, "commercial_run_not_found");
+  await businessForOwner(env, Number(status.businessId), principal.walletAddress);
+  const raw = await readText(request, 2048);
+  let proof: TickProof;
+  try { proof = parseTickProof(JSON.parse(raw)); }
+  catch { throw new ApiError(400, "invalid_commercial_purchase_proof"); }
+  const businessId = Number(status.businessId);
+  const driver = reconciledProcurement(proof, {
+    async purchase(candidate) {
+      const [source, tuple] = await Promise.all([
+        verifyFinancialEvent(env, businessId, candidate.commitment.txHash, candidate.commitment.logIndex, principal.walletAddress),
+        readKernelTuple(env, "purchases", [candidate.purchaseId])
+      ]);
+      if (source.eventName !== "PurchaseCommitted" || String(source.args.purchaseId).toLowerCase() !== candidate.purchaseId ||
+          source.args.debtor !== tuple[0] || source.args.creditor !== tuple[1] || source.amount !== tuple[2]) {
+        throw new ApiError(409, "commercial_commitment_mismatch");
+      }
+      const service = services.find(item => BigInt(item.businessId) === tuple[1] &&
+        keccak256(stringToHex(item.id)).toLowerCase() === String(tuple[8]).toLowerCase());
+      return { debtor: String(tuple[0]), supplier: String(tuple[1]), amount: source.amount,
+        service: service?.id ?? "", input: String(tuple[9]).toLowerCase(),
+        expiresAt: Number(tuple[5]), immediate: Boolean(tuple[13]), status: Number(tuple[16]) };
+    },
+    async bind(purchaseId, order) {
+      const actor = `commercial:${env.CHAIN_ID}:${env.KERNEL_ADDRESS!.toLowerCase()}`;
+      await db.prepare(`INSERT INTO idempotency_keys(actor,key,request_digest,resource_id,created_at)
+        VALUES(?,?,?,?,?) ON CONFLICT(actor,key) DO NOTHING`).bind(actor, purchaseId, order, order, now()).run();
+      const saved = await db.prepare("SELECT resource_id FROM idempotency_keys WHERE actor=? AND key=?")
+        .bind(actor, purchaseId).first<{ resource_id: string }>();
+      if (saved?.resource_id !== order) throw new ApiError(409, "commercial_purchase_already_bound");
+    },
+    async deliver(purchaseId, input) {
+      const headers = new Headers(request.headers);
+      headers.delete("content-length");
+      headers.set("content-type", "application/json");
+      headers.set("idempotency-key", `commercial-delivery-${purchaseId}`);
+      let inputType = "csv";
+      try { JSON.parse(input); inputType = "json"; } catch { /* CSV input */ }
+      await supplierPurchaseJob(new Request(new URL("/v1/jobs/purchase", request.url), {
+        method: "POST", headers, body: JSON.stringify({ purchaseId, input, inputType })
+      }), env, origin);
+    },
+    async accepted(candidate, amount) {
+      const acceptance = candidate.acceptance!;
+      const source = await verifyFinancialEvent(env, businessId, acceptance.txHash, acceptance.logIndex, principal.walletAddress);
+      if (source.eventName !== "ObligationAccepted" ||
+          source.receipt.logs.find(log => Number(BigInt(log.logIndex)) === acceptance.logIndex)?.topics[1]?.toLowerCase() !== candidate.purchaseId ||
+          source.amount !== amount) throw new ApiError(409, "commercial_acceptance_mismatch");
+      const workflow = await db.prepare("SELECT job_id FROM supplier_purchase_workflows WHERE purchase_id=?")
+        .bind(candidate.purchaseId).first<{ job_id: string }>();
+      if (!workflow) return null;
+      const delivery = await supplierWorkflowStatus(db, env, workflow.job_id);
+      if (delivery.state !== "completed" || !delivery.delivery?.canonical) return null;
+      const artifact = await db.prepare("SELECT body,digest FROM artifacts WHERE id=? AND job_id=?")
+        .bind(`${workflow.job_id}:0`, workflow.job_id).first<{ body: string; digest: string }>();
+      if (!artifact || await digest(artifact.body) !== artifact.digest ||
+          !delivery.artifacts?.some(item => item.id === `${workflow.job_id}:0` && item.contentType.startsWith("text/csv"))) {
+        throw new ApiError(409, "commercial_artifact_integrity_failure");
+      }
+      return artifact.body;
+    }
+  });
+  const ports = commercialPorts(db, commercialChain(env, db), driver, "tUSD8");
+  const saved = await checkpointCommercialRun(db, orderId, ports, Math.floor(Date.now() / 1000));
+  return json({ saved, run: await getOwnerRunStatus(db, orderId, principal.walletAddress) }, 200, origin);
+}
+
+function commercialChain(env: Env, db: D1Database): CommercialChain {
+  return {
+    async order(id) {
+      const saved = await db.prepare(`SELECT o.payer_address,o.funding_tx_hash,o.service_id,i.input_text
+        FROM service_job_orders o JOIN job_inputs i ON i.job_id=o.job_id WHERE o.order_id=?`)
+        .bind(id).first<{ payer_address: string; funding_tx_hash: string; service_id: string; input_text: string }>();
+      if (!saved) return null;
+      const funded = await verifyOrderFunding(env, saved.payer_address, {
+        orderId: id, fundingTxHash: saved.funding_tx_hash, serviceId: saved.service_id, input: saved.input_text
+      });
+      const business = await readKernelTuple(env, "businesses", [funded.providerBusinessId]);
+      return { owner: String(business[0]), businessId: String(funded.providerBusinessId), input: saved.input_text,
+        revenue: funded.amount - (funded.milestoneRecipient.toLowerCase() === String(business[1]).toLowerCase()
+          ? 0n : funded.milestoneAmount), active: Boolean(business[11]) && [1, 3].includes(funded.orderStatus) &&
+          funded.deliveryDeadline > BigInt(Math.floor(Date.now() / 1000)) };
+    },
+    async treasury(id) {
+      const business = await readKernelTuple(env, "businesses", [BigInt(id)]);
+      const [cash, reserved] = await Promise.all([
+        tokenBalanceAt(env, String(business[1]), "latest"),
+        rpc<`0x${string}`>(env, "eth_call", [{ to: env.KERNEL_ADDRESS,
+          data: encodeFunctionData({ abi: commercialReserveAbi, functionName: "reservedImmediate", args: [BigInt(id)] }) }, "latest"])
+      ]);
+      return { cash, pending: decodeFunctionResult({ abi: commercialReserveAbi, functionName: "reservedImmediate", data: reserved }),
+        payable: BigInt(business[4] as bigint) };
+    }
   };
 }
 
@@ -2382,6 +2648,34 @@ async function renderStoredReport(db: D1Database, metadata: Record<string, unkno
   return json({ ...metadata, artifact }, 200, origin);
 }
 
+async function purgeCompletedJobInput(jobId: string, request: Request, env: Env) {
+  const db = requireDb(env);
+  const principal = await authenticate(request, env);
+  const job = await db.prepare(`SELECT j.state,j.workflow_kind FROM jobs j JOIN job_tenants t ON t.job_id=j.id
+    WHERE j.id=? AND t.user_id=? AND lower(t.wallet_address)=?`)
+    .bind(jobId, principal.userId, principal.walletAddress).first<{ state: string; workflow_kind: string }>();
+  if (!job) throw new ApiError(404, "job_not_found");
+  if (job.state !== "completed") throw new ApiError(409, "job_requires_input_for_recovery");
+  if (job.workflow_kind === "supplier_purchase") await requireCurrentPurchaseParticipant(db, env, jobId, principal.walletAddress);
+  await db.prepare(`DELETE FROM job_inputs WHERE job_id=? AND user_id=? AND lower(owner_address)=?
+    AND EXISTS (SELECT 1 FROM jobs WHERE id=? AND state='completed')`)
+    .bind(jobId, principal.userId, principal.walletAddress, jobId).run();
+  const retained = await db.prepare("SELECT job_id FROM job_inputs WHERE job_id=?").bind(jobId).first();
+  return { jobId, retainedInput: Boolean(retained) };
+}
+
+async function requireCurrentPurchaseParticipant(db: D1Database, env: Env, jobId: string, wallet: string) {
+  const workflow = await db.prepare("SELECT purchase_id FROM supplier_purchase_workflows WHERE job_id=?")
+    .bind(jobId).first<{ purchase_id: string }>();
+  if (!workflow) throw new ApiError(404, "purchase_workflow_not_found");
+  const purchase = await readKernelTuple(env, "purchases", [workflow.purchase_id]);
+  const businesses = await Promise.all([0, 1].map(index => readKernelTuple(env, "businesses", [BigInt(purchase[index] as bigint)])));
+  const time = BigInt(Math.floor(Date.now() / 1000));
+  const authorized = businesses.some(business => String(business[0]).toLowerCase() === wallet ||
+    (Boolean(business[11]) && String(business[6]).toLowerCase() === wallet && BigInt(business[7] as bigint) > time));
+  if (!authorized) throw new ApiError(404, "purchase_workflow_not_found");
+}
+
 async function getJob(jobId: string, request: Request, env: Env) {
   const db = requireDb(env);
   const principal = await authenticate(request, env);
@@ -2391,6 +2685,7 @@ async function getJob(jobId: string, request: Request, env: Env) {
     )`).bind(jobId, principal.userId, principal.walletAddress, principal.walletAddress).first<JobRow>();
   if (!job) throw new ApiError(404, "job_not_found");
   if (job.workflow_kind === "supplier_purchase") {
+    await requireCurrentPurchaseParticipant(db, env, job.id, principal.walletAddress);
     if (job.state === "completed") return await supplierWorkflowStatus(db, env, job.id);
     const saved = await db.prepare("SELECT user_id,owner_address,input_text,input_type FROM job_inputs WHERE job_id=?").bind(jobId)
       .first<StoredServiceInput>();
@@ -2497,15 +2792,16 @@ async function supplierWorkflowStatus(db: D1Database, env: Env, jobId: string) {
 async function getArtifact(artifactId: string, request: Request, env: Env, origin: string): Promise<Response> {
   const db = requireDb(env);
   const principal = await authenticate(request, env);
-  const artifact = await db.prepare(`SELECT a.content_type,a.body,a.digest,a.size_bytes,a.created_at,a.expires_at,j.workflow_kind,j.output_digest
+  const artifact = await db.prepare(`SELECT a.content_type,a.body,a.digest,a.size_bytes,a.created_at,a.expires_at,j.workflow_kind,j.output_digest,j.id AS job_id
     FROM artifacts a JOIN jobs j ON j.id=a.job_id
     WHERE a.id=? AND (
       (j.workflow_kind IN ('service','supplier_purchase') AND EXISTS(SELECT 1 FROM job_participants p WHERE p.job_id=j.id AND lower(p.wallet_address)=?))
       OR (j.workflow_kind!='service' AND a.owner_address=? AND EXISTS(SELECT 1 FROM job_tenants t WHERE t.job_id=j.id AND t.user_id=? AND lower(t.wallet_address)=?))
     ) AND (a.expires_at IS NULL OR a.expires_at>?)`)
     .bind(artifactId, principal.walletAddress, principal.walletAddress, principal.userId, principal.walletAddress, now())
-    .first<{ content_type: string; body: string; digest: string; size_bytes: number; created_at: string; expires_at: string | null; workflow_kind: string; output_digest: string | null }>();
+    .first<{ content_type: string; body: string; digest: string; size_bytes: number; created_at: string; expires_at: string | null; workflow_kind: string; output_digest: string | null; job_id: string }>();
   if (!artifact) throw new ApiError(404, "artifact_not_found");
+  if (artifact.workflow_kind === "supplier_purchase") await requireCurrentPurchaseParticipant(db, env, artifact.job_id, principal.walletAddress);
   if (new TextEncoder().encode(artifact.body).byteLength !== artifact.size_bytes) throw new ApiError(503, "artifact_size_mismatch");
   if (artifact.workflow_kind === "service" || artifact.workflow_kind === "supplier_purchase") {
     if (await digest(artifact.body) !== artifact.digest) throw new ApiError(503, "artifact_digest_mismatch");

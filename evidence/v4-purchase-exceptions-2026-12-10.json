@@ -1,0 +1,710 @@
+{
+  "run": "91838059-c57a-498d-91c9-e2d7b91593df",
+  "chainId": 44005,
+  "kernel": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+  "token": "0x456569838f1d43009A91ebA4263147Afd7233483",
+  "steps": {
+    "immediate:commit": {
+      "hash": "0x6b1a3adc0314a129994920afa48de4e329416c1424b6885eb6d24752ba52bb99",
+      "from": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+      "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+      "calldata": "0x87131a20effc0de40959595e0988b74e88189043615dd0f5cfbac26af19c0b4721edde97000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000001388000000000000000000000000000000000000000000000000000000006b1a4815000000000000000000000000000000000000000000000000000000006b1a4f1d0000000000000000000000000000000000000000000000000000000000000708000000000000000000000000000000000000000000000000000000006b1b928df258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6f276c05f9575edcc11ca0dd31a9f0e06eaf818f20fbd437c5c9e8f4a72a474fc0000000000000000000000000000000000000000000000000000000000000001",
+      "block": 5337558,
+      "blockHash": "0x0680058663ec1cbbe23c5074190288be848f9426dd43c2f6749c17ffb0d5edfd",
+      "gasUsed": "342161",
+      "effectiveGasPrice": "20001"
+    },
+    "immediate:supplier-accept": {
+      "hash": "0x852523cac575a38f849ebd03f92c89009b17eb682f67cd072b1dad95c7930878",
+      "from": "0xf21b7189455BB980086108edC88e8047fe2ecba8",
+      "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+      "calldata": "0x9984ed94effc0de40959595e0988b74e88189043615dd0f5cfbac26af19c0b4721edde97",
+      "block": 5337565,
+      "blockHash": "0xc86d94ffed1df2c7e9273db6bb7ae59b1091d4fbd8698af4275ffe0b4129ebf4",
+      "gasUsed": "42826",
+      "effectiveGasPrice": "20000"
+    },
+    "immediate:buyer-accept": {
+      "hash": "0x721785deba55ff48564157796faef47b24aed9978650d5a4534a82a8875c0ab9",
+      "from": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+      "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+      "calldata": "0xe10e2d5beffc0de40959595e0988b74e88189043615dd0f5cfbac26af19c0b4721edde97",
+      "block": 5337578,
+      "blockHash": "0x38d866279f16953be36d285fd3b0c8bbe417211cb5006be321722cf6dfd20654",
+      "gasUsed": "103066",
+      "effectiveGasPrice": "20001"
+    },
+    "direct:commit": {
+      "hash": "0x1701894a8d7d51f1fd0fb94b26a451ee9a15b8c815d248054039a34aacd58fee",
+      "from": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+      "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+      "calldata": "0x87131a20349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000001388000000000000000000000000000000000000000000000000000000006b1a4863000000000000000000000000000000000000000000000000000000006b1a4f6b0000000000000000000000000000000000000000000000000000000000000708000000000000000000000000000000000000000000000000000000006b1b92dbf258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6950a683f930607d9c2f00672063b80b7f710cf495a139f7b9593484fcb6d118f0000000000000000000000000000000000000000000000000000000000000000",
+      "block": 5337585,
+      "blockHash": "0x385ca1b1b7495481052d13e07e7b9a72385d5787d8bd64e77daffb716105fe8b",
+      "gasUsed": "253648",
+      "effectiveGasPrice": "20000"
+    },
+    "direct:supplier-accept": {
+      "hash": "0xf7274b19807fe1823f7f1c169b5d516061da765e89d922e5c07ab409c6c0e1d0",
+      "from": "0xf21b7189455BB980086108edC88e8047fe2ecba8",
+      "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+      "calldata": "0x9984ed94349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325",
+      "block": 5337591,
+      "blockHash": "0x6690f3f88f440d10901074956e91f209be430b00f437e162a1cb03da19b61984",
+      "gasUsed": "42826",
+      "effectiveGasPrice": "20000"
+    },
+    "direct:buyer-accept": {
+      "hash": "0xc229c3f9eb6b36797251b3fb813e4dc67a03831117952ffa38261b5041a73d49",
+      "from": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+      "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+      "calldata": "0xe10e2d5b349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325",
+      "block": 5337610,
+      "blockHash": "0x89bb4414dcf0b153adf5ac17968b4959c44993b97d027a2c7fc5bcca231d8311",
+      "gasUsed": "70436",
+      "effectiveGasPrice": "20000"
+    },
+    "direct:settle": {
+      "hash": "0xc8c682164acf31ad1ce23fe0a18496a859b559baeb08b60c1b0c0952007f0229",
+      "from": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+      "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+      "calldata": "0xeb12284f349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325",
+      "block": 5337619,
+      "blockHash": "0xb5ab3a5eae298dfb33881e0c84969fc8863fce3c2b4550688bc8ae5df464a895",
+      "gasUsed": "90356",
+      "effectiveGasPrice": "20000"
+    },
+    "mutual:commit": {
+      "hash": "0x7dca70b5cc546656fa5f095c1c6c3dc6a1ac09a7fa05d947f793385652104eb5",
+      "from": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+      "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+      "calldata": "0x87131a2022810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000001388000000000000000000000000000000000000000000000000000000006b1a48a0000000000000000000000000000000000000000000000000000000006b1a4fa80000000000000000000000000000000000000000000000000000000000000708000000000000000000000000000000000000000000000000000000006b1b9318f258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6e46dc6db28438ef17261e328e7810138a8e911874fa77a30b8d24cbda59e49eb0000000000000000000000000000000000000000000000000000000000000000",
+      "block": 5337626,
+      "blockHash": "0x5c4332866cef11d963e08fee3332f0979a03cf5bb77cf28a823cba923b8df8f6",
+      "gasUsed": "253648",
+      "effectiveGasPrice": "20000"
+    },
+    "mutual:supplier-accept": {
+      "hash": "0x0224807b93dc1896e2bf803ca0ccdcd768ca16a29e4bd6e24b5d5ea39a198edb",
+      "from": "0xf21b7189455BB980086108edC88e8047fe2ecba8",
+      "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+      "calldata": "0x9984ed9422810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03",
+      "block": 5337633,
+      "blockHash": "0xe1fe6bd7ef9bbfb3c933db1cb4bcb6c05d84421c676867d99081c000c583d6fb",
+      "gasUsed": "42826",
+      "effectiveGasPrice": "20000"
+    },
+    "mutual:buyer-accept": {
+      "hash": "0x50a74286e67bb46e7943f6c46c3dbc315edc64d2b8269a825b9fc470704af4fa",
+      "from": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+      "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+      "calldata": "0xe10e2d5b22810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03",
+      "block": 5337646,
+      "blockHash": "0xdaaffbef32269f277494a2d8e432a6be28dd89f4780a7be3fdfbe778867dd0a0",
+      "gasUsed": "70436",
+      "effectiveGasPrice": "20001"
+    },
+    "mutual:propose": {
+      "hash": "0xa640fd93b50069b645d3f07e3ae6370b06ce7439c92fad6ef70cc2368634d3d8",
+      "from": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+      "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+      "calldata": "0x972779c022810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a0300000000000000000000000000000000000000000000000000000000000009c4",
+      "block": 5337653,
+      "blockHash": "0xe3431d6a104ad30dd99c3809cf45a7fd124811315a642b1132b74ca83ca85736",
+      "gasUsed": "61178",
+      "effectiveGasPrice": "20000"
+    },
+    "mutual:resolve": {
+      "hash": "0x451250593ed67313b6cfe7296adda8d892a0232f394bdbb05166d4d37e09859b",
+      "from": "0xf21b7189455BB980086108edC88e8047fe2ecba8",
+      "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+      "calldata": "0x3430a02622810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a0300000000000000000000000000000000000000000000000000000000000009c4",
+      "block": 5337658,
+      "blockHash": "0x947407b61f044ab6565b230e6b8633377aab193bb6c93b029283f25381735bfe",
+      "gasUsed": "89835",
+      "effectiveGasPrice": "20000"
+    },
+    "cancel:commit": {
+      "hash": "0x4387add581927a386a13ea245aa2bdbaeb09491076b8a2732e921ed367a36f62",
+      "from": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+      "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+      "calldata": "0x87131a2013500503f69e74626cbe2059d09666cb98e376b011af0858e07cc2eb58bf8332000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000001388000000000000000000000000000000000000000000000000000000006b1a48e8000000000000000000000000000000000000000000000000000000006b1a4ff00000000000000000000000000000000000000000000000000000000000000708000000000000000000000000000000000000000000000000000000006b1b9360f258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6120109e9f8cd5546e952b408b6764e836d062f423f0ac3173800d6f429cab25c0000000000000000000000000000000000000000000000000000000000000001",
+      "block": 5337667,
+      "blockHash": "0x0318c419df52dc0efcd6b6f375ebb9533c11ee079853e005be09a6c728a36b74",
+      "gasUsed": "342149",
+      "effectiveGasPrice": "20000"
+    },
+    "cancel:close": {
+      "hash": "0x92a61609070168b0408c8d74d13026a1d53d9bf5801ffcb4968c029e5394e8f7",
+      "from": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+      "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+      "calldata": "0x4e9f8fbd13500503f69e74626cbe2059d09666cb98e376b011af0858e07cc2eb58bf8332",
+      "block": 5337670,
+      "blockHash": "0xbd9fe2784b97c86f2e6892c73bb02d8646cd26f69b6bf9052adfcfdfce795eea",
+      "gasUsed": "65919",
+      "effectiveGasPrice": "20000"
+    },
+    "expire:commit": {
+      "hash": "0xf5c56aa705344910cd960f7d2f9377e2fa47c99d4f31ed8883c60d495ac68a9d",
+      "from": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+      "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+      "calldata": "0x87131a20d59cd8a6f1e1670a0441f929405970c99f2175148e70b875d5b422b8c38c294f000000000000000000000000000000000000000000000000000000000000000300000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000001388000000000000000000000000000000000000000000000000000000006b1a4259000000000000000000000000000000000000000000000000000000006b1a500f0000000000000000000000000000000000000000000000000000000000000708000000000000000000000000000000000000000000000000000000006b1b937ff258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6120109e9f8cd5546e952b408b6764e836d062f423f0ac3173800d6f429cab25c0000000000000000000000000000000000000000000000000000000000000001",
+      "block": 5337676,
+      "blockHash": "0x2625e1810cc467ae918621fc6a3537e0fafa82c135aa57598cbb779220aec2e8",
+      "gasUsed": "342149",
+      "effectiveGasPrice": "20001"
+    },
+    "expire:close": {
+      "hash": "0x9c6195834e6471eeef3ee54b96138873bd11837a274503ab36c0a8eab42f3e88",
+      "from": "0xF4A51288B9E6f5A04D467154A053C843A84bfD42",
+      "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+      "calldata": "0x08118d6dd59cd8a6f1e1670a0441f929405970c99f2175148e70b875d5b422b8c38c294f",
+      "block": 5337708,
+      "blockHash": "0x8585f2f10daca35f09439b9ffa173dc11c98d48e6240ca18bdd0900d14e09d31",
+      "gasUsed": "63502",
+      "effectiveGasPrice": "20001"
+    }
+  },
+  "purchases": {
+    "immediate": {
+      "id": "0xeffc0de40959595e0988b74e88189043615dd0f5cfbac26af19c0b4721edde97",
+      "input": "date,category,amount,description\n2026-12-09,treasury,0.1,V4 vault deposit 0x6bda304225717d9c98260301575c3df2ac5a0d331b57a96bef462659889fbaa6\n",
+      "acceptBy": "1796884501",
+      "deliveryDeadline": "1796886301",
+      "due": "1796969101",
+      "delivery": {
+        "hash": "0x18942d6920ec7f79f120ca953f83c539a76229252fc6012686368d9475d54f72",
+        "jobId": "71757879-d115-4087-a66e-2cd3faf4b141",
+        "outputDigest": "105d4252c0f1506129c27b591bc13f588468a846d178b4a6d7fc4facdcfe0935",
+        "operator": "0x5fD42e4AD10D9A4D684C7460378FEB03f8E6C7bB",
+        "artifacts": [
+          {
+            "artifactId": "71757879-d115-4087-a66e-2cd3faf4b141:0",
+            "contentType": "text/html; charset=utf-8",
+            "digest": "261c32659d82cde782af4e96067bb3504c481701e902f3e7bce118204518d6f5",
+            "sizeBytes": 751,
+            "createdAt": "2026-12-10T06:05:55.827Z",
+            "content": "<!doctype html><meta charset=\"utf-8\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\"metric\"><strong>1</strong><br>unique rows</div><div class=\"metric\"><strong>0.10</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>treasury</td><td>0.10</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>"
+          },
+          {
+            "artifactId": "71757879-d115-4087-a66e-2cd3faf4b141:1",
+            "contentType": "application/json",
+            "digest": "b2c304be30ce5796bcf8dc25521f0026c2290c09eac877921154ff2be6dd5b05",
+            "sizeBytes": 1126,
+            "createdAt": "2026-12-10T06:05:55.885Z",
+            "content": "{\n  \"rowCount\": 1,\n  \"duplicateRowsRemoved\": 0,\n  \"totalsByCategory\": {\n    \"treasury\": 10\n  },\n  \"totalCents\": 10,\n  \"anomalies\": [],\n  \"rows\": [\n    {\n      \"date\": \"2026-12-09\",\n      \"category\": \"treasury\",\n      \"description\": \"V4 vault deposit 0x6bda304225717d9c98260301575c3df2ac5a0d331b57a96bef462659889fbaa6\",\n      \"amountCents\": 10\n    }\n  ],\n  \"html\": \"<!doctype html><meta charset=\\\"utf-8\\\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\\\"metric\\\"><strong>1</strong><br>unique rows</div><div class=\\\"metric\\\"><strong>0.10</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>treasury</td><td>0.10</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>\"\n}\n"
+          },
+          {
+            "artifactId": "71757879-d115-4087-a66e-2cd3faf4b141:result",
+            "contentType": "application/json",
+            "digest": "f233b62a93d7906e06142d31b7ec7d5676c27136082718696b07bbf6148ed5cf",
+            "sizeBytes": 4579,
+            "createdAt": "2026-12-10T06:05:55.949Z",
+            "content": "{\"purchaseId\":\"0xeffc0de40959595e0988b74e88189043615dd0f5cfbac26af19c0b4721edde97\",\"serviceId\":\"operating-report\",\"serviceVersion\":\"report-1.0.0\",\"inputDigest\":\"3f1be738c462ff160ef8852bf82358280676c6637321675d73aa8c227545d83b\",\"outputDigest\":\"105d4252c0f1506129c27b591bc13f588468a846d178b4a6d7fc4facdcfe0935\",\"result\":{\"inputDigest\":\"3f1be738c462ff160ef8852bf82358280676c6637321675d73aa8c227545d83b\",\"outputDigest\":\"105d4252c0f1506129c27b591bc13f588468a846d178b4a6d7fc4facdcfe0935\",\"service\":{\"id\":\"analytics\",\"version\":\"report-1.0.0\",\"inputDigest\":\"3f1be738c462ff160ef8852bf82358280676c6637321675d73aa8c227545d83b\",\"outputDigest\":\"105d4252c0f1506129c27b591bc13f588468a846d178b4a6d7fc4facdcfe0935\"},\"artifacts\":[{\"name\":\"operating-report.html\",\"mediaType\":\"text/html; charset=utf-8\",\"content\":\"<!doctype html><meta charset=\\\"utf-8\\\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\\\"metric\\\"><strong>1</strong><br>unique rows</div><div class=\\\"metric\\\"><strong>0.10</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>treasury</td><td>0.10</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>\",\"sha256\":\"261c32659d82cde782af4e96067bb3504c481701e902f3e7bce118204518d6f5\"},{\"name\":\"operating-report.json\",\"mediaType\":\"application/json\",\"content\":\"{\\n  \\\"rowCount\\\": 1,\\n  \\\"duplicateRowsRemoved\\\": 0,\\n  \\\"totalsByCategory\\\": {\\n    \\\"treasury\\\": 10\\n  },\\n  \\\"totalCents\\\": 10,\\n  \\\"anomalies\\\": [],\\n  \\\"rows\\\": [\\n    {\\n      \\\"date\\\": \\\"2026-12-09\\\",\\n      \\\"category\\\": \\\"treasury\\\",\\n      \\\"description\\\": \\\"V4 vault deposit 0x6bda304225717d9c98260301575c3df2ac5a0d331b57a96bef462659889fbaa6\\\",\\n      \\\"amountCents\\\": 10\\n    }\\n  ],\\n  \\\"html\\\": \\\"<!doctype html><meta charset=\\\\\\\"utf-8\\\\\\\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\\\\\\\"metric\\\\\\\"><strong>1</strong><br>unique rows</div><div class=\\\\\\\"metric\\\\\\\"><strong>0.10</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>treasury</td><td>0.10</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>\\\"\\n}\\n\",\"sha256\":\"b2c304be30ce5796bcf8dc25521f0026c2290c09eac877921154ff2be6dd5b05\"}],\"rowCount\":1,\"duplicateRowsRemoved\":0,\"totalsByCategory\":{\"treasury\":10},\"totalCents\":10,\"anomalies\":[],\"rows\":[{\"date\":\"2026-12-09\",\"category\":\"treasury\",\"description\":\"V4 vault deposit 0x6bda304225717d9c98260301575c3df2ac5a0d331b57a96bef462659889fbaa6\",\"amountCents\":10}],\"html\":\"<!doctype html><meta charset=\\\"utf-8\\\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\\\"metric\\\"><strong>1</strong><br>unique rows</div><div class=\\\"metric\\\"><strong>0.10</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>treasury</td><td>0.10</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>\",\"version\":\"report-1.0.0\"},\"artifacts\":[{\"id\":\"71757879-d115-4087-a66e-2cd3faf4b141:0\",\"name\":\"operating-report.html\",\"contentType\":\"text/html; charset=utf-8\",\"digest\":\"261c32659d82cde782af4e96067bb3504c481701e902f3e7bce118204518d6f5\",\"artifactUrl\":\"/v1/artifacts/71757879-d115-4087-a66e-2cd3faf4b141%3A0\"},{\"id\":\"71757879-d115-4087-a66e-2cd3faf4b141:1\",\"name\":\"operating-report.json\",\"contentType\":\"application/json\",\"digest\":\"b2c304be30ce5796bcf8dc25521f0026c2290c09eac877921154ff2be6dd5b05\",\"artifactUrl\":\"/v1/artifacts/71757879-d115-4087-a66e-2cd3faf4b141%3A1\"}]}"
+          }
+        ]
+      },
+      "effects": {
+        "commit": {
+          "before": {
+            "pending": "0",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "35000",
+            "supplierCash": "2000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "5000",
+            "buyerCash": "35000",
+            "supplierCash": "2000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 1
+        },
+        "supplierAcceptance": {
+          "before": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "5000",
+            "buyerCash": "35000",
+            "supplierCash": "2000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "5000",
+            "buyerCash": "35000",
+            "supplierCash": "2000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 2
+        },
+        "delivery": {
+          "before": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "5000",
+            "buyerCash": "35000",
+            "supplierCash": "2000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "5000",
+            "buyerCash": "35000",
+            "supplierCash": "2000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 3
+        },
+        "buyerAcceptance": {
+          "before": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "5000",
+            "buyerCash": "35000",
+            "supplierCash": "2000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "0",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "30000",
+            "supplierCash": "7000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 5
+        }
+      }
+    },
+    "direct": {
+      "id": "0x349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325",
+      "input": "date,category,amount,description\n2026-12-10,treasury,0.02,V4 vault deposit 0xec2efd8e608b98fc7a3ad4ed4108dcb3ac2b585edd6d70062595370368ba21cf\n",
+      "acceptBy": "1796884579",
+      "deliveryDeadline": "1796886379",
+      "due": "1796969179",
+      "delivery": {
+        "hash": "0x7a620ae3624f8790d71edfa0ba0343b59ef0621418af6bf9b5c058abdbe13f22",
+        "jobId": "96e732f5-da45-4242-af15-a78a453591ff",
+        "outputDigest": "3f45964c360104aa5f2f8aec715a688b6c0c82d3a56cd3002a0fe5c014729ab0",
+        "operator": "0x5fD42e4AD10D9A4D684C7460378FEB03f8E6C7bB",
+        "artifacts": [
+          {
+            "artifactId": "96e732f5-da45-4242-af15-a78a453591ff:0",
+            "contentType": "text/html; charset=utf-8",
+            "digest": "25f2168cf1ec797814f00732df53dfbe4682df22388ecf68253c8bc733b90049",
+            "sizeBytes": 751,
+            "createdAt": "2026-12-10T06:06:47.572Z",
+            "content": "<!doctype html><meta charset=\"utf-8\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\"metric\"><strong>1</strong><br>unique rows</div><div class=\"metric\"><strong>0.02</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>treasury</td><td>0.02</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>"
+          },
+          {
+            "artifactId": "96e732f5-da45-4242-af15-a78a453591ff:1",
+            "contentType": "application/json",
+            "digest": "db4269557fa18f12a76c92e0862f1b57aff094ad78e9d406ab21064597f3e8f2",
+            "sizeBytes": 1123,
+            "createdAt": "2026-12-10T06:06:47.630Z",
+            "content": "{\n  \"rowCount\": 1,\n  \"duplicateRowsRemoved\": 0,\n  \"totalsByCategory\": {\n    \"treasury\": 2\n  },\n  \"totalCents\": 2,\n  \"anomalies\": [],\n  \"rows\": [\n    {\n      \"date\": \"2026-12-10\",\n      \"category\": \"treasury\",\n      \"description\": \"V4 vault deposit 0xec2efd8e608b98fc7a3ad4ed4108dcb3ac2b585edd6d70062595370368ba21cf\",\n      \"amountCents\": 2\n    }\n  ],\n  \"html\": \"<!doctype html><meta charset=\\\"utf-8\\\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\\\"metric\\\"><strong>1</strong><br>unique rows</div><div class=\\\"metric\\\"><strong>0.02</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>treasury</td><td>0.02</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>\"\n}\n"
+          },
+          {
+            "artifactId": "96e732f5-da45-4242-af15-a78a453591ff:result",
+            "contentType": "application/json",
+            "digest": "216b2ac979c72234f1471fe4e4e5cee55afea1dbeb5d84bb779ccd0d656a42ae",
+            "sizeBytes": 4573,
+            "createdAt": "2026-12-10T06:06:47.682Z",
+            "content": "{\"purchaseId\":\"0x349da58aa3b7d5fd0be8846e411f77081e5260dcc16af2513bd70e7ce7dc1325\",\"serviceId\":\"operating-report\",\"serviceVersion\":\"report-1.0.0\",\"inputDigest\":\"da868bef4d8f426c75482122baa41712d34ccacdfbae26c450fd15571b5bc086\",\"outputDigest\":\"3f45964c360104aa5f2f8aec715a688b6c0c82d3a56cd3002a0fe5c014729ab0\",\"result\":{\"inputDigest\":\"da868bef4d8f426c75482122baa41712d34ccacdfbae26c450fd15571b5bc086\",\"outputDigest\":\"3f45964c360104aa5f2f8aec715a688b6c0c82d3a56cd3002a0fe5c014729ab0\",\"service\":{\"id\":\"analytics\",\"version\":\"report-1.0.0\",\"inputDigest\":\"da868bef4d8f426c75482122baa41712d34ccacdfbae26c450fd15571b5bc086\",\"outputDigest\":\"3f45964c360104aa5f2f8aec715a688b6c0c82d3a56cd3002a0fe5c014729ab0\"},\"artifacts\":[{\"name\":\"operating-report.html\",\"mediaType\":\"text/html; charset=utf-8\",\"content\":\"<!doctype html><meta charset=\\\"utf-8\\\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\\\"metric\\\"><strong>1</strong><br>unique rows</div><div class=\\\"metric\\\"><strong>0.02</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>treasury</td><td>0.02</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>\",\"sha256\":\"25f2168cf1ec797814f00732df53dfbe4682df22388ecf68253c8bc733b90049\"},{\"name\":\"operating-report.json\",\"mediaType\":\"application/json\",\"content\":\"{\\n  \\\"rowCount\\\": 1,\\n  \\\"duplicateRowsRemoved\\\": 0,\\n  \\\"totalsByCategory\\\": {\\n    \\\"treasury\\\": 2\\n  },\\n  \\\"totalCents\\\": 2,\\n  \\\"anomalies\\\": [],\\n  \\\"rows\\\": [\\n    {\\n      \\\"date\\\": \\\"2026-12-10\\\",\\n      \\\"category\\\": \\\"treasury\\\",\\n      \\\"description\\\": \\\"V4 vault deposit 0xec2efd8e608b98fc7a3ad4ed4108dcb3ac2b585edd6d70062595370368ba21cf\\\",\\n      \\\"amountCents\\\": 2\\n    }\\n  ],\\n  \\\"html\\\": \\\"<!doctype html><meta charset=\\\\\\\"utf-8\\\\\\\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\\\\\\\"metric\\\\\\\"><strong>1</strong><br>unique rows</div><div class=\\\\\\\"metric\\\\\\\"><strong>0.02</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>treasury</td><td>0.02</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>\\\"\\n}\\n\",\"sha256\":\"db4269557fa18f12a76c92e0862f1b57aff094ad78e9d406ab21064597f3e8f2\"}],\"rowCount\":1,\"duplicateRowsRemoved\":0,\"totalsByCategory\":{\"treasury\":2},\"totalCents\":2,\"anomalies\":[],\"rows\":[{\"date\":\"2026-12-10\",\"category\":\"treasury\",\"description\":\"V4 vault deposit 0xec2efd8e608b98fc7a3ad4ed4108dcb3ac2b585edd6d70062595370368ba21cf\",\"amountCents\":2}],\"html\":\"<!doctype html><meta charset=\\\"utf-8\\\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\\\"metric\\\"><strong>1</strong><br>unique rows</div><div class=\\\"metric\\\"><strong>0.02</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>treasury</td><td>0.02</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>\",\"version\":\"report-1.0.0\"},\"artifacts\":[{\"id\":\"96e732f5-da45-4242-af15-a78a453591ff:0\",\"name\":\"operating-report.html\",\"contentType\":\"text/html; charset=utf-8\",\"digest\":\"25f2168cf1ec797814f00732df53dfbe4682df22388ecf68253c8bc733b90049\",\"artifactUrl\":\"/v1/artifacts/96e732f5-da45-4242-af15-a78a453591ff%3A0\"},{\"id\":\"96e732f5-da45-4242-af15-a78a453591ff:1\",\"name\":\"operating-report.json\",\"contentType\":\"application/json\",\"digest\":\"db4269557fa18f12a76c92e0862f1b57aff094ad78e9d406ab21064597f3e8f2\",\"artifactUrl\":\"/v1/artifacts/96e732f5-da45-4242-af15-a78a453591ff%3A1\"}]}"
+          }
+        ]
+      },
+      "effects": {
+        "commit": {
+          "before": {
+            "pending": "0",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "30000",
+            "supplierCash": "7000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "30000",
+            "supplierCash": "7000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 1
+        },
+        "supplierAcceptance": {
+          "before": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "30000",
+            "supplierCash": "7000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "30000",
+            "supplierCash": "7000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 2
+        },
+        "delivery": {
+          "before": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "30000",
+            "supplierCash": "7000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "30000",
+            "supplierCash": "7000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 3
+        },
+        "buyerAcceptance": {
+          "before": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "30000",
+            "supplierCash": "7000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "0",
+            "open": "5000",
+            "reserved": "0",
+            "buyerCash": "30000",
+            "supplierCash": "7000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 4
+        },
+        "final": {
+          "before": {
+            "pending": "0",
+            "open": "5000",
+            "reserved": "0",
+            "buyerCash": "30000",
+            "supplierCash": "7000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "0",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "25000",
+            "supplierCash": "12000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 5
+        }
+      }
+    },
+    "mutual": {
+      "id": "0x22810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03",
+      "input": "date,category,amount,description\n2026-12-10,treasury,0.03,V4 vault deposit 0x0db9407ee5252216e65027f0176b5a56635d33d7c79fb768618f647838ffdb21\n",
+      "acceptBy": "1796884640",
+      "deliveryDeadline": "1796886440",
+      "due": "1796969240",
+      "delivery": {
+        "hash": "0x851616a912255c143bdd7c1ceb25544f3a4bdae33d32a24a8bbbc82df86aa52d",
+        "jobId": "aa0a62c3-6965-4fe1-bcfb-7c76790a270b",
+        "outputDigest": "dcb414acfcbb0d29b1af45d1e6eb268aef1e675645c671123e9238fa2b5e70d6",
+        "operator": "0x5fD42e4AD10D9A4D684C7460378FEB03f8E6C7bB",
+        "artifacts": [
+          {
+            "artifactId": "aa0a62c3-6965-4fe1-bcfb-7c76790a270b:0",
+            "contentType": "text/html; charset=utf-8",
+            "digest": "df6ac1c4b207a427ad7d02360248eb42755fcc5b15ece30362a8152586513a9f",
+            "sizeBytes": 751,
+            "createdAt": "2026-12-10T06:07:46.631Z",
+            "content": "<!doctype html><meta charset=\"utf-8\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\"metric\"><strong>1</strong><br>unique rows</div><div class=\"metric\"><strong>0.03</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>treasury</td><td>0.03</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>"
+          },
+          {
+            "artifactId": "aa0a62c3-6965-4fe1-bcfb-7c76790a270b:1",
+            "contentType": "application/json",
+            "digest": "ef03057c40650093a3e52c021b66c9ac0e3bebfd54d48f132dbcb960812545c3",
+            "sizeBytes": 1123,
+            "createdAt": "2026-12-10T06:07:46.685Z",
+            "content": "{\n  \"rowCount\": 1,\n  \"duplicateRowsRemoved\": 0,\n  \"totalsByCategory\": {\n    \"treasury\": 3\n  },\n  \"totalCents\": 3,\n  \"anomalies\": [],\n  \"rows\": [\n    {\n      \"date\": \"2026-12-10\",\n      \"category\": \"treasury\",\n      \"description\": \"V4 vault deposit 0x0db9407ee5252216e65027f0176b5a56635d33d7c79fb768618f647838ffdb21\",\n      \"amountCents\": 3\n    }\n  ],\n  \"html\": \"<!doctype html><meta charset=\\\"utf-8\\\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\\\"metric\\\"><strong>1</strong><br>unique rows</div><div class=\\\"metric\\\"><strong>0.03</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>treasury</td><td>0.03</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>\"\n}\n"
+          },
+          {
+            "artifactId": "aa0a62c3-6965-4fe1-bcfb-7c76790a270b:result",
+            "contentType": "application/json",
+            "digest": "fd57f65cef9d0359ab304127cef92085c9110786a657cc25411f8bb112c76dc8",
+            "sizeBytes": 4573,
+            "createdAt": "2026-12-10T06:07:46.744Z",
+            "content": "{\"purchaseId\":\"0x22810dd26d82bf9457d08b53861a756c2ac71ab1d6ad65d0eca0c8171fe72a03\",\"serviceId\":\"operating-report\",\"serviceVersion\":\"report-1.0.0\",\"inputDigest\":\"ec6fd4cf3e92c497b21a68b0bd5deb0248a7f54679a63243dd7eb8e4e4d8fe02\",\"outputDigest\":\"dcb414acfcbb0d29b1af45d1e6eb268aef1e675645c671123e9238fa2b5e70d6\",\"result\":{\"inputDigest\":\"ec6fd4cf3e92c497b21a68b0bd5deb0248a7f54679a63243dd7eb8e4e4d8fe02\",\"outputDigest\":\"dcb414acfcbb0d29b1af45d1e6eb268aef1e675645c671123e9238fa2b5e70d6\",\"service\":{\"id\":\"analytics\",\"version\":\"report-1.0.0\",\"inputDigest\":\"ec6fd4cf3e92c497b21a68b0bd5deb0248a7f54679a63243dd7eb8e4e4d8fe02\",\"outputDigest\":\"dcb414acfcbb0d29b1af45d1e6eb268aef1e675645c671123e9238fa2b5e70d6\"},\"artifacts\":[{\"name\":\"operating-report.html\",\"mediaType\":\"text/html; charset=utf-8\",\"content\":\"<!doctype html><meta charset=\\\"utf-8\\\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\\\"metric\\\"><strong>1</strong><br>unique rows</div><div class=\\\"metric\\\"><strong>0.03</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>treasury</td><td>0.03</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>\",\"sha256\":\"df6ac1c4b207a427ad7d02360248eb42755fcc5b15ece30362a8152586513a9f\"},{\"name\":\"operating-report.json\",\"mediaType\":\"application/json\",\"content\":\"{\\n  \\\"rowCount\\\": 1,\\n  \\\"duplicateRowsRemoved\\\": 0,\\n  \\\"totalsByCategory\\\": {\\n    \\\"treasury\\\": 3\\n  },\\n  \\\"totalCents\\\": 3,\\n  \\\"anomalies\\\": [],\\n  \\\"rows\\\": [\\n    {\\n      \\\"date\\\": \\\"2026-12-10\\\",\\n      \\\"category\\\": \\\"treasury\\\",\\n      \\\"description\\\": \\\"V4 vault deposit 0x0db9407ee5252216e65027f0176b5a56635d33d7c79fb768618f647838ffdb21\\\",\\n      \\\"amountCents\\\": 3\\n    }\\n  ],\\n  \\\"html\\\": \\\"<!doctype html><meta charset=\\\\\\\"utf-8\\\\\\\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\\\\\\\"metric\\\\\\\"><strong>1</strong><br>unique rows</div><div class=\\\\\\\"metric\\\\\\\"><strong>0.03</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>treasury</td><td>0.03</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>\\\"\\n}\\n\",\"sha256\":\"ef03057c40650093a3e52c021b66c9ac0e3bebfd54d48f132dbcb960812545c3\"}],\"rowCount\":1,\"duplicateRowsRemoved\":0,\"totalsByCategory\":{\"treasury\":3},\"totalCents\":3,\"anomalies\":[],\"rows\":[{\"date\":\"2026-12-10\",\"category\":\"treasury\",\"description\":\"V4 vault deposit 0x0db9407ee5252216e65027f0176b5a56635d33d7c79fb768618f647838ffdb21\",\"amountCents\":3}],\"html\":\"<!doctype html><meta charset=\\\"utf-8\\\"><title>MERCERY operating report</title><style>body{font:16px system-ui;max-width:900px;margin:40px auto;padding:0 18px;color:#15232c}table{border-collapse:collapse;width:100%}td,th{padding:8px;border-bottom:1px solid #d8e0e4;text-align:left}.metric{display:inline-block;padding:14px;background:#edf5f2;margin:4px;border-radius:12px}</style><h1>Operating report</h1><p>Deterministic service version report-1.0.0</p><div class=\\\"metric\\\"><strong>1</strong><br>unique rows</div><div class=\\\"metric\\\"><strong>0.03</strong><br>total</div><h2>Category totals</h2><table><tr><th>Category</th><th>Amount</th></tr><tr><td>treasury</td><td>0.03</td></tr></table><h2>Integrity</h2><p>Duplicate rows removed: 0<br>Anomalies: 0</p>\",\"version\":\"report-1.0.0\"},\"artifacts\":[{\"id\":\"aa0a62c3-6965-4fe1-bcfb-7c76790a270b:0\",\"name\":\"operating-report.html\",\"contentType\":\"text/html; charset=utf-8\",\"digest\":\"df6ac1c4b207a427ad7d02360248eb42755fcc5b15ece30362a8152586513a9f\",\"artifactUrl\":\"/v1/artifacts/aa0a62c3-6965-4fe1-bcfb-7c76790a270b%3A0\"},{\"id\":\"aa0a62c3-6965-4fe1-bcfb-7c76790a270b:1\",\"name\":\"operating-report.json\",\"contentType\":\"application/json\",\"digest\":\"ef03057c40650093a3e52c021b66c9ac0e3bebfd54d48f132dbcb960812545c3\",\"artifactUrl\":\"/v1/artifacts/aa0a62c3-6965-4fe1-bcfb-7c76790a270b%3A1\"}]}"
+          }
+        ]
+      },
+      "effects": {
+        "commit": {
+          "before": {
+            "pending": "0",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "25000",
+            "supplierCash": "12000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "25000",
+            "supplierCash": "12000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 1
+        },
+        "supplierAcceptance": {
+          "before": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "25000",
+            "supplierCash": "12000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "25000",
+            "supplierCash": "12000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 2
+        },
+        "delivery": {
+          "before": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "25000",
+            "supplierCash": "12000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "25000",
+            "supplierCash": "12000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 3
+        },
+        "buyerAcceptance": {
+          "before": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "25000",
+            "supplierCash": "12000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "0",
+            "open": "5000",
+            "reserved": "0",
+            "buyerCash": "25000",
+            "supplierCash": "12000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 4
+        },
+        "proposal": {
+          "before": {
+            "pending": "0",
+            "open": "5000",
+            "reserved": "0",
+            "buyerCash": "25000",
+            "supplierCash": "12000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "0",
+            "open": "5000",
+            "reserved": "0",
+            "buyerCash": "25000",
+            "supplierCash": "12000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 4
+        },
+        "final": {
+          "before": {
+            "pending": "0",
+            "open": "5000",
+            "reserved": "0",
+            "buyerCash": "25000",
+            "supplierCash": "12000",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "0",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "22500",
+            "supplierCash": "14500",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 8
+        }
+      }
+    },
+    "cancel": {
+      "id": "0x13500503f69e74626cbe2059d09666cb98e376b011af0858e07cc2eb58bf8332",
+      "input": "date,category,amount,description\n2026-12-09,treasury,0.1,V4 vault deposit 0x6bda304225717d9c98260301575c3df2ac5a0d331b57a96bef462659889fbaa6\n2026-12-10,treasury,0.02,V4 vault deposit 0xec2efd8e608b98fc7a3ad4ed4108dcb3ac2b585edd6d70062595370368ba21cf\n2026-12-10,treasury,0.03,V4 vault deposit 0x0db9407ee5252216e65027f0176b5a56635d33d7c79fb768618f647838ffdb21\n",
+      "acceptBy": "1796884712",
+      "deliveryDeadline": "1796886512",
+      "due": "1796969312",
+      "effects": {
+        "commit": {
+          "before": {
+            "pending": "0",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "22500",
+            "supplierCash": "14500",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "5000",
+            "buyerCash": "22500",
+            "supplierCash": "14500",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 1
+        },
+        "final": {
+          "before": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "5000",
+            "buyerCash": "22500",
+            "supplierCash": "14500",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "0",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "22500",
+            "supplierCash": "14500",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 7
+        }
+      }
+    },
+    "expire": {
+      "id": "0xd59cd8a6f1e1670a0441f929405970c99f2175148e70b875d5b422b8c38c294f",
+      "input": "date,category,amount,description\n2026-12-09,treasury,0.1,V4 vault deposit 0x6bda304225717d9c98260301575c3df2ac5a0d331b57a96bef462659889fbaa6\n2026-12-10,treasury,0.02,V4 vault deposit 0xec2efd8e608b98fc7a3ad4ed4108dcb3ac2b585edd6d70062595370368ba21cf\n2026-12-10,treasury,0.03,V4 vault deposit 0x0db9407ee5252216e65027f0176b5a56635d33d7c79fb768618f647838ffdb21\n",
+      "acceptBy": "1796883033",
+      "deliveryDeadline": "1796886543",
+      "due": "1796969343",
+      "effects": {
+        "commit": {
+          "before": {
+            "pending": "0",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "22500",
+            "supplierCash": "14500",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "5000",
+            "buyerCash": "22500",
+            "supplierCash": "14500",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 1
+        },
+        "final": {
+          "before": {
+            "pending": "5000",
+            "open": "0",
+            "reserved": "5000",
+            "buyerCash": "22500",
+            "supplierCash": "14500",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "after": {
+            "pending": "0",
+            "open": "0",
+            "reserved": "0",
+            "buyerCash": "22500",
+            "supplierCash": "14500",
+            "escrow": "0",
+            "escrowCash": "0"
+          },
+          "status": 7
+        }
+      }
+    }
+  }
+}

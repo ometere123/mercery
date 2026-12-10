@@ -14,6 +14,7 @@ QUOTE_ASSURANCE_RECIPIENT = "0x4646Fa7DFC1362cC2c9C9cB6a7AA53cAaE0f2FDA"
 CONFIRMATIONS = "2"
 ALLOWED_ORIGINS = "https://mercery.vercel.app,https://mercery-delealufejoel-4184s-projects.vercel.app"
 INPUT_LIMIT_BYTES = "2000000"
+FINANCE_INDEX_IMPORT = "true"
 
 [[d1_databases]]
 binding = "DB"

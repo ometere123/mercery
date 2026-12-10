@@ -1,5 +1,7 @@
 "use client";
 
+import { CommercialRunPanel } from "./commercial-run-panel";
+import { DeveloperIntegration } from "./developer-integration";
 import { useCallback, useEffect, useState } from "react";
 import {
   createPublicClient, createWalletClient, custom, encodePacked, formatUnits, http, keccak256, parseEventLogs,
@@ -656,7 +658,22 @@ export default function Home() {
     finally { setBusy(false); }
   };
 
-  const signOut = () => { sessionStorage.removeItem("mercery:session"); setSession(undefined); setNotice("Coordination session cleared from this tab."); };
+  const signOut = async () => {
+    if (!session) return;
+    setBusy(true);
+    try {
+      const response = await fetch(api("/v1/auth/revoke"), {
+        method: "POST",
+        headers: { authorization: `Bearer ${session.sessionToken}` },
+      });
+      if (response.status !== 401) await responseJson(response);
+      sessionStorage.removeItem("mercery:session");
+      setSession(undefined);
+      setNotice("Coordination session ended.");
+    } catch (error) {
+      setNotice(`Could not end the session. Retry sign-out. ${getError(error)}`);
+    } finally { setBusy(false); }
+  };
 
   const runReport = async (newRun = false) => {
     setBusy(true); setNotice(""); setReportResult(undefined);
@@ -1124,10 +1141,15 @@ export default function Home() {
         if (payloadRaw && session?.sessionToken && session.walletAddress.toLowerCase() === account.toLowerCase()) {
           await runPaidWorkflow(recovered, JSON.parse(payloadRaw) as PaidInput);
           resumed = true;
-        } else if (recovered.jobId && session?.sessionToken && session.walletAddress.toLowerCase() === account.toLowerCase()) {
-          await reconcileFunding(fundingHash, loaded.payer);
-          const job = await responseJson(await fetch(api(`/v1/jobs/${encodeURIComponent(recovered.jobId)}`), { headers: { authorization: `Bearer ${session.sessionToken}` } }));
-          if (job.state === "completed") {
+        } else if (session?.sessionToken && session.walletAddress.toLowerCase() === account.toLowerCase()) {
+          const protectedHeaders = { authorization: `Bearer ${session.sessionToken}` };
+          const result = await fetch(api(recovered.jobId ? `/v1/jobs/${encodeURIComponent(recovered.jobId)}` : `/v1/orders/${id}/workflow`), { headers: protectedHeaders });
+          const job = result.status === 404 ? {} : await responseJson(result);
+          if (job.fundingTxHash && String(job.fundingTxHash).toLowerCase() !== fundingHash.toLowerCase()) throw new Error("Saved job funding does not match the recovered order.");
+          if (typeof job.jobId === "string") recovered.jobId = job.jobId;
+          if (typeof job.serviceId === "string" && !recovered.serviceId) recovered.serviceId = job.serviceId;
+          if (job.state === "completed" && recovered.jobId) {
+            await reconcileFunding(fundingHash, loaded.payer);
             if (job.serviceId && recovered.serviceId && String(job.serviceId) !== recovered.serviceId) throw new Error("Recovered paid job service does not match the saved order.");
             const fetched = await retrieveJobArtifact(job, session.sessionToken);
             const artifact = fetched.artifact;
@@ -1296,26 +1318,39 @@ export default function Home() {
     const pendingCandidate = approved?.baseKey === proposalBaseKey ? approved : pendingControllerApproval?.baseKey === proposalBaseKey ? pendingControllerApproval : fromSavedRequest;
     const intentKey = `mercery:purchase-intent:${chain.id}:${kernelAddress.toLowerCase()}:${purchasingEnterprise.id}:${creditorId}:${serviceHash}:${inputHash}:${amount}:${purchaseImmediate}`;
     type PurchaseIntent = { purchaseId: Hash; submittedHash?: Hash; evaluatedAt: bigint; acceptBy: bigint; deliveryDeadline: bigint; acceptanceWindow: bigint; dueDate: bigint };
-    const savedIntent = loadJson<PurchaseIntent | null>(intentKey, null);
-    const purchaseId = savedIntent?.purchaseId ?? pendingCandidate?.purchaseId ?? keccak256(stringToHex(`${proposalBaseKey}:${crypto.randomUUID()}`));
-    const evaluatedAt = savedIntent?.evaluatedAt ?? pendingCandidate?.evaluatedAt ?? BigInt(Math.floor(Date.now() / 1000));
-    const deadlines = savedIntent ?? pendingCandidate ?? {
-      acceptBy: evaluatedAt + 12n * 3600n,
-      deliveryDeadline: evaluatedAt + 36n * 3600n,
-      acceptanceWindow: 12n * 3600n,
-      dueDate: evaluatedAt + 48n * 3600n,
-    };
-    const proposalKey = [proposalBaseKey, deadlines.acceptBy.toString(), deadlines.deliveryDeadline.toString(), deadlines.acceptanceWindow.toString(), deadlines.dueDate.toString()].join(":");
-    if (fromSavedRequest && pendingCandidate === fromSavedRequest) fromSavedRequest.key = proposalKey;
-    let existingApproval = pendingCandidate?.key === proposalKey ? pendingCandidate : undefined;
-    if (evaluatedAt >= deadlines.acceptBy) {
-      setPendingControllerApproval(undefined);
-      setControllerDecision(undefined);
-      setNotice("The saved owner approval expired before retry. Re-evaluate the purchase for fresh exact terms.");
-      return;
-    }
     setBusy(true); setNotice("");
     try {
+      const localIntent = loadJson<PurchaseIntent | null>(intentKey, null);
+      const authenticated = requireSession();
+      const intentUrl = api(`/v1/purchase-intents?businessId=${purchasingEnterprise.id}&key=${keccak256(stringToHex(intentKey))}`);
+      const headers = { authorization: `Bearer ${authenticated.sessionToken}` };
+      const { intent: remote } = await responseJson(await fetch(intentUrl, { headers })) as { intent: Record<string, string> | null };
+      const savedIntent: PurchaseIntent | null = remote ? {
+        purchaseId: remote.purchaseId as Hash,
+        evaluatedAt: BigInt(remote.evaluatedAt),
+        acceptBy: BigInt(remote.acceptBy),
+        deliveryDeadline: BigInt(remote.deliveryDeadline),
+        acceptanceWindow: BigInt(remote.acceptanceWindow),
+        dueDate: BigInt(remote.dueDate),
+        submittedHash: localIntent?.purchaseId === remote.purchaseId ? localIntent?.submittedHash : undefined,
+      } : localIntent;
+      const purchaseId = savedIntent?.purchaseId ?? pendingCandidate?.purchaseId ?? keccak256(stringToHex(`${proposalBaseKey}:${crypto.randomUUID()}`));
+      const evaluatedAt = savedIntent?.evaluatedAt ?? pendingCandidate?.evaluatedAt ?? BigInt(Math.floor(Date.now() / 1000));
+      const deadlines = savedIntent ?? pendingCandidate ?? {
+        acceptBy: evaluatedAt + 12n * 3600n,
+        deliveryDeadline: evaluatedAt + 36n * 3600n,
+        acceptanceWindow: 12n * 3600n,
+        dueDate: evaluatedAt + 48n * 3600n,
+      };
+      const proposalKey = [proposalBaseKey, deadlines.acceptBy.toString(), deadlines.deliveryDeadline.toString(), deadlines.acceptanceWindow.toString(), deadlines.dueDate.toString()].join(":");
+      if (fromSavedRequest && pendingCandidate === fromSavedRequest) fromSavedRequest.key = proposalKey;
+      let existingApproval = pendingCandidate?.key === proposalKey ? pendingCandidate : undefined;
+      if (evaluatedAt >= deadlines.acceptBy) {
+        setPendingControllerApproval(undefined);
+        setControllerDecision(undefined);
+        setNotice("The saved owner approval expired before retry. Re-evaluate the purchase for fresh exact terms.");
+        return;
+      }
       const persistedPurchase = await publicClient.readContract({ address: kernelAddress, abi: workspaceKernelAbi, functionName: "purchases", args: [purchaseId] });
       if (Number(persistedPurchase[16]) !== 0) {
         const logs = await kernelLogsSinceDeployment();
@@ -1454,6 +1489,15 @@ export default function Home() {
       const storedIntent = loadJson<PurchaseIntent | null>(intentKey, null);
       if (storedIntent && storedIntent.purchaseId !== purchaseId) throw new Error("Another tab saved this purchase. Retry to recover its original identity.");
       const intent = { purchaseId, evaluatedAt, acceptBy: deadlines.acceptBy, deliveryDeadline: deadlines.deliveryDeadline, acceptanceWindow: deadlines.acceptanceWindow, dueDate: deadlines.dueDate };
+      const serializedIntent = JSON.stringify(intent, (_, value) => typeof value === "bigint" ? value.toString() : value);
+      const registered = await responseJson(await fetch(intentUrl, {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json" },
+        body: serializedIntent,
+      })) as { intent: Record<string, string> | null };
+      if (!registered.intent || Object.entries(JSON.parse(serializedIntent)).some(([key, value]) => registered.intent?.[key] !== value)) {
+        throw new Error("The enterprise already saved a different intent for these terms. Retry to recover it before sending.");
+      }
       saveJson(intentKey, intent);
       saveJson(purchaseInputStorageKey(account, purchaseId), { input: purchaseInput, inputType, serviceId: service.id, inputHash } satisfies PurchaseInput);
       if (loadJson<PurchaseIntent | null>(intentKey, null)?.purchaseId !== purchaseId || !loadJson<PurchaseInput | null>(purchaseInputStorageKey(account, purchaseId), null)) {
@@ -1876,6 +1920,29 @@ export default function Home() {
     finally { setBusy(false); }
   };
 
+  const loadIndexedRecords = async () => {
+    setBusy(true);
+    try {
+      const data = await responseJson(await fetch(api("/v1/chain/kernel-events"), { cache: "no-store" }));
+      const checkpoint = data.checkpoint as { to_block: number; block_hash: Hash } | null;
+      if (!checkpoint) throw new Error("The event index is still syncing.");
+      const block = await publicClient.getBlock({ blockNumber: BigInt(checkpoint.to_block) });
+      if (block.hash !== checkpoint.block_hash) throw new Error("The index checkpoint changed. Retry after reconciliation.");
+      const rows = data.logs as { address: Address; data: Hex; topics: [Hex, ...Hex[]]; blockNumber: Hex; blockHash: Hash; transactionIndex: Hex; logIndex: Hex; transactionHash: Hash }[];
+      const logs = rows.filter(row => row.address.toLowerCase() === kernelAddress.toLowerCase()).map(row => ({
+        ...row, blockNumber: BigInt(row.blockNumber), transactionIndex: Number(BigInt(row.transactionIndex)),
+        logIndex: Number(BigInt(row.logIndex)), removed: false,
+      }));
+      const parsed = parseEventLogs({ abi: workspaceKernelAbi, logs, strict: false });
+      setChainRecords(parsed.map(row => ({
+        eventName: row.eventName, blockNumber: row.blockNumber, logIndex: row.logIndex,
+        transactionHash: row.transactionHash, args: row.args as unknown as Record<string, unknown>,
+      })));
+      setNotice(`Loaded ${parsed.length} recent indexed events through verified block ${checkpoint.to_block}.`);
+    } catch (error) { setNotice(`Could not load indexed records. ${getError(error)}`); }
+    finally { setBusy(false); }
+  };
+
   const loadRecords = async () => {
     setBusy(true); setNotice("");
     try {
@@ -2111,7 +2178,7 @@ export default function Home() {
 
       {workspace === "Clearing" && clearingWorkspace}
 
-      {workspace === "Records" && <section className="section"><div className="pageIntro"><div className="eyebrow">Records and evidence</div><h2>Inspect contract events, receipts, and service outputs.</h2><p>On-chain events and transaction links are public. Report artifacts can be recovered from D1 with the signed-in wallet session. Transaction rows are browser-local until you submit them to Worker reconciliation.</p></div><div className="buttonRow"><button className="action" onClick={loadRecords} disabled={busy}>{busy ? "Reading chain…" : "Load kernel event log"}</button><a className="action outline" href={`${apiUrl}/v1/evidence`} target="_blank" rel="noreferrer">Open evidence API</a></div><div className="card section"><div className="eyebrow">Recover a durable job</div><h3>Resume or retrieve an artifact</h3><div className="buttonRow"><input className="formControl mono" aria-label="Worker job ID" value={recoverJobId} onChange={event => setRecoverJobId(event.target.value)} placeholder="Paste job ID" /><button className="action" disabled={busy || !session} onClick={() => recoverJob()}>Recover job</button></div><p className="footnote">Recovery is restricted to the wallet session that created the job.</p></div><div className="card section"><div className="sectionHeading"><div><div className="eyebrow">Worker deliverables</div><h3>Saved report artifacts</h3></div><span className="footnote">Protected D1 artifacts</span></div>{artifacts.length ? artifacts.map(item => <div className="artifactRow" key={item.jobId}><div><strong>Job {short(item.jobId, 12)}</strong><div className="footnote">{new Date(item.createdAt).toLocaleString()} · SHA-256 {short(item.outputDigest, 16)}</div></div><div className="buttonRow"><button className="smallAction" onClick={() => recoverJob(item.jobId)} disabled={!session || busy}>Retrieve protected copy</button><button className="smallAction" onClick={() => downloadArtifact(item)}>Download JSON</button></div></div>) : <p className="footnote">No local report artifacts for this connected wallet.</p>}</div><div className="card section"><div className="sectionHeading"><div><div className="eyebrow">Aevum receipts</div><h3>Transactions submitted in this browser</h3></div></div>{txs.length ? <div className="tableWrap"><table><thead><tr><th>Action</th><th>State</th><th>Submitted</th><th>Transaction</th></tr></thead><tbody>{txs.map(item => <tr key={item.hash}><td>{item.kind}<div className="footnote">{item.note}</div></td><td><span className={`pill ${item.state}`}>{item.state}{item.trackedState ? ` · ${item.trackedState}` : ""}</span></td><td>{new Date(item.submittedAt).toLocaleString()}</td><td><a className="textLink mono" href={explorerTx(item.hash)} target="_blank" rel="noreferrer">{short(item.hash, 12)}</a><div><button className="smallAction" disabled={!session || trackingTx === item.hash} onClick={() => reconcileTx(item.hash, Boolean(item.trackedState))}>{trackingTx === item.hash ? "Reconciling…" : item.trackedState ? "Refresh Worker receipt" : "Track with Worker"}</button></div></td></tr>)}</tbody></table></div> : <p className="footnote">No wallet transactions saved in this browser.</p>}</div><div className="card section"><div className="sectionHeading"><div><div className="eyebrow">Kernel logs</div><h3>Decoded on-chain events</h3></div><span className="footnote">From block {deploymentBlock.toString()}</span></div>{chainRecords.length ? <div className="eventList">{chainRecords.slice(0, 100).map((item, index) => <details className="eventRow" key={`${item.transactionHash}-${index}`}><summary><span>{item.eventName}</span><span>Block {item.blockNumber.toString()}</span><a href={item.transactionHash ? explorerTx(item.transactionHash) : "#"} target="_blank" rel="noreferrer">{short(item.transactionHash, 11)}</a></summary><pre>{JSON.stringify(item.args, (_, value) => typeof value === "bigint" ? value.toString() : value, 2)}</pre></details>)}</div> : <p className="footnote">Load the kernel event log to inspect emitted records.</p>}</div></section>}
+      {workspace === "Records" && <section className="section"><div className="pageIntro"><div className="eyebrow">Records and evidence</div><h2>Inspect contract events, receipts, and service outputs.</h2><p>On-chain events and transaction links are public. Report artifacts can be recovered from D1 with the signed-in wallet session. Transaction rows are browser-local until you submit them to Worker reconciliation.</p></div><div className="buttonRow"><button className="action" onClick={loadRecords} disabled={busy}>{busy ? "Reading chain…" : "Load kernel event log"}</button><button className="action outline" disabled={busy} onClick={loadIndexedRecords}>Load recent indexed events</button><a className="action outline" href={`${apiUrl}/v1/evidence`} target="_blank" rel="noreferrer">Open evidence API</a></div><div className="card section"><div className="eyebrow">Recover a durable job</div><h3>Resume or retrieve an artifact</h3><div className="buttonRow"><input className="formControl mono" aria-label="Worker job ID" value={recoverJobId} onChange={event => setRecoverJobId(event.target.value)} placeholder="Paste job ID" /><button className="action" disabled={busy || !session} onClick={() => recoverJob()}>Recover job</button></div><p className="footnote">Recovery is restricted to the wallet session that created the job.</p></div><div className="card section"><div className="sectionHeading"><div><div className="eyebrow">Worker deliverables</div><h3>Saved report artifacts</h3></div><span className="footnote">Protected D1 artifacts</span></div>{artifacts.length ? artifacts.map(item => <div className="artifactRow" key={item.jobId}><div><strong>Job {short(item.jobId, 12)}</strong><div className="footnote">{new Date(item.createdAt).toLocaleString()} · SHA-256 {short(item.outputDigest, 16)}</div></div><div className="buttonRow"><button className="smallAction" onClick={() => recoverJob(item.jobId)} disabled={!session || busy}>Retrieve protected copy</button><button className="smallAction" onClick={() => downloadArtifact(item)}>Download JSON</button></div></div>) : <p className="footnote">No local report artifacts for this connected wallet.</p>}</div><div className="card section"><div className="sectionHeading"><div><div className="eyebrow">Aevum receipts</div><h3>Transactions submitted in this browser</h3></div></div>{txs.length ? <div className="tableWrap"><table><thead><tr><th>Action</th><th>State</th><th>Submitted</th><th>Transaction</th></tr></thead><tbody>{txs.map(item => <tr key={item.hash}><td>{item.kind}<div className="footnote">{item.note}</div></td><td><span className={`pill ${item.state}`}>{item.state}{item.trackedState ? ` · ${item.trackedState}` : ""}</span></td><td>{new Date(item.submittedAt).toLocaleString()}</td><td><a className="textLink mono" href={explorerTx(item.hash)} target="_blank" rel="noreferrer">{short(item.hash, 12)}</a><div><button className="smallAction" disabled={!session || trackingTx === item.hash} onClick={() => reconcileTx(item.hash, Boolean(item.trackedState))}>{trackingTx === item.hash ? "Reconciling…" : item.trackedState ? "Refresh Worker receipt" : "Track with Worker"}</button></div></td></tr>)}</tbody></table></div> : <p className="footnote">No wallet transactions saved in this browser.</p>}</div><div className="card section"><div className="sectionHeading"><div><div className="eyebrow">Kernel logs</div><h3>Decoded on-chain events</h3></div><span className="footnote">From block {deploymentBlock.toString()}</span></div>{chainRecords.length ? <div className="eventList">{chainRecords.slice(0, 100).map((item, index) => <details className="eventRow" key={`${item.transactionHash}-${index}`}><summary><span>{item.eventName}</span><span>Block {item.blockNumber.toString()}</span><a href={item.transactionHash ? explorerTx(item.transactionHash) : "#"} target="_blank" rel="noreferrer">{short(item.transactionHash, 11)}</a></summary><pre>{JSON.stringify(item.args, (_, value) => typeof value === "bigint" ? value.toString() : value, 2)}</pre></details>)}</div> : <p className="footnote">Load the kernel event log to inspect emitted records.</p>}</div></section>}
 
       {workspace === "Records" && <section className="section" aria-labelledby="financial-report-title">
         <div className="card">
@@ -2144,6 +2211,9 @@ export default function Home() {
         </div>
       </section>}
 
+      {workspace === "Enterprise" && <CommercialRunPanel key={session?.walletAddress} apiUrl={apiUrl} session={session} owner={activeEnterprise?.owner} />}
+      {(workspace === "Developer" || workspace === "Records") &&
+        <DeveloperIntegration apiUrl={apiUrl} enterprise={activeEnterprise} session={session} />}
       {workspace === "Developer" && <section className="section"><div className="pageIntro"><div className="eyebrow">Developer and network</div><h2>Live configuration and available integration surface.</h2><p>Configuration is read from the deployed API and the connected RPC. The on-chain contract is the authority for quotes, escrow, vaults, policy, and settlement state.</p></div><div className="grid three"><div className="card"><div className="eyebrow">Worker health</div><h3>{apiHealth?.ok ? "Online" : "Unknown"}</h3><div className="metric"><span>Service</span><strong>{String(apiHealth?.service ?? "—")}</strong></div><div className="metric"><span>Chain ID</span><strong>{String(apiHealth?.chainId ?? "—")}</strong></div><div className="metric"><span>Kernel</span><strong className="mono smallText">{short(String(apiHealth?.kernelAddress ?? ""), 9)}</strong></div></div><div className="card"><div className="eyebrow">Network facts</div><h3>{networkInfo?.canonical ? "Canonical chain verified" : "Network status"}</h3><div className="metric"><span>RPC reported chain</span><strong>{String(networkInfo?.chainId ?? "—")}</strong></div><div className="metric"><span>Gas token</span><strong>{String(networkInfo?.gasToken ?? "—")}</strong></div><div className="metric"><span>Token decimals</span><strong>{String(networkInfo?.tokenDecimals ?? "—")}</strong></div><div className="metric"><span>Worker confirmations</span><strong>{String(evidence?.confirmations ?? "—")}</strong></div><div className="metric"><span>Active kernel</span><strong>{!kernelV2Checked ? "Connect wallet to inspect" : kernelV2Ready ? "Detected" : "Not detected at configured address"}</strong></div></div><div className="card"><div className="eyebrow">Session</div><h3>{session ? "Wallet authenticated" : "No active session"}</h3><div className="metric"><span>Address</span><strong className="mono smallText">{short(session?.walletAddress, 9)}</strong></div><div className="metric"><span>Expires</span><strong>{session ? new Date(session.expiresAt).toLocaleString() : "—"}</strong></div><p className="footnote">The signed session token is used for report submission, durable job/artifact access, and receipt reconciliation.</p></div></div><div className="grid two section"><div className="card"><div className="eyebrow">Public addresses</div><h3>Aevum testnet</h3><div className="metric"><span>Chain ID</span><strong>44005</strong></div><div className="metric"><span>Canonical tUSD8</span><a className="textLink mono" href={explorerAddress(addresses.token)} target="_blank" rel="noreferrer">{short(addresses.token, 9)}</a></div><div className="metric"><span>CommerceKernel</span><a className="textLink mono" href={explorerAddress(kernelAddress)} target="_blank" rel="noreferrer">{short(kernelAddress, 9)}</a></div><div className="metric"><span>Deployment block</span><strong>{String(apiHealth?.deployBlock ?? deploymentBlock)}</strong></div><div className="evidence"><a href="https://faucet.qday.info" target="_blank" rel="noreferrer">Aevum faucet ↗</a><a href={chain.blockExplorers.default.url} target="_blank" rel="noreferrer">Explorer ↗</a></div></div><div className="card"><div className="eyebrow">API capability checks</div><h3>Live integration routes</h3><ul className="capabilityList"><li><code>GET /v1/services</code> · service catalog</li><li><code>POST /v1/auth/challenge</code> + <code>/verify</code> · wallet sessions</li><li><code>POST /v1/quotes</code> · signed EIP-712 terms · {quoteRouteStatus === "available" ? "advertised" : quoteRouteStatus === "missing" ? "missing from health capabilities" : "not checked"}</li><li><code>POST /v1/jobs/service</code> · canonical funding gated · {serviceRouteStatus === "available" ? "advertised" : serviceRouteStatus === "missing" ? "missing from health capabilities" : "not checked"}</li><li><code>POST /v1/jobs/report</code> · unpriced preview</li><li><code>GET /v1/jobs/:id</code> + <code>/v1/artifacts/:id</code> · protected recovery</li><li><code>POST/GET /v1/chain/transactions</code> · receipt tracking</li><li><code>GET /v1/network</code> + <code>/v1/evidence</code> · public network facts</li></ul><div className="buttonRow"><button className="action outline" disabled={busy || !session} onClick={checkQuoteRoute}>Check signed quote route</button><button className="action outline" disabled={busy || !session} onClick={checkPaidServiceRoute}>Check paid service route</button></div><div className="limitBox">Read-only checks inspect the capabilities array in authenticated Worker health; they do not POST empty or incomplete quote/job requests. This build requires the Worker to advertise <code>signed_quotes</code> and <code>paid_service_jobs</code>. Paid requests are submitted only after a successful canonical funding receipt.</div></div></div><div className="card section"><div className="eyebrow">Receipt and source links</div><div className="evidence"><a href={`${apiUrl}/v1/health`} target="_blank" rel="noreferrer">Worker health ↗</a><a href={`${apiUrl}/v1/network`} target="_blank" rel="noreferrer">Network endpoint ↗</a><a href={`${apiUrl}/v1/evidence`} target="_blank" rel="noreferrer">Evidence endpoint ↗</a><a href={explorerAddress(kernelAddress)} target="_blank" rel="noreferrer">Kernel explorer ↗</a><a href={explorerAddress(addresses.token)} target="_blank" rel="noreferrer">Token explorer ↗</a></div></div></section>}
 
       <footer className="siteFooter">MERCERY is an Aevum testnet application. Test tokens have no real-money value. Wallet signatures and transactions are initiated only by you; this application never asks for a private key or seed phrase.</footer>

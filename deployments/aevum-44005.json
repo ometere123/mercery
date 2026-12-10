@@ -129,13 +129,13 @@
   },
   "verification": {
     "confirmations": 2,
-    "observedLatestBlock": 5330091,
+    "observedLatestBlock": 5337425,
     "currentEscrowUnits": "0",
     "currentKernelTokenBalanceUnits": "0",
     "currentVaultBalances": [
       {
         "businessId": 1,
-        "units": "0"
+        "units": "2000"
       },
       {
         "businessId": 2,
@@ -1669,10 +1669,318 @@
         "args": [
           "0x6e97db2ae7e28ff4741c74cd32ed262ec1910e7ba3c81735687b8322603168da"
         ]
+      },
+      {
+        "label": "V4 refund fixtures token approval",
+        "hash": "0x372369135329cc6e26ed443f1b3e0a4f806f6c66d41b7438f466006195d29da7",
+        "from": "0x2876ac3b9b8a2b87c77c5f435d61c0427a020273",
+        "to": "0x456569838f1d43009a91eba4263147afd7233483",
+        "calldata": "0x095ea7b3000000000000000000000000aba1d5dd4d2753e1f91172d8f0551e9ea987cba20000000000000000000000000000000000000000000000000000000000004e20",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Approval(address,address,uint256)",
+            "args": {
+              "owner": "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273",
+              "spender": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+              "value": "20000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": []
+      },
+      {
+        "label": "V4 full refund fixture quote",
+        "hash": "0xaa703ced990b177d4a64917a7ea867fb79c6e3483a04fff94adce70ee17446dd",
+        "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x47b6182000000000000000000000000000000000000000000000000000000000000000010000000000000000000000002876ac3b9b8a2b87c77c5f435d61c0427a020273f258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6c155b3b2efe430ea9fd02ede0d5a067c59d3d7c594db17894f8a740924d37cfb00000000000000000000000000000000000000000000000000000000000027100000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000006b1a3f46000000000000000000000000000000000000000000000000000000006b1a3fbe8daf6e6b2122ae8cc41f2027c00316d697e069637fab300dcb67646ee80e57ee",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "QuoteCreated(bytes32,uint256,uint256)",
+            "args": {
+              "quoteId": "0x52a5c598a86be1d65a9e1598fbc6cc5ef8f0ed3ff10efb2ffa1c06379f9d294b",
+              "providerBusinessId": "1",
+              "price": "10000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "createQuote",
+        "args": [
+          "1",
+          "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273",
+          "0xf258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6",
+          "0xc155b3b2efe430ea9fd02ede0d5a067c59d3d7c594db17894f8a740924d37cfb",
+          "10000",
+          "0",
+          "1796882246",
+          "1796882366",
+          "0x8daf6e6b2122ae8cc41f2027c00316d697e069637fab300dcb67646ee80e57ee"
+        ]
+      },
+      {
+        "label": "V4 full refund fixture funding",
+        "hash": "0x1de10f6d4c329c18b3206c04fcb6413e49843cb19a307c70a5a5de9e4720ff51",
+        "from": "0x2876ac3b9b8a2b87c77c5f435d61c0427a020273",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0xafaea7ea52a5c598a86be1d65a9e1598fbc6cc5ef8f0ed3ff10efb2ffa1c06379f9d294be62a300b03b35a5199446e12cbcd6ed944cc7be4fae94814d5627e58384cf1ee",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273",
+              "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+              "amount": "10000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "OrderFunded(bytes32,bytes32,uint256)",
+            "args": {
+              "orderId": "0xe62a300b03b35a5199446e12cbcd6ed944cc7be4fae94814d5627e58384cf1ee",
+              "quoteId": "0x52a5c598a86be1d65a9e1598fbc6cc5ef8f0ed3ff10efb2ffa1c06379f9d294b",
+              "amount": "10000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273",
+            "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+            "amountUnits": "10000"
+          }
+        ],
+        "functionName": "fundOrder",
+        "args": [
+          "0x52a5c598a86be1d65a9e1598fbc6cc5ef8f0ed3ff10efb2ffa1c06379f9d294b",
+          "0xe62a300b03b35a5199446e12cbcd6ed944cc7be4fae94814d5627e58384cf1ee"
+        ]
+      },
+      {
+        "label": "V4 full refund fixture refund",
+        "hash": "0x7d61d0d8946ce60d7e649acd79d5b0bab9f2838e547b0f7ec853b727177343fb",
+        "from": "0x2876ac3b9b8a2b87c77c5f435d61c0427a020273",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0xb16e1343e62a300b03b35a5199446e12cbcd6ed944cc7be4fae94814d5627e58384cf1ee",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+              "to": "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273",
+              "amount": "10000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "OrderRefunded(bytes32,uint256)",
+            "args": {
+              "orderId": "0xe62a300b03b35a5199446e12cbcd6ed944cc7be4fae94814d5627e58384cf1ee",
+              "amount": "10000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+            "to": "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273",
+            "amountUnits": "10000"
+          }
+        ],
+        "functionName": "claimExpired",
+        "args": [
+          "0xe62a300b03b35a5199446e12cbcd6ed944cc7be4fae94814d5627e58384cf1ee"
+        ]
+      },
+      {
+        "label": "V4 partial refund fixture quote",
+        "hash": "0xd081149d5df734b6c9af16c5273b07bf52eee9d0c2ebeeb6155a9e18de1cf38c",
+        "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x47b6182000000000000000000000000000000000000000000000000000000000000000010000000000000000000000002876ac3b9b8a2b87c77c5f435d61c0427a020273f258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6c155b3b2efe430ea9fd02ede0d5a067c59d3d7c594db17894f8a740924d37cfb000000000000000000000000000000000000000000000000000000000000271000000000000000000000000000000000000000000000000000000000000007d0000000000000000000000000000000000000000000000000000000006b1a413a000000000000000000000000000000000000000000000000000000006b1a41b28598f1bb96bb4a120a566da634b0d60b17e2fbb843f0fab77fb74b3a8e9f9c5a",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "QuoteCreated(bytes32,uint256,uint256)",
+            "args": {
+              "quoteId": "0x390ff90147a0c385a3a20fa519b76bda58a454b3bb87bdcd1da37704ac1b0ec4",
+              "providerBusinessId": "1",
+              "price": "10000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "createQuote",
+        "args": [
+          "1",
+          "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273",
+          "0xf258121128e56e4cabc27a00c9a61f0997a36cba3d12e9741a929a5883a881e6",
+          "0xc155b3b2efe430ea9fd02ede0d5a067c59d3d7c594db17894f8a740924d37cfb",
+          "10000",
+          "2000",
+          "1796882746",
+          "1796882866",
+          "0x8598f1bb96bb4a120a566da634b0d60b17e2fbb843f0fab77fb74b3a8e9f9c5a"
+        ]
+      },
+      {
+        "label": "V4 partial refund fixture funding",
+        "hash": "0x43d28b4b5a6e06707c17e47cce13330165934aab860f0d0b7d877ac9f950d621",
+        "from": "0x2876ac3b9b8a2b87c77c5f435d61c0427a020273",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0xafaea7ea390ff90147a0c385a3a20fa519b76bda58a454b3bb87bdcd1da37704ac1b0ec4c8906ddd4691098d575f16be2d6c22d5d7d44d087f9abe1a3875634ff51a60da",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273",
+              "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+              "amount": "10000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "OrderFunded(bytes32,bytes32,uint256)",
+            "args": {
+              "orderId": "0xc8906ddd4691098d575f16be2d6c22d5d7d44d087f9abe1a3875634ff51a60da",
+              "quoteId": "0x390ff90147a0c385a3a20fa519b76bda58a454b3bb87bdcd1da37704ac1b0ec4",
+              "amount": "10000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273",
+            "to": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+            "amountUnits": "10000"
+          }
+        ],
+        "functionName": "fundOrder",
+        "args": [
+          "0x390ff90147a0c385a3a20fa519b76bda58a454b3bb87bdcd1da37704ac1b0ec4",
+          "0xc8906ddd4691098d575f16be2d6c22d5d7d44d087f9abe1a3875634ff51a60da"
+        ]
+      },
+      {
+        "label": "V4 partial refund fixture delivery",
+        "hash": "0x6b66bba07f643b78fb3db784dea4b4e453594f70b1c526587d54b3ccc3123c40",
+        "from": "0xf21b7189455bb980086108edc88e8047fe2ecba8",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x94e8b028c8906ddd4691098d575f16be2d6c22d5d7d44d087f9abe1a3875634ff51a60dab24fdc1a3e8d189772ce1de2271d43709cbe85808ef5156c0b8187873c7c73b3",
+        "events": [
+          {
+            "contract": "kernel",
+            "signature": "DeliverySubmitted(bytes32,bytes32)",
+            "args": {
+              "orderId": "0xc8906ddd4691098d575f16be2d6c22d5d7d44d087f9abe1a3875634ff51a60da",
+              "deliveryHash": "0xb24fdc1a3e8d189772ce1de2271d43709cbe85808ef5156c0b8187873c7c73b3"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [],
+        "functionName": "submitDelivery",
+        "args": [
+          "0xc8906ddd4691098d575f16be2d6c22d5d7d44d087f9abe1a3875634ff51a60da",
+          "0xb24fdc1a3e8d189772ce1de2271d43709cbe85808ef5156c0b8187873c7c73b3"
+        ]
+      },
+      {
+        "label": "V4 partial refund fixture milestone",
+        "hash": "0x76aba8bdfb332cde00fa1e00971c6e93a447ff376b0d6e8f57dad4c9109898e0",
+        "from": "0x2876ac3b9b8a2b87c77c5f435d61c0427a020273",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0x552a32b3c8906ddd4691098d575f16be2d6c22d5d7d44d087f9abe1a3875634ff51a60da",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+              "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+              "amount": "2000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "MilestoneAccepted(bytes32,uint256)",
+            "args": {
+              "orderId": "0xc8906ddd4691098d575f16be2d6c22d5d7d44d087f9abe1a3875634ff51a60da",
+              "amount": "2000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+            "to": "0x82167c889538194A908605bCC485486B4Ea458C6",
+            "amountUnits": "2000"
+          }
+        ],
+        "functionName": "acceptMilestone",
+        "args": [
+          "0xc8906ddd4691098d575f16be2d6c22d5d7d44d087f9abe1a3875634ff51a60da"
+        ]
+      },
+      {
+        "label": "V4 partial refund fixture refund",
+        "hash": "0xc695d4e28fb295d78b94800c30871e7a4827a1a19a81a795f644a81e66ca9b24",
+        "from": "0x2876ac3b9b8a2b87c77c5f435d61c0427a020273",
+        "to": "0xaba1d5dd4d2753e1f91172d8f0551e9ea987cba2",
+        "calldata": "0xb16e1343c8906ddd4691098d575f16be2d6c22d5d7d44d087f9abe1a3875634ff51a60da",
+        "events": [
+          {
+            "contract": "token",
+            "signature": "Transfer(address,address,uint256)",
+            "args": {
+              "from": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+              "to": "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273",
+              "amount": "8000"
+            },
+            "count": 1
+          },
+          {
+            "contract": "kernel",
+            "signature": "OrderRefunded(bytes32,uint256)",
+            "args": {
+              "orderId": "0xc8906ddd4691098d575f16be2d6c22d5d7d44d087f9abe1a3875634ff51a60da",
+              "amount": "8000"
+            },
+            "count": 1
+          }
+        ],
+        "transfers": [
+          {
+            "from": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+            "to": "0x2876ac3B9b8A2b87c77C5f435D61C0427a020273",
+            "amountUnits": "8000"
+          }
+        ],
+        "functionName": "claimExpired",
+        "args": [
+          "0xc8906ddd4691098d575f16be2d6c22d5d7d44d087f9abe1a3875634ff51a60da"
+        ]
       }
     ],
+    "refundFixtures": "evidence/v4-refund-fixtures-2026-12-10.json",
     "releaseConfiguration": {
-      "observedAtBlock": 5330091,
+      "observedAtBlock": 5337425,
       "businesses": [
         {
           "businessId": 1,
@@ -1759,7 +2067,7 @@
         }
       ]
     },
-    "verifiedAt": "2026-12-10T02:26:35.258Z",
+    "verifiedAt": "2026-12-10T05:59:46.549Z",
     "treasuryMigration": "evidence/v3-v4-treasury-migration.json",
     "clearing": {
       "batchHash": "0xf047a51adbaf6f59d4633fb9936cfcd128e3b8f6c25195d7313b7894ad8df98a",

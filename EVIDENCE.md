@@ -148,3 +148,11 @@ Most recent local verification:
 - Playwright workspace suite: passed at 320, 390, 768, 1024 and 1440 px. Wallet/provider transaction behavior is mocked in these tests.
 
 The kernel source is officially verified; vault source verification is not separately claimed. The live public customer flow proves one actual V4 checkout and recovery lifecycle; mocked browser tests still do not establish complete ordinary-user access, V4 refund and mutual-resolution paths, pending-purchase cancellation/expiry, or every policy-negative path through the public app. The whole-product acceptance gate remains incomplete.
+
+## V4 refund fixtures
+
+Two dedicated Aevum refund fixtures used 10,000 base units each. The full refund returned 10,000 units. In the partial fixture the quoted vault received a 2,000-unit milestone and the payer recovered the remaining 8,000 units. These were direct testnet contract transactions. The read-only fixture verifier checks canonical blocks, receipts, refund events, token transfers, order state and pre/post balances.
+
+```sh
+node scripts/live-v4-refund-fixtures.mjs verify evidence/v4-refund-fixtures-2026-12-10.json
+```

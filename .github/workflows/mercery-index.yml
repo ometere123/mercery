@@ -1,0 +1,16 @@
+name: Refresh MERCERY event index
+
+on:
+  schedule:
+    - cron: '13,28,43,58 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Request bounded index refresh
+        run: curl --fail --silent --show-error --max-time 30 --output /dev/null https://mercery-api.delealufejoel.workers.dev/v1/chain/kernel-events

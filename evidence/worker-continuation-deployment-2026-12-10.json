@@ -1,0 +1,26 @@
+{
+  "success": true,
+  "sha": "8b5d9a178efbe0eccbcbbdc71321e85c88e4667a5225a7a47f8501cb8d72c24a",
+  "size": 634730,
+  "modified": "2026-12-10T06:13:28.738573Z",
+  "deployment": "6056904d-0968-42fc-b5e0-8ab526276706",
+  "version": "b3b7cd3d-f233-490b-97dc-87cacac16911",
+  "worker": "mercery-api",
+  "binding": "DB",
+  "databaseId": "5375e789-0ce8-49b3-8c04-1adbe15bef06",
+  "appliedMigrations": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    11
+  ],
+  "indexCheckpoint": 5323019,
+  "financeCursorInitialized": true,
+  "sessionRevocation": {
+    "before": 200,
+    "revoke": 200,
+    "after": 401
+  }
+}

@@ -993,6 +993,12 @@ async function verifyClearing(rpc, manifest, clearing, txChecks, receipts, kerne
     const order = await readOrder(rpc, kernelAbi, kernel, clearing.restrictedOrderId, hex(beforeBlock));
     const outstanding = BigInt(order.price) - BigInt(order.released) - BigInt(order.refunded);
     if (outstanding !== BigInt(clearing.restrictedEscrowUnits)) fail("named restricted customer order does not equal restricted escrow units");
+    const afterOrder = await readOrder(rpc, kernelAbi, kernel, clearing.restrictedOrderId, hex(evidence.blockNumber));
+    if (JSON.stringify(order, (_, value) => typeof value === "bigint" ? value.toString() : value) !==
+        JSON.stringify(afterOrder, (_, value) => typeof value === "bigint" ? value.toString() : value)) {
+      fail("the named restricted customer order changed during clearing");
+    }
+
   }
   for (const obligation of obligations) {
     const settled = await readPurchase(rpc, kernelAbi, kernel, obligation.id, hex(evidence.blockNumber));
@@ -1015,7 +1021,8 @@ async function verifyClearing(rpc, manifest, clearing, txChecks, receipts, kerne
     const delta = BigInt(after.find((row) => row.businessId === entry.businessId).units) - BigInt(before.find((row) => row.businessId === entry.businessId).units);
     if (delta !== (tokenDelta.get(entry.address) ?? 0n)) fail(`business ${entry.businessId} before/after balance delta does not equal clearing receipt transfers`);
   }
-  const approvalReceipts = [...receipts.values()].filter((item) => item.check.label.toLowerCase().includes("clearing approval"));
+  const approvalReceipts = [...receipts.values()].filter((item) => item.check.events.some(event =>
+    event.signature === "BatchApproved(bytes32,uint256,uint256)" && lower(event.args.batchHash) === batchHash));
   const approvalGas = approvalReceipts.reduce((sum, item) => sum + BigInt(item.receipt.gasUsed), 0n);
   const executionGas = BigInt(evidence.receipt.gasUsed);
   const payments = obligations.map(item => ({
@@ -1244,6 +1251,10 @@ if (process.argv.includes("--self-test")) {
     rpc, manifest, manifest.verification.clearing, txChecks, receipts, kernelArtifact.abi, vaultArtifact.abi, tokenAbi,
     kernel, token, latestBlock, liabilities.balances,
   ) : null;
+  const restrictedClearing = manifest.verification.restrictedClearing ? await verifyClearing(
+    rpc, manifest, manifest.verification.restrictedClearing, txChecks, receipts, kernelArtifact.abi, vaultArtifact.abi, tokenAbi,
+    kernel, token, latestBlock, liabilities.balances,
+  ) : null;
   console.log(JSON.stringify({
     verified: true,
     scope: "active deployment, transaction receipts/calldata/events/transfers, escrow and obligation liabilities, and clearing state",
@@ -1272,5 +1283,6 @@ if (process.argv.includes("--self-test")) {
       tokenTransfers: transfers.map(({ from, to, amount }) => ({ from, to, amountUnits: amount.toString() })),
     })),
     clearing,
+    ...(restrictedClearing ? { restrictedClearing } : {}),
   }, null, 2));
 }

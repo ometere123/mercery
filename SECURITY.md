@@ -36,3 +36,5 @@ These protections are covered by contract and API tests and by the published liv
 - This is a testnet product using faucet-issued tokens. No redeemability, investment, regulatory, production custody, or post-quantum security claim is made.
 
 Supplier submission intent and service input are retained in the submitting browser to support recovery. Browser storage retention and cross-device reconciliation remain open. Server-side session revocation from the public sign-out control remains open.
+
+Wallet sign-out revokes the authenticated server session. Supplier purchase job and artifact reads recheck the current on-chain owner or active operator after checking the stored participant list. Completed jobs expose an authenticated endpoint to purge the submitting wallet's raw Worker input. Artifacts and audit records follow their own retention policies.

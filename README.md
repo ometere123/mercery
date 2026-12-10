@@ -45,3 +45,5 @@ The verifier reads public chain state; it does not require private keys. The rec
 See SECURITY.md. The testnet tUSD8 is not claimed to be redeemable or to have real-world value. MERCERY uses classical ECDSA and makes no post-quantum, regulatory, or production-funds claim.
 
 The sequential liquidity comparison is reproducible with `node --test scripts/sequential-liquidity.test.mjs`. The continuation acceptance matrix in PROGRESS.md records the remaining public and operational requirements.
+
+The developer guide and authenticated financial export are available from the application. See [developer documentation](docs/DEVELOPER.md) for the OpenAPI schema, example commands, and report coverage limits.

@@ -51,6 +51,35 @@ const client = createPublicClient({ chain, transport });
 const oldManifest = JSON.parse(await fs.readFile(oldPath, "utf8"));
 const currentManifest = await readJsonOptional(manifestPath);
 const commercial = await readJsonOptional("evidence/v4-commercial-clearing.json");
+const restrictedClearingPath = "evidence/v4-restricted-clearing-2026-12-10.json";
+const restrictedClearing = await readJsonOptional(restrictedClearingPath);
+const paidReportPath = "evidence/v4-paid-report-2026-12-10.json";
+const paidReport = await readJsonOptional(paidReportPath);
+const purchaseExceptionsPath = "evidence/v4-purchase-exceptions-2026-12-10.json";
+const purchaseExceptions = await readJsonOptional(purchaseExceptionsPath);
+const supplementalTransactions = new Map();
+for (const transaction of restrictedClearing?.transactions ?? []) supplementalTransactions.set(transaction.hash, transaction.label);
+for (const [phase, receipt] of Object.entries(paidReport?.records ?? {})) {
+  if (receipt?.hash && phase !== "clearing") supplementalTransactions.set(receipt.hash, `V4 paid report ${phase}`);
+}
+for (const [label, transaction] of Object.entries(purchaseExceptions?.steps ?? {})) {
+  if (transaction.hash && transaction.block) supplementalTransactions.set(transaction.hash, `V4 purchase exception ${label}`);
+}
+for (const [label, purchase] of Object.entries(purchaseExceptions?.purchases ?? {})) {
+  if (purchase.delivery?.hash) supplementalTransactions.set(purchase.delivery.hash, `V4 purchase exception ${label} Worker delivery`);
+}
+const refundFixturePath = "evidence/v4-refund-fixtures-2026-12-10.json";
+const refundFixtures = await readJsonOptional(refundFixturePath);
+const refundTransactions = new Map();
+if (refundFixtures?.approval) refundTransactions.set(refundFixtures.approval, "V4 refund fixtures token approval");
+for (const order of refundFixtures?.orders ?? []) {
+  const kind = BigInt(order.milestone) ? "partial" : "full";
+  for (const [action, hash] of Object.entries({
+    quote: order.quote, funding: order.funding, delivery: order.delivery, milestone: order.release, refund: order.refund?.hash
+  })) {
+    if (hash) refundTransactions.set(hash, `V4 ${kind} refund fixture ${action}`);
+  }
+}
 const publicCustomer = await readJsonOptional("evidence/v4-public-customer-checkout-2026-12-10.json");
 const deployBroadcast = JSON.parse(await fs.readFile("broadcast/Deploy.s.sol/44005/run-latest.json", "utf8"));
 const configBroadcastPath = "broadcast/ConfigureReleaseV4.s.sol/44005/run-latest.json";
@@ -105,6 +134,7 @@ if (migration?.businessTreasuries) {
 }
 for (const transaction of commercial?.transactions ?? []) transactionHashes.push(transaction.hash);
 for (const receipt of publicCustomer?.receipts ?? []) transactionHashes.push(receipt.hash);
+transactionHashes.push(...refundTransactions.keys(), ...supplementalTransactions.keys());
 const uniqueHashes = [...new Set(transactionHashes)];
 const txEvidence = [];
 for (const [index, hash] of uniqueHashes.entries()) {
@@ -141,6 +171,8 @@ for (const [index, hash] of uniqueHashes.entries()) {
 }
 
 function labelFor(hash, index) {
+  if (supplementalTransactions.has(hash)) return supplementalTransactions.get(hash);
+  if (refundTransactions.has(hash)) return refundTransactions.get(hash);
   const publicReceiptIndex = publicCustomer?.receipts?.findIndex((item) => item.hash.toLowerCase() === hash.toLowerCase()) ?? -1;
   if (publicReceiptIndex === 0) return "Public customer exact token approval";
   if (publicReceiptIndex === 1) return "Public customer assurance order funding";
@@ -262,6 +294,10 @@ const manifest = {
     currentKernelTokenBalanceUnits: currentKernelTokenBalance.toString(),
     currentVaultBalances,
     transactions: txEvidence,
+    ...(refundFixtures ? { refundFixtures: refundFixturePath } : {}),
+    ...(purchaseExceptions ? { purchaseExceptions: purchaseExceptionsPath } : {}),
+    ...(paidReport ? { paidReport: paidReportPath } : {}),
+    ...(restrictedClearing?.clearing ? { restrictedClearing: restrictedClearing.clearing, restrictedClearingEvidence: restrictedClearingPath } : {}),
     releaseConfiguration: { observedAtBlock: Number(latestBlock), businesses: businessStates, servicePermissions, quoteRecipientPermissions, approvedSuppliers },
     verifiedAt: new Date().toISOString(),
     ...(migration ? { treasuryMigration: "evidence/v3-v4-treasury-migration.json" } : {}),

@@ -65,3 +65,11 @@ The verifier separates 85,000 units of simultaneous direct prefunding, 45,000 un
 | Financial accounting | Event-derived coverage of cash and liability movements, missing event tracking and exception reconciliation is incomplete. |
 | Public network and integration | Service version registration, reusable integration schemas and examples, financial exports, actual multi-wallet and mobile wallet evidence remain outstanding. |
 | Operational controls | Incremental D1 reconciliation with reorg checkpoints, server-side sign-out, input retention controls and revoked-operator artifact access tests remain outstanding. |
+
+## Continuation evidence and implementation
+
+- Two live V4 refund fixtures returned 10,000 and 8,000 base units to the payer. The partial fixture released a 2,000-unit milestone to the quoted vault. Direct contract execution and the read-only verifier are recorded in EVIDENCE.md.
+- The D1 supplier intent registry gives concurrently submitted terms one identity across sessions before the wallet is opened. The registry verifies the owner's or operator's current authority. The original payload remains local, and recovery requires the exact input to locate its intent.
+- Session revocation, completed job input purge, and current supplier participant checks have local endpoint coverage. The indexed kernel event viewer uses bounded checkpoints with rollback of invalidated pages.
+- A separate cancellation candidate passed the contract regressions and fits within the runtime size limit. Its migration needs explicit kernel routing so old V4 orders and liabilities remain accessible under their originating addresses. See docs/CUSTOMER-CANCELLATION-MIGRATION.md.
+- The developer guide, schema, example, and authorized financial export are implemented. The remaining matrix still includes service version registration, live public exception execution, and physical mobile wallet verification.

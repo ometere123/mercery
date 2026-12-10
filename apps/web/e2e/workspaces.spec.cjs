@@ -164,6 +164,10 @@ async function apiResponse(route) {
     if (url.pathname === "/v1/financial/records") return respond(200, { records: [] });
     if (url.pathname === "/v1/financial/report") return respond(200, { businessId: 1, chainId: 44005, asset: { address: TOKEN, symbol: "tUSD8", decimals: 6 }, totals: { debits: "0", credits: "0", balanced: true }, categories: {}, head: { sequence: 0, lastHash: null }, recordCount: 0, journalLineCount: 0 });
   }
+  if (url.pathname === "/v1/auth/revoke") {
+    const token = request.headers().authorization?.replace(/^Bearer /, "");
+    return sessions.delete(token) ? respond(200, { revoked: true }) : respond(401, { error: "invalid_session" });
+  }
   if (url.pathname === "/v1/auth/challenge") {
     const challengeId = `challenge-${crypto.randomUUID()}`;
     const address = String(body?.address ?? "").toLowerCase();
@@ -683,6 +687,10 @@ async function assertAuthenticatedOwnerActionsAndFinancials() {
   await page.getByRole("button", { name: "Restore proposal" }).click();
   assert.equal(await page.getByLabel("Exact supplier input (CSV or JSON)").inputValue(), "date,category,amount\n2026-12-01,Sales,12.00", "durable approval restoration must restore the exact committed supplier payload");
   assert.equal(await page.getByLabel("Purchase amount (tUSD8)").inputValue(), "0.025", "durable approval restoration must restore the approved amount");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByText("Coordination session ended.").waitFor();
+  assert.equal(sessions.has(`mock-session-${BUYER}`), false);
+  await page.getByRole("button", { name: "Sign in", exact: true }).waitFor();
   assert.deepEqual(errors, [], "authenticated enterprise, treasury, reporting, and approval recovery actions should not raise page errors");
   await context.close();
 }

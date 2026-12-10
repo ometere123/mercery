@@ -46,7 +46,24 @@ const businesses = manifest.businesses.map((business) => {
     ownerAccount: accountFor(business.owner), operatorAccount: accountFor(business.operator) };
 });
 const serviceIds = Object.fromEntries(["operating-report", "normalize-csv", "assurance-check"].map((value) => [value, viem.keccak256(viem.stringToHex(value))]));
-const filePath = "evidence/v4-commercial-clearing.json";
+const filePath = process.env.MERCERY_CLEARING_EVIDENCE ?? "evidence/v4-commercial-clearing.json";
+const restrictedOrderId = process.env.MERCERY_RESTRICTED_ORDER_ID;
+if (restrictedOrderId && !/^0x[0-9a-f]{64}$/i.test(restrictedOrderId)) throw new Error("Invalid restricted order ID");
+if (restrictedOrderId && filePath === "evidence/v4-commercial-clearing.json") throw new Error("Use a separate evidence file for the restricted-escrow scenario");
+async function readRestrictedEscrow(blockNumber) {
+  const units = await publicClient.readContract({ address: kernel, abi: kernelAbi, functionName: "totalEscrow", blockNumber });
+  const cash = await publicClient.readContract({ address: token, abi: tokenAbi, functionName: "balanceOf", args: [kernel], blockNumber });
+  if (cash !== units) throw new Error("Restricted liability differs from kernel cash");
+  if (!restrictedOrderId) {
+    if (units !== 0n) throw new Error("Expected no restricted customer escrow for this scenario");
+    return { units, order: null };
+  }
+  const order = await publicClient.readContract({ address: kernel, abi: kernelAbi, functionName: "orders", args: [restrictedOrderId], blockNumber });
+  if (units <= 0n || BigInt(order[3]) - BigInt(order[6]) - BigInt(order[7]) !== units) {
+    throw new Error("Named customer order must account for all nonzero restricted escrow");
+  }
+  return { units, order: order.map(value => typeof value === "bigint" ? value.toString() : value) };
+}
 let evidence;
 try {
   evidence = JSON.parse(await fs.readFile(filePath, "utf8"));
@@ -102,8 +119,7 @@ async function session(account) {
   return result.sessionToken;
 }
 async function sendVaultFunding() {
-  const escrow = await publicClient.readContract({ address: kernel, abi: kernelAbi, functionName: "totalEscrow" });
-  if (escrow !== 0n) throw new Error("V4 already has restricted customer escrow; preserve it and use a different scenario plan");
+  await readRestrictedEscrow();
   const priorDeposit = evidence.transactions.find((tx) => tx.label === "fund V4 net debtor with exact 0.030000 tUSD8 residual");
   if (priorDeposit) {
     const approval = evidence.transactions.find((tx) => tx.label === "approve exact V4 clearing residual");
@@ -167,6 +183,16 @@ const csvRows = [
 ];
 const normalizationInput = csvRows.join("\n") + "\n";
 const analyticsInput = normalizationInput;
+if (restrictedOrderId) {
+  const { order } = await readRestrictedEscrow();
+  const normalizationInputHash = viem.keccak256(viem.stringToHex(normalizationInput));
+  if (order[10].toLowerCase() !== normalizationInputHash.toLowerCase() || Number(order[2]) !== 1) {
+    throw new Error("The restricted customer report does not authorize the exact normalization input and provider");
+  }
+  evidence.reportDependency = { orderId: restrictedOrderId, providerBusinessId: 1, supplierBusinessId: 2, normalizationInputHash };
+  await save();
+}
+
 const assuranceTransactions = [];
 const assuranceTransfers = [];
 const assuranceJournals = [];
@@ -297,7 +323,13 @@ for (const businessId of [1, 2, 3]) {
   const tx = await write(`clearing approval business ${businessId}`, business.ownerAccount, kernel, kernelAbi, "approveBatch", [purchaseIds, expiry, salt]);
   evidence.clearing = { ...(evidence.clearing ?? {}), batchHash, expiry: expiry.toString(), salt, approvals: [...(evidence.clearing?.approvals ?? []), { businessId, txHash: tx.hash }] }; await save();
 }
+await readRestrictedEscrow();
 const execute = await write("execute V4 atomic net settlement batch", businesses[0].ownerAccount, kernel, kernelAbi, "executeBatch", [purchaseIds, expiry, salt]);
+const escrowBefore = await readRestrictedEscrow(execute.receipt.blockNumber - 1n);
+const escrowAfter = await readRestrictedEscrow(execute.receipt.blockNumber);
+if (escrowBefore.units !== escrowAfter.units || JSON.stringify(escrowBefore.order) !== JSON.stringify(escrowAfter.order)) {
+  throw new Error("Atomic clearing changed the restricted customer order");
+}
 const afterBalances = await Promise.all(businesses.map((business) => publicClient.readContract({ address: token, abi: tokenAbi, functionName: "balanceOf", args: [business.vault] })));
 const afterFreeBalances = await Promise.all(businesses.map((business) => publicClient.readContract({ address: kernel, abi: kernelAbi, functionName: "freeCash", args: [BigInt(business.id)] })));
 if (afterBalances[0] !== 0n || afterBalances[1] !== 20_000n || afterBalances[2] !== 10_000n || afterFreeBalances[0] !== 0n || afterFreeBalances[1] !== 20_000n || afterFreeBalances[2] !== 10_000n) throw new Error("Post-settlement V4 balances do not conserve 30,000 units");
@@ -306,7 +338,10 @@ evidence.clearing = {
   beforeBlock: Number(execute.receipt.blockNumber) - 1,
   obligations: evidence.purchases.map((item) => ({ id: item.purchaseId, debtorBusinessId: item.debtorBusinessId, creditorBusinessId: item.creditorBusinessId,
     amountUnits: item.amountUnits, statusBefore: "Accepted", serviceId: item.serviceId, jobId: item.jobId, artifactDigest: item.outputDigest })).sort((a,b)=>BigInt(a.id)<BigInt(b.id)?-1:1),
-  grossUnits: "85000", residualUnits: "30000", transferVolumeReductionUnits: "55000", fullSettlementLiquidityUnits: "85000", restrictedEscrowUnits: "0",
+  grossUnits: "85000", residualUnits: "30000", transferVolumeReductionUnits: "55000", fullSettlementLiquidityUnits: "85000", restrictedEscrowUnits: escrowAfter.units.toString(),
+  ...(restrictedOrderId ? { restrictedOrderId, restrictedEscrowBefore: escrowBefore.units.toString(),
+    restrictedEscrowAfter: escrowAfter.units.toString(), restrictedOrderBefore: escrowBefore.order,
+    restrictedOrderAfter: escrowAfter.order } : {}),
   beforeVaultBalances: businesses.map((business, index) => ({ businessId: business.id, units: beforeTokenBalances[index].toString() })),
   afterVaultBalances: businesses.map((business, index) => ({ businessId: business.id, units: afterBalances[index].toString() })),
   residualFunding: { businessId: 1, from: businesses[0].owner, txHash: evidence.treasuryReshape.residualFunding.txHash, amountUnits: "30000",

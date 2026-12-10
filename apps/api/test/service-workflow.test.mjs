@@ -185,6 +185,8 @@ before(async () => {
     if (method === "eth_chainId") result = "0xabe5";
     else if (method === "eth_blockNumber") result = rpcState.headBlock;
     else if (method === "eth_getBlockByNumber") result = { number: params[0], hash: current?.canonicalHash ?? blockHash };
+    else if (method === "eth_getTransactionByHash" && rpcState.commercialTxs?.has(params[0])) result = rpcState.commercialTxs.get(params[0]).tx;
+    else if (method === "eth_getTransactionReceipt" && rpcState.commercialTxs?.has(params[0])) result = rpcState.commercialTxs.get(params[0]).receipt;
     else if (method === "eth_getTransactionByHash") result = current?.txHash === params[0] ? current.tx : rpcState.deliveryTx?.hash === params[0] ? rpcState.deliveryTx : null;
     else if (method === "eth_getTransactionReceipt") result = current?.txHash === params[0] ? current.receipt : rpcState.deliveryTx?.hash === params[0] ? rpcState.deliveryReceipt : null;
     else if (method === "eth_getTransactionCount") result = "0x" + (rpcState.deliverySendCount + 1).toString(16);
@@ -234,7 +236,10 @@ before(async () => {
       result = txHash;
     }
     else if (method === "eth_call") {
-      if (params[0].to.toLowerCase() === token.toLowerCase()) {
+      const selector = params[0].data.slice(0, 10);
+      if (rpcState.commercialTxs && [keccak256(stringToHex("reservedImmediate(uint256)")).slice(0, 10), "0x70a08231"].includes(selector)) {
+        result = encodeAbiParameters([{ type: "uint256" }], [selector === "0x70a08231" ? 100000n : 0n]);
+      } else if (params[0].to.toLowerCase() === token.toLowerCase()) {
         result = encodeFunctionResult({ abi: tokenConfigAbi, functionName: "decimals", result: 6 });
       } else {
         const decoded = decodeFunctionData({ abi: serviceAbi, data: params[0].data });
@@ -270,7 +275,7 @@ before(async () => {
         } else if (decoded.functionName === "businesses") {
           const id = Number(decoded.args[0]);
           const owner = providerOwners[id - 1]?.address ?? supplier.address;
-          const operator = providers[id - 1]?.address ?? providers[0].address;
+          const operator = rpcState.revokedBusiness === id ? "0x" + "00".repeat(20) : providers[id - 1]?.address ?? providers[0].address;
         result = encodeFunctionResult({ abi: serviceAbi, functionName: "businesses", result: [
           owner, "0x7700000000000000000000000000000000000001", "0x" + "00".repeat(32), 0n, 0n, 0n,
           operator, BigInt(Math.floor(Date.now() / 1000) + 86400), 500000n, 0n, 1n, true
@@ -430,6 +435,13 @@ test("each paid order runs its own durable normalization, analytics, and assuran
     assert.ok(body.delivery.transactionHash);
     assert.ok(body.artifacts.some(item => item.name === "service-result.json"));
     assert.ok(body.artifacts.some(item => item.name !== "service-result.json"));
+    const orderWorkflow = `/v1/orders/${f.orderId}/workflow`;
+    const restored = await get(orderWorkflow, payerSession);
+    assert.equal(restored.status, 200);
+    const restoredJob = await restored.json();
+    assert.equal(restoredJob.jobId, body.jobId);
+    assert.equal(restoredJob.fundingTxHash, f.txHash);
+    assert.equal((await get(orderWorkflow, supplierOwnerSessions[0])).status, 404);
     const recoveredJobResponse = await get(`/v1/jobs/${body.jobId}`, payerSession);
     assert.equal(recoveredJobResponse.status, 200);
     const recoveredJob = await recoveredJobResponse.json();
@@ -537,6 +549,24 @@ test("a canonical DeliverySubmitted event after a crash is recovered from chain 
   for (const query of rpcState.logQueries) assert.ok(BigInt(query.toBlock) - BigInt(query.fromBlock) + 1n <= 1000n);
 });
 
+test("one enterprise purchase intent survives concurrent submissions and another session", async () => {
+  const url = `/v1/purchase-intents?businessId=1&key=${makeHash(91300)}`;
+  const terms = { evaluatedAt: "1", acceptBy: "2", deliveryDeadline: "3", acceptanceWindow: "4", dueDate: "7" };
+  const owner = supplierOwnerSessions[0];
+  const firstId = makeHash(91301);
+  const secondId = makeHash(91302);
+  const attempts = await Promise.all([firstId, secondId].map(purchaseId => post(url, { ...terms, purchaseId }, owner)));
+  const results = await Promise.all(attempts.map(async response => {
+    assert.equal(response.status, 200);
+    return (await response.json()).intent;
+  }));
+  assert.deepEqual(results[0], results[1]);
+  assert.ok([firstId, secondId].includes(results[0].purchaseId));
+  const otherSession = await login(providerOwners[0]);
+  assert.deepEqual((await (await get(url, otherSession)).json()).intent, results[0]);
+  assert.equal((await get(url, supplierOwnerSessions[1])).status, 404);
+});
+
 test("supplier purchase workflows execute each adapter, persist artifacts, and reconcile PurchaseDelivered before debtor acceptance", async () => {
   const sendCountBefore = rpcState.deliverySendCount;
   for (const serviceId of ["operating-report", "normalize-csv", "assurance-check"]) {
@@ -577,6 +607,17 @@ test("supplier purchase workflows execute each adapter, persist artifacts, and r
     const statusBody = await status.json();
     assert.equal(statusBody.state, "completed");
     assert.equal(statusBody.delivery.canonical, true);
+
+    const operatorSession = await login(providers[Number(providerId - 1n)]);
+    assert.equal((await get(delivered.artifactUrl, operatorSession)).status, 200);
+    rpcState.revokedBusiness = Number(providerId);
+    try {
+      assert.equal((await get(delivered.artifactUrl, operatorSession)).status, 404);
+      assert.equal((await get(`/v1/purchases/${purchaseId}/workflow`, operatorSession)).status, 404);
+      assert.equal((await get(delivered.artifactUrl, session)).status, 200);
+    } finally {
+      rpcState.revokedBusiness = undefined;
+    }
 
     // Historical delivery evidence and its protected artifact remain available after
     // later on-chain purchase transitions. Only status=Delivered is currently actionable.
@@ -766,4 +807,94 @@ test("an active service lease cannot be stolen by a second recovery request", as
   assert.equal(row.state, "running");
   assert.equal(row.lease_owner, "current-worker");
   assert.ok(row.idem_owner == null || row.idem_owner === "null");
+});
+
+test("Worker enrolls a canonically funded order only for its provider owner", async () => {
+  const sample = sampleFor("normalize-csv");
+  const f = await fixture("normalize-csv", sample.input, { deliveryMode: "failed" });
+  const job = await post("/v1/jobs/service", f.body, payerSession, "commercial-enroll-funding-01");
+  assert.equal(job.status, 202);
+  const route = `/v1/commercial/${f.orderId}`;
+  const terms = { expiresAt: Math.floor(Date.now() / 1000) + 3600, maximumUnits: "10000", minimumMarginBps: 100, suppliers: ["1", "3"] };
+  const ownerSession = await login(providerOwners[1]);
+  const sends = rpcState.deliverySendCount;
+  assert.equal((await post(route, terms, payerSession, "commercial-denied-01")).status, 403);
+  const enrolled = await post(route, terms, ownerSession, "commercial-enroll-01");
+  const body = await enrolled.json();
+  assert.equal(enrolled.status, 202, JSON.stringify(body));
+  assert.equal(body.businessId, "2");
+  assert.equal((await post(route, terms, ownerSession, "commercial-replay-01")).status, 202);
+  assert.equal((await post(route, { ...terms, maximumUnits: "10001" }, ownerSession, "commercial-conflict-01")).status, 409);
+  assert.equal((await get(route, payerSession)).status, 404);
+  const status = await (await get(route, ownerSession)).json();
+  assert.equal(status.revision, 0);
+  assert.equal(Object.hasOwn(status, "input"), false);
+  assert.equal(rpcState.deliverySendCount, sends);
+});
+
+test("owner ticks a confirmed normalization purchase through recovered delivery and explicit acceptance", async () => {
+  const sample = sampleFor("operating-report");
+  const f = await fixture("operating-report", sample.input, { deliveryMode: "failed" });
+  assert.equal((await post("/v1/jobs/service", f.body, payerSession, "commercial-funded-report-01")).status, 202);
+  const owner = supplierOwnerSessions[0];
+  const route = `/v1/commercial/${f.orderId}`;
+  const expiresAt = Math.floor(Date.now() / 1000) + 3600;
+  const enrolled = await post(route, { expiresAt, maximumUnits: "35000", minimumMarginBps: 100, suppliers: ["2"] }, owner, "commercial-report-enroll-01");
+  assert.equal(enrolled.status, 202, await enrolled.text());
+  const purchaseId = makeHash(987123);
+  rpcState.purchase = { purchaseId, debtorBusinessId: 1n, supplierBusinessId: 2n,
+    serviceHash: keccak256(stringToHex("normalize-csv")), inputHash: keccak256(stringToHex(sample.input)),
+    deliveryHash: makeHash(0), status: 2 };
+  rpcState.commercialTxs = new Map();
+  rpcState.deliveryTx = null;
+  rpcState.deliveryReceipt = null;
+  rpcState.deliveryLog = null;
+  rpcState.deliverySendCount = 0;
+  const record = (n, signature, indexes) => {
+    const txHash = makeHash(n);
+    const tx = { hash: txHash, from: providerOwners[0].address, to: kernel, nonce: "0x1" };
+    rpcState.commercialTxs.set(txHash, { tx, receipt: { transactionHash: txHash,
+      from: tx.from, to: kernel, status: "0x1", blockNumber: "0x8", blockHash,
+      logs: [{ address: kernel, transactionHash: txHash, blockNumber: "0x8", blockHash, logIndex: "0x0",
+        topics: [keccak256(stringToHex(signature)), ...indexes],
+        data: encodeAbiParameters([{ type: "uint256" }], [30000n]) }] } });
+    return { txHash, logIndex: 0 };
+  };
+  const proof = { purchaseId, commitment: record(987124, "PurchaseCommitted(bytes32,uint256,uint256,uint256)", [purchaseId, makeHash(1), makeHash(2)]) };
+  const tick = async body => {
+    const r = await post(`${route}/tick`, body, owner, "commercial-stage-tick-01");
+    const data = await r.json();
+    assert.equal(r.status, 200, JSON.stringify(data));
+    return data;
+  };
+  const nextTick = async () => {
+    await stopWorker();
+    execFileSync(wrangler, ["d1", "execute", "mercery", "--local", "--persist-to", persistDir, "--command",
+    `UPDATE commercial_runs SET next_run=0 WHERE order_id=${sqlQuote(f.orderId)}`], { cwd: apiDir, stdio: "ignore" });
+    await startWorker();
+  };
+  try {
+    const sends = rpcState.deliverySendCount;
+    assert.equal((await tick(proof)).run.purchaseId, purchaseId);
+    assert.equal(rpcState.deliverySendCount, sends);
+    assert.equal((await tick(proof)).saved, false);
+    await nextTick();
+    rpcState.deliveryMode = "ambiguous";
+    assert.equal((await tick(proof)).run.completedStages, 0);
+    assert.equal(rpcState.deliverySendCount, sends + 1);
+    const deliveryHash = rpcState.deliveryTx.hash;
+    await nextTick();
+    rpcState.deliveryMode = "success";
+    assert.equal((await tick(proof)).run.completedStages, 0);
+    assert.equal(rpcState.purchase.status, 3);
+    assert.equal(rpcState.deliveryTx.hash, deliveryHash);
+    assert.equal(rpcState.deliverySendCount, sends + 2);
+    await nextTick();
+    rpcState.purchase.status = 4;
+    proof.acceptance = record(987125, "ObligationAccepted(bytes32,uint256)", [purchaseId]);
+    assert.equal((await tick(proof)).run.completedStages, 1);
+    assert.equal(rpcState.deliverySendCount, sends + 2);
+  } finally {
+    rpcState.commercialTxs = null;
+  }
 });

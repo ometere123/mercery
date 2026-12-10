@@ -1,3 +1,4 @@
+import { encodeAbiParameters, encodeEventTopics, parseAbi } from "viem";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
@@ -45,7 +46,10 @@ before(async () => {
     if (method === "eth_chainId") result = "0x" + Number(44005).toString(16);
     else if (method === "eth_getTransactionByHash") result = { hash: params[0], from: primary.address, to: null, nonce: "0x1", blockNumber: null, blockHash: null };
     else if (method === "eth_getTransactionReceipt") result = rpcState.receipt;
-    else if (method === "eth_getBlockByNumber") result = { number: params[0], hash: blockHash };
+    else if (method === "eth_getBlockByNumber") result = { number: params[0], hash: blockHash, timestamp: "0x10" };
+    else if (method === "eth_call" && rpcState.finance) result = encodeAbiParameters(
+      [{ type: "uint256" }], [params[0].data.startsWith("0x70a08231") ? (rpcState.financeBalance ?? 20n) : 1n]);
+    else if (method === "eth_getLogs" && rpcState.finance) result = [];
     else if (method === "eth_blockNumber") result = "0xa";
     else result = null;
     response.writeHead(200, { "content-type": "application/json" });
@@ -62,7 +66,7 @@ before(async () => {
 });
 
 async function startWorker() {
-  worker = spawn(wrangler, ["--config", workerConfig, "dev", "--local", "--ip", "127.0.0.1", "--port", String(workerPort), "--persist-to", persistDir, "--var", "RPC_URL:" + rpcUrl], {
+  worker = spawn(wrangler, ["--config", workerConfig, "dev", "--local", "--ip", "127.0.0.1", "--port", String(workerPort), "--persist-to", persistDir, "--var", "RPC_URL:" + rpcUrl, "--var", "WORKER_AUTH_SECRET:local-finance-test-secret", "--var", "FINANCE_UNORDERED_IMPORT:true"], {
     cwd: apiDir,
     env: { ...process.env, WRANGLER_SEND_METRICS: "false", NO_COLOR: "1" },
     stdio: "inherit",
@@ -218,4 +222,89 @@ test("auth, tenant isolation, idempotency, resumable jobs, artifacts, and chain 
   const corruptedReplay = await postJson("/v1/jobs/report", requestBody, { token: authA.sessionToken, key });
   assert.equal(corruptedReplay.status, 503);
   assert.equal((await corruptedReplay.json()).error, "artifact_size_mismatch");
+  const purgePath = "/v1/jobs/" + jobId + "/purge-input";
+  assert.equal((await postJson(purgePath, {}, { token: authB.sessionToken })).status, 404);
+  const purged = await postJson(purgePath, {}, { token: authA.sessionToken });
+  assert.equal(purged.status, 200);
+  assert.equal((await purged.json()).retainedInput, false);
+  const revoked = await postJson("/v1/auth/revoke", {}, { token: authA.sessionToken });
+  assert.equal(revoked.status, 200);
+  assert.equal((await fetch(artifactUrl, { headers: { authorization: "Bearer " + authA.sessionToken } })).status, 401);
+  assert.equal((await postJson("/v1/auth/revoke", {}, { token: authB.sessionToken })).status, 200);
+
+});
+
+test("finance route posts canonical vault receipts once and persists transfer mismatches separately", async () => {
+  const vault = "0x" + "22".repeat(20);
+  const tokenAddress = "0x456569838f1d43009A91ebA4263147Afd7233483";
+  const abi = parseAbi([
+    "event Transfer(address indexed from,address indexed to,uint256 value)",
+    "event Deposited(address indexed from,uint256 amount)",
+  ]);
+  const hash = "0x" + "87".repeat(32);
+  const badHash = "0x" + "88".repeat(32);
+  const units = amount => encodeAbiParameters([{ type: "uint256" }], [amount]);
+  const receipt = {
+    transactionHash: hash, status: "0x1", blockNumber: "0x8", transactionIndex: "0x0", blockHash,
+    logs: [
+      { address: tokenAddress, logIndex: "0x0", data: units(20n),
+        topics: encodeEventTopics({ abi, eventName: "Transfer", args: { from: primary.address, to: vault } }) },
+      { address: vault, logIndex: "0x1", data: units(20n),
+        topics: encodeEventTopics({ abi, eventName: "Deposited", args: { from: primary.address } }) },
+    ],
+  };
+  const route = hash => "/v1/internal/finance/receipts/" + hash;
+  const post = hash => postJson(route(hash), {}, { token: "local-finance-test-secret" });
+  try {
+    rpcState.finance = true;
+    rpcState.receipt = receipt;
+    assert.equal((await postJson(route(hash), {})).status, 401);
+    const first = await post(hash);
+    assert.deepEqual(await first.json(), { status: "posted", entries: 1 });
+    assert.deepEqual(await (await post(hash)).json(), { status: "replayed" });
+    rpcState.receipt = { ...receipt, transactionHash: badHash, transactionIndex: "0x1",
+      logs: [{ ...receipt.logs[0], data: units(19n) }, receipt.logs[1]] };
+    assert.deepEqual(await (await post(badHash)).json(), { status: "exception", count: 1 });
+    rpcState.financeBalance = 39n;
+    rpcState.receipt = { ...receipt, transactionHash: badHash, transactionIndex: "0x1" };
+    assert.deepEqual(await (await post(badHash)).json(), { status: "exception", count: 1 });
+    await stopWorker();
+    const output = execFileSync(wrangler, ["--config", workerConfig, "d1", "execute", "mercery", "--local",
+      "--persist-to", persistDir, "--json", "--command",
+      "SELECT side,amount_units FROM finance_journal_lines ORDER BY side; SELECT reason FROM finance_exceptions ORDER BY reason;"],
+      { cwd: apiDir, encoding: "utf8" });
+    const rows = JSON.parse(output.slice(output.indexOf("[")));
+    assert.deepEqual(rows[0].results, [{ side: "credit", amount_units: "20" }, { side: "debit", amount_units: "20" }]);
+    assert.deepEqual(rows[1].results, [{ reason: "canonical token transfers mismatch" }, { reason: "recorded token balance 40, observed 39" }]);
+  } finally {
+    rpcState.finance = false;
+    rpcState.financeBalance = undefined;
+    rpcState.receipt = null;
+  }
+});
+
+test("indexed finance import stops at missing coverage and advances across canonical empty blocks", async () => {
+  const scope = "44005:0x9900000000000000000000000000000000000001";
+  const db = async command => {
+    await stopWorker();
+    execFileSync(wrangler, ["--config", workerConfig, "d1", "execute", "mercery", "--local",
+      "--persist-to", persistDir, "--command", command], { cwd: apiDir, encoding: "utf8" });
+    await startWorker();
+  };
+  const step = async () => {
+    const response = await postJson("/v1/internal/finance/import", {}, { token: "local-finance-test-secret" });
+    assert.equal(response.status, 200, await response.clone().text());
+    return response.json();
+  };
+  try {
+    rpcState.finance = true;
+    await db(`INSERT INTO kernel_index_pages VALUES ('${scope}',3,4,'${blockHash}')`);
+    assert.deepEqual(await step(), { status: "awaiting_index", nextBlock: 1 });
+    await db(`INSERT INTO kernel_index_pages VALUES ('${scope}',1,2,'${blockHash}')`);
+    assert.deepEqual(await step(), { status: "advanced", block: 2, processed: 0 });
+    assert.deepEqual(await step(), { status: "advanced", block: 4, processed: 0 });
+    assert.deepEqual(await step(), { status: "awaiting_index", nextBlock: 5 });
+  } finally {
+    rpcState.finance = false;
+  }
 });
