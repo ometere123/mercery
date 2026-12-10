@@ -68,6 +68,18 @@ async function findOrderFundingTransaction(orderId: Hash) {
   }
   return undefined;
 }
+const NAV_ICONS: Record<string, string> = {
+  Exchange: "M4 7h13l-3-3M20 17H7l3 3",
+  Orders: "M7 4h10a1 1 0 0 1 1 1v15l-3-2-3 2-3-2-3 2V5a1 1 0 0 1 1-1zM9 9h6M9 13h4",
+  Enterprise: "M4 20V8l8-4 8 4v12M9 20v-6h6v6M4 20h16",
+  Treasury: "M3 9l9-5 9 5M5 9v9M10 9v9M14 9v9M19 9v9M3 20h18",
+  Clearing: "M5 12l4 4 10-10M3 5v14",
+  Records: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5",
+  Developer: "M9 8l-5 4 5 4M15 8l5 4-5 4M13 5l-2 14",
+};
+function NavIcon({ name }: { name: string }) {
+  return <svg className="navIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={NAV_ICONS[name] ?? NAV_ICONS.Exchange} /></svg>;
+}
 const workspaces: Workspace[] = ["Exchange", "Orders", "Enterprise", "Treasury", "Clearing", "Records", "Developer"];
 const slug = (value: Workspace) => value.toLowerCase();
 const api = (path: string) => `${apiUrl.replace(/\/$/, "")}${path}`;
@@ -2033,8 +2045,8 @@ export default function Home() {
     {chainRecords.length > 0 && <div className="section card"><div className="eyebrow">Recent supplier and clearing events</div>{chainRecords.slice(-10).reverse().map((item, index) => <div className="recordLine" key={`${item.transactionHash}-${index}`}><span>{item.eventName}</span><a href={item.transactionHash ? explorerTx(item.transactionHash) : "#"} target="_blank" rel="noreferrer">{short(item.transactionHash, 12)}</a></div>)}</div>}
   </section>;
   const nav = <>
-    <div className="brand"><span className="mark">M</span><span>MERCERY</span></div>
-    <nav aria-label="Main workspace navigation">{workspaces.map(item => <a key={item} href={`#${slug(item)}`} className={`navItem ${workspace === item ? "active" : ""}`} aria-current={workspace === item ? "page" : undefined} onClick={event => { event.preventDefault(); showWorkspace(item); }}>{item}</a>)}</nav>
+    <div className="brand"><span className="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19V6l8 8 8-8v13" /></svg></span><span className="brandText"><span className="brandName">MERCERY</span><span className="brandSub">Aevum commerce layer</span></span></div>
+    <nav aria-label="Main workspace navigation">{workspaces.map(item => <a key={item} href={`#${slug(item)}`} className={`navItem ${workspace === item ? "active" : ""}`} aria-current={workspace === item ? "page" : undefined} onClick={event => { event.preventDefault(); showWorkspace(item); }}><NavIcon name={item} /><span>{item}</span></a>)}</nav>
   </>;
 
   return <div className="shell">
