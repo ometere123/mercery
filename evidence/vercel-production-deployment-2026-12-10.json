@@ -1,17 +1,17 @@
 {
-  "verifiedAt": "2026-12-10",
+  "verifiedAt": "2026-12-10T18:19:44Z",
   "provider": "Vercel",
   "projectId": "prj_0RvJpVweZkvhJ4CFh6HzuSrqe3g1",
   "project": "mercery",
-  "deploymentId": "dpl_BYGgUsHoZH8YhTeu2BUdXB1qLr5m",
-  "deploymentUrl": "https://mercery-mqr4p9cv5-delealufejoel-4184s-projects.vercel.app",
+  "deploymentId": "dpl_GPXgYx4yVagBYLR4P15gNr5JKgd2",
+  "deploymentUrl": "https://mercery-fjml1rqy2-delealufejoel-4184s-projects.vercel.app",
   "target": "production",
   "readyState": "READY",
   "source": {
     "repository": "ometere123/mercery",
     "branch": "main",
-    "commit": "9b3b144f8c4e708cdaba05de266a22eed567a780",
-    "message": "Fix clean Vercel workspace build"
+    "commit": "aab6eaba938066634a2cedea8e68e7b7ec3bd0a1",
+    "message": "Complete Mercery release compliance and bounded autonomy"
   },
   "aliases": [
     "mercery.vercel.app",
@@ -21,7 +21,14 @@
   "httpChecks": [
     { "url": "https://mercery.vercel.app/", "status": 200 },
     { "url": "https://mercery.vercel.app/developer", "status": 200 },
-    { "url": "https://mercery.vercel.app/developer/openapi.json", "status": 200 }
+    { "url": "https://mercery.vercel.app/developer/openapi.json", "status": 200 },
+    { "url": "https://mercery.vercel.app/exchange", "status": 200 },
+    { "url": "https://mercery.vercel.app/orders", "status": 200 },
+    { "url": "https://mercery.vercel.app/enterprise", "status": 200 },
+    { "url": "https://mercery.vercel.app/treasury", "status": 200 },
+    { "url": "https://mercery.vercel.app/clearing", "status": 200 },
+    { "url": "https://mercery.vercel.app/records", "status": 200 },
+    { "url": "https://mercery.vercel.app/settings", "status": 200 }
   ],
-  "visibleDeveloperMarkers": ["Install the SDK", "Remote agent transport"]
+  "visibleDeveloperMarkers": ["Mercery", "Install the SDK", "Remote agent transport", "114 canonical receipts checked"]
 }

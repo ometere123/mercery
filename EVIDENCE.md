@@ -177,4 +177,4 @@ The public package preparation was independently checked with `pnpm pack`: `@mer
 
 ## Final frontend production alignment
 
-Vercel deployment `dpl_BYGgUsHoZH8YhTeu2BUdXB1qLr5m` reached READY for `main` commit `9b3b144f8c4e708cdaba05de266a22eed567a780` after the clean workspace build was corrected to build the protocol package before Next.js. It assigns `mercery.vercel.app`; live HTTP checks returned 200 for `/`, `/developer`, and `/developer/openapi.json`. The exact metadata and observed markers are recorded in `evidence/vercel-production-deployment-2026-12-10.json`.
+Vercel deployment `dpl_GPXgYx4yVagBYLR4P15gNr5JKgd2` reached READY for `main` commit `aab6eaba938066634a2cedea8e68e7b7ec3bd0a1` after the clean workspace build was corrected to build the protocol package before Next.js. It assigns `mercery.vercel.app`; live HTTP checks returned 200 for `/`, `/exchange`, `/orders`, `/enterprise`, `/treasury`, `/clearing`, `/records`, `/developer`, `/settings`, and `/developer/openapi.json`. The exact metadata and observed markers are recorded in `evidence/vercel-production-deployment-2026-12-10.json`.
