@@ -1,0 +1,35 @@
+{
+  "checkedAt": "2026-12-10T23:57:00Z",
+  "project": {
+    "id": "prj_0RvJpVweZkvhJ4CFh6HzuSrqe3g1",
+    "name": "mercery",
+    "teamId": "team_zqLSqTEYuxYTP42pCCst09F3"
+  },
+  "deployment": {
+    "id": "dpl_8RPo43oqj8bd51j29FXTUNFYG63e",
+    "url": "https://mercery-e5r4w6rtg-delealufejoel-4184s-projects.vercel.app",
+    "target": "production",
+    "state": "READY",
+    "sourceCommit": "4c00be7b618135d71a8c17cad0f3610ef734ee1a",
+    "sourceRef": "main",
+    "framework": "nextjs",
+    "aliases": [
+      "https://mercery.vercel.app",
+      "https://mercery-delealufejoel-4184s-projects.vercel.app",
+      "https://mercery-git-main-delealufejoel-4184s-projects.vercel.app"
+    ]
+  },
+  "routeChecks": {
+    "/": 200,
+    "/exchange": 200,
+    "/orders": 200,
+    "/enterprise": 200,
+    "/treasury": 200,
+    "/clearing": 200,
+    "/records": 200,
+    "/developer": 200,
+    "/settings": 200,
+    "/developer/openapi.json": 200
+  },
+  "buildEvidence": "Vercel build cloned GitHub main at the recorded commit, passed pnpm frozen-lockfile install and Next.js production compilation, then reached READY"
+}
