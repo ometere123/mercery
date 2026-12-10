@@ -5,6 +5,7 @@
     "accountId": "ee6e81060aab737063fa178982e86d4f",
     "deploymentId": "83c0e821-052c-48cf-9983-d4c151e85307",
     "versionId": "97778a85-ffbc-4fe9-afa5-4c85c8467a84",
+    "sourceCommit": "742d58589b925e7d22cc593ba7531093efcf6abb",
     "trafficPercentage": 100,
     "scriptTag": "0c9dcae300ef441c96157bd5be9b3463",
     "bundleBytes": 695057,
