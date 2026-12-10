@@ -42,4 +42,4 @@ Supplier submission intent and service input are retained in the submitting brow
 
 Wallet sign-out revokes the authenticated server session. Supplier purchase job and artifact reads recheck the current on-chain owner or active operator after checking the stored participant list. Completed jobs expose an authenticated endpoint to purge the submitting wallet's raw Worker input. Artifacts and audit records follow their own retention policies.
 
-The requested ten-minute Cron Trigger is declared in source but is not attached in production: Cloudflare rejected the account-level update with error 10072 because the free account already has five triggers. The source `scheduled` handler remains available for attachment when an authorized slot exists; no unrelated trigger was deleted and no paid plan was introduced.
+The ten-minute Cron Trigger is attached to `mercery-api` in production. The scheduled handler is bounded by D1 leases, skips idle work, and records status and wall-clock runtime in `scheduler_heartbeats`. Cloudflare account-level logs/traces are disabled, so direct CPU telemetry is not claimed; no paid plan or unrelated resource change was introduced.

@@ -299,12 +299,39 @@ export default { async fetch(request: Request, env: Env, ctx: ExecutionContext):
     console.error(JSON.stringify({ event: "api_request_failed", path: url.pathname, error: error instanceof Error ? error.message : "unknown" }));
     return json({ error: "request_failed", message: "The request could not be completed" }, 500, origin);
   }
-}, async scheduled(_controller: ScheduledController, env: Env) {
+}, async scheduled(controller: ScheduledController, env: Env) {
+  const startedAt = Date.now();
+  let status = "ok";
+  let advancedCount = 0;
+  let reconciledCount = 0;
+  let errorCode: string | null = null;
+  try {
     await refreshReadModels(env);
-    try { await advanceAutonomousCommercialRuns(env); }
-    catch (error) { console.error("Autonomous commercial advancement failed", error instanceof Error ? error.message : "unknown"); }
-  try { await reconcileScheduledCommercialRuns(env); }
-  catch (error) { console.error(JSON.stringify({ event: "commercial_scheduler_failed", error: error instanceof Error ? error.message : "unknown" })); }
+    try { advancedCount = (await advanceAutonomousCommercialRuns(env)).length; }
+    catch (error) { status = "partial"; errorCode = "autonomous_advancement_failed"; console.error("Autonomous commercial advancement failed", error instanceof Error ? error.message : "unknown"); }
+    try { reconciledCount = (await reconcileScheduledCommercialRuns(env)).length; }
+    catch (error) { status = "partial"; errorCode = errorCode ?? "commercial_reconciliation_failed"; console.error(JSON.stringify({ event: "commercial_scheduler_failed", error: error instanceof Error ? error.message : "unknown" })); }
+  } catch (error) {
+    status = "failed";
+    errorCode = "scheduler_refresh_failed";
+    console.error(JSON.stringify({ event: "commercial_scheduler_refresh_failed", error: error instanceof Error ? error.message : "unknown" }));
+  }
+  try {
+    const db = requireDb(env);
+    const finishedAt = Date.now();
+    await db.batch([
+      db.prepare(`INSERT INTO scheduler_heartbeats(id,cron,scheduled_at,started_at,finished_at,runtime_ms,status,advanced_count,reconciled_count,error_code,created_at)
+        VALUES(?,?,?,?,?,?,?,?,?,?,?)`).bind(
+        crypto.randomUUID(), controller.cron || "*/10 * * * *", Math.floor(controller.scheduledTime / 1000),
+        Math.floor(startedAt / 1000), Math.floor(finishedAt / 1000), finishedAt - startedAt, status,
+        advancedCount, reconciledCount, errorCode, now()
+      ),
+      db.prepare(`DELETE FROM scheduler_heartbeats WHERE id NOT IN
+        (SELECT id FROM scheduler_heartbeats ORDER BY scheduled_at DESC LIMIT 1000)`)
+    ]);
+  } catch (error) {
+    console.error(JSON.stringify({ event: "scheduler_heartbeat_failed", error: error instanceof Error ? error.message : "unknown" }));
+  }
 } };
 
 async function refreshReadModels(env: Env) {
@@ -2049,14 +2076,15 @@ async function tickOwnerCommercialRun(orderId: string, request: Request, env: En
   try { proof = parseTickProof(JSON.parse(raw)); }
   catch { throw new ApiError(400, "invalid_commercial_purchase_proof"); }
   const timestamp = now();
-  await db.prepare(`INSERT INTO commercial_tick_proofs(chain_id,kernel,order_id,purchase_id,commitment_tx_hash,commitment_log_index,
+  const stageIndex = proof.stageIndex ?? 0;
+  await db.prepare(`INSERT INTO commercial_tick_proofs_v2(chain_id,kernel,order_id,stage_index,purchase_id,commitment_tx_hash,commitment_log_index,
       acceptance_tx_hash,acceptance_log_index,created_at,updated_at)
-    VALUES(?,?,?,?,?,?,?,?,?,?)
-    ON CONFLICT(order_id) DO UPDATE SET purchase_id=excluded.purchase_id,commitment_tx_hash=excluded.commitment_tx_hash,
+    VALUES(?,?,?,?,?,?,?,?,?,?,?)
+    ON CONFLICT(order_id,stage_index) DO UPDATE SET purchase_id=excluded.purchase_id,commitment_tx_hash=excluded.commitment_tx_hash,
       commitment_log_index=excluded.commitment_log_index,acceptance_tx_hash=excluded.acceptance_tx_hash,
       acceptance_log_index=excluded.acceptance_log_index,updated_at=excluded.updated_at
-    WHERE commercial_tick_proofs.chain_id=excluded.chain_id AND commercial_tick_proofs.kernel=excluded.kernel`)
-    .bind(Number(env.CHAIN_ID), env.KERNEL_ADDRESS!.toLowerCase(), orderId, proof.purchaseId,
+    WHERE commercial_tick_proofs_v2.chain_id=excluded.chain_id AND commercial_tick_proofs_v2.kernel=excluded.kernel`)
+    .bind(Number(env.CHAIN_ID), env.KERNEL_ADDRESS!.toLowerCase(), orderId, stageIndex, proof.purchaseId,
       proof.commitment.txHash, proof.commitment.logIndex, proof.acceptance?.txHash ?? null,
       proof.acceptance?.logIndex ?? null, timestamp, timestamp).run();
   const businessId = Number(status.businessId);
@@ -2139,7 +2167,7 @@ type AutonomousRunRow = {
 };
 
 type AutonomousIntentRow = {
-  order_id: string; purchase_id: string; business_id: string; supplier_business_id: string; service_id: string;
+  order_id: string; stage_index: number; purchase_id: string; business_id: string; supplier_business_id: string; service_id: string;
   input_hash: string; amount_units: string; accept_by: number; delivery_deadline: number; acceptance_window: number;
   due_date: number; immediate: number; quote_signature: string; operator_address: string; nonce: number;
   tx_hash: string; signed_transaction: string; state: string; log_index: number | null;
@@ -2158,6 +2186,22 @@ function operatorAccountFor(keyText: string | undefined) {
   if (!keyText || !/^(0x)?[0-9a-fA-F]{64}$/.test(keyText)) return null;
   const key = (keyText.startsWith("0x") ? keyText : `0x${keyText}`) as `0x${string}`;
   return privateKeyToAccount(key);
+}
+
+/**
+ * Resolve a narrowly scoped autonomous signer from the live on-chain grant.
+ * The relayer secret is preferred, but existing service operator secrets may
+ * also be used when their derived address is exactly the debtor's active
+ * operator. This never treats a wallet's owner mapping as the authority.
+ */
+function autonomousOperatorForBusiness(env: Env, business: readonly unknown[]) {
+  const granted = String(business[6]).toLowerCase();
+  const candidates = [env.RELAYER_PRIVATE_KEY, env.SERVICE_A_PRIVATE_KEY, env.SERVICE_B_PRIVATE_KEY, env.SERVICE_C_PRIVATE_KEY];
+  for (const key of candidates) {
+    const account = operatorAccountFor(key);
+    if (account && account.address.toLowerCase() === granted) return account;
+  }
+  return null;
 }
 
 async function signedAutonomousTerms(env: Env, providerBusinessId: number, payer: string, serviceId: string,
@@ -2222,10 +2266,10 @@ async function autonomousCommitmentReceipt(env: Env, row: AutonomousIntentRow, o
 }
 
 async function prepareAutonomousCommitment(env: Env, db: D1Database, run: AutonomousRunRow, input: string,
-  service: typeof services[number], terms: { expiresAt: number; suppliers: string[]; maximumUnits: string; maximumCumulativeUnits?: string; minimumMarginBps: number }) {
+  service: typeof services[number], stageIndex: number, terms: { expiresAt: number; suppliers: string[]; maximumUnits: string; maximumCumulativeUnits?: string; minimumMarginBps: number }) {
   const debtorId = Number(run.business_id);
   const debtor = await readKernelTuple(env, "businesses", [BigInt(debtorId)]);
-  const operator = operatorAccountFor(env.RELAYER_PRIVATE_KEY);
+  const operator = autonomousOperatorForBusiness(env, debtor);
   const nowSeconds = Math.floor(Date.now() / 1000);
   if (!operator || String(debtor[6]).toLowerCase() !== operator.address.toLowerCase() || !Boolean(debtor[11]) || BigInt(debtor[7] as bigint) <= BigInt(nowSeconds)) {
     await recordAutonomousException(db, run.order_id, "owner_operator_authority_unconfigured", { businessId: run.business_id });
@@ -2256,17 +2300,18 @@ async function prepareAutonomousCommitment(env: Env, db: D1Database, run: Autono
     return null;
   }
   const inputHash = keccak256(stringToHex(input));
-  const purchaseId = keccak256(stringToHex(`MERCERY_AUTONOMOUS:${env.CHAIN_ID}:${env.KERNEL_ADDRESS?.toLowerCase()}:${run.order_id}:${service.id}:${inputHash}`));
-  const existing = await db.prepare("SELECT * FROM commercial_commitment_intents WHERE order_id=?").bind(run.order_id).first<AutonomousIntentRow>();
+  const purchaseId = keccak256(stringToHex(`MERCERY_AUTONOMOUS:${env.CHAIN_ID}:${env.KERNEL_ADDRESS?.toLowerCase()}:${run.order_id}:${stageIndex}:${service.id}:${inputHash}`));
+  const existing = await db.prepare("SELECT * FROM commercial_commitment_intents_v2 WHERE order_id=? AND stage_index=?")
+    .bind(run.order_id, stageIndex).first<AutonomousIntentRow>();
   if (existing) {
     const checked = await autonomousCommitmentReceipt(env, existing, String(debtor[0]));
     if (checked.status === "confirmed") {
-      await db.prepare("UPDATE commercial_commitment_intents SET state='confirmed',log_index=?,updated_at=? WHERE order_id=?")
-        .bind(checked.logIndex, now(), run.order_id).run();
-      await db.prepare(`INSERT INTO commercial_tick_proofs(chain_id,kernel,order_id,purchase_id,commitment_tx_hash,commitment_log_index,created_at,updated_at)
-        VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(order_id) DO UPDATE SET purchase_id=excluded.purchase_id,commitment_tx_hash=excluded.commitment_tx_hash,
+      await db.prepare("UPDATE commercial_commitment_intents_v2 SET state='confirmed',log_index=?,updated_at=? WHERE order_id=? AND stage_index=?")
+        .bind(checked.logIndex, now(), run.order_id, stageIndex).run();
+      await db.prepare(`INSERT INTO commercial_tick_proofs_v2(chain_id,kernel,order_id,stage_index,purchase_id,commitment_tx_hash,commitment_log_index,created_at,updated_at)
+        VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(order_id,stage_index) DO UPDATE SET purchase_id=excluded.purchase_id,commitment_tx_hash=excluded.commitment_tx_hash,
           commitment_log_index=excluded.commitment_log_index,updated_at=excluded.updated_at`)
-        .bind(Number(env.CHAIN_ID), env.KERNEL_ADDRESS!.toLowerCase(), run.order_id, existing.purchase_id, existing.tx_hash, checked.logIndex, now(), now()).run();
+        .bind(Number(env.CHAIN_ID), env.KERNEL_ADDRESS!.toLowerCase(), run.order_id, stageIndex, existing.purchase_id, existing.tx_hash, checked.logIndex, now(), now()).run();
       return existing;
     }
     if (checked.status === "pending" || checked.status === "reorged") {
@@ -2299,7 +2344,9 @@ async function prepareAutonomousCommitment(env: Env, db: D1Database, run: Autono
       { rules: decision.rules, availableCash: decision.outcome.availableCashBefore.atomicUnits.toString(), amount: amount.toString() });
     return null;
   }
-  const acceptBy = BigInt(nowSeconds + 300); const deliveryDeadline = BigInt(nowSeconds + 1800); const acceptanceWindow = 900n; const dueDate = BigInt(nowSeconds + 86400);
+  // The ten-minute trigger is a lower bound, not a delivery deadline. Leave
+  // enough time for supplier consent, one retry and canonical confirmation.
+  const acceptBy = BigInt(nowSeconds + 1800); const deliveryDeadline = BigInt(nowSeconds + 5400); const acceptanceWindow = 1800n; const dueDate = BigInt(nowSeconds + 86400);
   const quote = await signedAutonomousTerms(env, service.businessId, String(debtor[0]), service.id, inputHash, amount, deliveryDeadline, acceptanceWindow,
     keccak256(stringToHex(`${purchaseId}:quote`)), providerKey!);
   const data = encodeFunctionData({ abi: serviceKernelAbi, functionName: "commitPurchaseV2", args: [purchaseId, BigInt(debtorId), BigInt(service.businessId), amount,
@@ -2313,36 +2360,42 @@ async function prepareAutonomousCommitment(env: Env, db: D1Database, run: Autono
   const signed = await operator.signTransaction({ chainId: Number(env.CHAIN_ID), nonce: Number(nonce), gas: estimated + estimated / 5n + 10_000n,
     gasPrice: BigInt(gasPriceHex), to: env.KERNEL_ADDRESS as `0x${string}`, value: 0n, data, type: "legacy" });
   const txHash = keccak256(signed).toLowerCase(); const timestamp = now();
-  await db.prepare(`INSERT INTO commercial_commitment_intents(order_id,purchase_id,business_id,supplier_business_id,service_id,input_hash,amount_units,
+  await db.prepare(`INSERT INTO commercial_commitment_intents_v2(order_id,stage_index,purchase_id,business_id,supplier_business_id,service_id,input_hash,amount_units,
     accept_by,delivery_deadline,acceptance_window,due_date,immediate,quote_signature,operator_address,nonce,tx_hash,signed_transaction,state,created_at,updated_at)
-    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'prepared',?,?)`)
-    .bind(run.order_id, purchaseId, run.business_id, String(service.businessId), service.id, inputHash, amount.toString(), Number(acceptBy), Number(deliveryDeadline), Number(acceptanceWindow), Number(dueDate), 0,
+    VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'prepared',?,?)`)
+    .bind(run.order_id, stageIndex, purchaseId, run.business_id, String(service.businessId), service.id, inputHash, amount.toString(), Number(acceptBy), Number(deliveryDeadline), Number(acceptanceWindow), Number(dueDate), 0,
       quote.signature, operator.address.toLowerCase(), Number(nonce), txHash, signed, timestamp, timestamp).run();
   try { await rpc<string>(env, "eth_sendRawTransaction", [signed]); } catch { /* the persisted bytes are the recovery source */ }
-  const persisted = await db.prepare("SELECT * FROM commercial_commitment_intents WHERE order_id=?").bind(run.order_id).first<AutonomousIntentRow>();
+  const persisted = await db.prepare("SELECT * FROM commercial_commitment_intents_v2 WHERE order_id=? AND stage_index=?")
+    .bind(run.order_id, stageIndex).first<AutonomousIntentRow>();
   if (persisted) {
     const checked = await autonomousCommitmentReceipt(env, persisted, String(debtor[0]));
     if (checked.status === "confirmed") {
-      await db.prepare("UPDATE commercial_commitment_intents SET state='confirmed',log_index=?,updated_at=? WHERE order_id=?")
-        .bind(checked.logIndex, now(), run.order_id).run();
-      await db.prepare(`INSERT INTO commercial_tick_proofs(chain_id,kernel,order_id,purchase_id,commitment_tx_hash,commitment_log_index,created_at,updated_at)
-        VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(order_id) DO UPDATE SET purchase_id=excluded.purchase_id,commitment_tx_hash=excluded.commitment_tx_hash,
+      await db.prepare("UPDATE commercial_commitment_intents_v2 SET state='confirmed',log_index=?,updated_at=? WHERE order_id=? AND stage_index=?")
+        .bind(checked.logIndex, now(), run.order_id, stageIndex).run();
+      await db.prepare(`INSERT INTO commercial_tick_proofs_v2(chain_id,kernel,order_id,stage_index,purchase_id,commitment_tx_hash,commitment_log_index,created_at,updated_at)
+        VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(order_id,stage_index) DO UPDATE SET purchase_id=excluded.purchase_id,commitment_tx_hash=excluded.commitment_tx_hash,
           commitment_log_index=excluded.commitment_log_index,updated_at=excluded.updated_at`)
-        .bind(Number(env.CHAIN_ID), env.KERNEL_ADDRESS!.toLowerCase(), run.order_id, purchaseId, txHash, checked.logIndex, now(), now()).run();
+        .bind(Number(env.CHAIN_ID), env.KERNEL_ADDRESS!.toLowerCase(), run.order_id, stageIndex, purchaseId, txHash, checked.logIndex, now(), now()).run();
     }
   }
   return persisted ?? null;
 }
 
 async function advanceAutonomousCommercialRuns(env: Env) {
-  if (!env.RELAYER_PRIVATE_KEY || !env.KERNEL_ADDRESS) return [];
+  if (!env.KERNEL_ADDRESS) return [];
   const db = requireDb(env); const timestamp = Math.floor(Date.now() / 1000);
-  const rows = await db.prepare(`SELECT r.order_id,r.business_id,r.state_json,r.revision FROM commercial_runs r
+  const rows = await db.prepare(`SELECT r.order_id FROM commercial_runs r
     JOIN commercial_enrollments e ON e.order_id=r.order_id
-    WHERE r.next_run<=? AND r.lease_until<=? AND NOT EXISTS(SELECT 1 FROM commercial_tick_proofs p WHERE p.order_id=r.order_id AND p.kernel=?)
-    ORDER BY r.next_run,r.order_id LIMIT 10`).bind(timestamp, timestamp, env.KERNEL_ADDRESS.toLowerCase()).all<AutonomousRunRow>();
+    WHERE r.next_run<=? AND r.lease_until<=?
+    ORDER BY r.next_run,r.order_id LIMIT 10`).bind(timestamp, timestamp).all<{ order_id: string }>();
   const outcomes: { orderId: string; status: string }[] = [];
-  for (const run of rows.results) {
+  for (const candidate of rows.results) {
+    const lease = crypto.randomUUID();
+    const run = await db.prepare(`UPDATE commercial_runs SET lease_token=?, lease_until=?
+      WHERE order_id=? AND next_run<=? AND lease_until<=? RETURNING order_id,business_id,state_json,revision`)
+      .bind(lease, timestamp + 120, candidate.order_id, timestamp, timestamp).first<AutonomousRunRow>();
+    if (!run) { outcomes.push({ orderId: candidate.order_id, status: "busy" }); continue; }
     try {
       const state = JSON.parse(run.state_json) as { input: string; results: { artifact: string; settledCost: string }[]; blocked?: string };
       if (state.blocked || state.results.length >= autonomousStages.length) { outcomes.push({ orderId: run.order_id, status: "idle" }); continue; }
@@ -2352,11 +2405,14 @@ async function advanceAutonomousCommercialRuns(env: Env) {
       const input = state.results.at(-1)?.artifact ?? state.input;
       const service = services.find(item => item.id === autonomousStages[state.results.length]);
       if (!service) continue;
-      const result = await prepareAutonomousCommitment(env, db, run, input, service, terms);
+      const result = await prepareAutonomousCommitment(env, db, run, input, service, state.results.length, terms);
       outcomes.push({ orderId: run.order_id, status: result ? "prepared_or_reconciled" : "escalated_or_waiting" });
     } catch (error) {
       await recordAutonomousException(db, run.order_id, "autonomous_tick_failed", { message: error instanceof Error ? error.message.slice(0, 120) : "unknown" });
       outcomes.push({ orderId: run.order_id, status: "retry" });
+    } finally {
+      await db.prepare(`UPDATE commercial_runs SET lease_token=NULL,lease_until=0,next_run=? WHERE order_id=? AND lease_token=?`)
+        .bind(timestamp + 60, run.order_id, lease).run();
     }
   }
   return outcomes;
@@ -2382,18 +2438,18 @@ async function runAutonomousSupplierPurchase(db: D1Database, env: Env, debtorOwn
 async function reconcileScheduledCommercialRuns(env: Env) {
   const db = requireDb(env); const kernel = env.KERNEL_ADDRESS?.toLowerCase();
   if (!kernel) return [];
-  const rows = await db.prepare(`SELECT r.order_id,r.business_id,p.purchase_id,p.commitment_tx_hash,p.commitment_log_index,
+    const rows = await db.prepare(`SELECT r.order_id,r.business_id,p.stage_index,p.purchase_id,p.commitment_tx_hash,p.commitment_log_index,
       p.acceptance_tx_hash,p.acceptance_log_index,e.owner_address
-    FROM commercial_runs r JOIN commercial_tick_proofs p ON p.order_id=r.order_id
+    FROM commercial_runs r JOIN commercial_tick_proofs_v2 p ON p.order_id=r.order_id
       JOIN commercial_enrollments e ON e.order_id=r.order_id
     WHERE r.next_run<=? AND r.lease_until<=? AND p.chain_id=? AND p.kernel=?
     ORDER BY r.next_run,r.order_id LIMIT 10`).bind(Math.floor(Date.now() / 1000), Math.floor(Date.now() / 1000), Number(env.CHAIN_ID), kernel).all<{
-      order_id: string; business_id: string; purchase_id: string; commitment_tx_hash: string; commitment_log_index: number;
+      order_id: string; business_id: string; stage_index: number; purchase_id: string; commitment_tx_hash: string; commitment_log_index: number;
       acceptance_tx_hash: string | null; acceptance_log_index: number | null; owner_address: string;
     }>();
   const outcomes: { orderId: string; status: string }[] = [];
   for (const row of rows.results) {
-    const proof: TickProof = { purchaseId: row.purchase_id, commitment: { txHash: row.commitment_tx_hash, logIndex: row.commitment_log_index },
+    const proof: TickProof = { purchaseId: row.purchase_id, stageIndex: row.stage_index, commitment: { txHash: row.commitment_tx_hash, logIndex: row.commitment_log_index },
       ...(row.acceptance_tx_hash && row.acceptance_log_index !== null ? { acceptance: { txHash: row.acceptance_tx_hash, logIndex: row.acceptance_log_index } } : {}) };
     try {
       const driver = commercialDriverFor(env, db, Number(row.business_id), row.owner_address, proof, { allowBroadcast: true, internal: true });

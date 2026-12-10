@@ -1,4 +1,4 @@
-name: Publish MERCERY packages
+name: Publish Mercery packages
 
 on:
   workflow_dispatch:
@@ -20,11 +20,22 @@ jobs:
           version: 11.25.0
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
           registry-url: https://registry.npmjs.org
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @mercery/protocol build
       - run: pnpm --filter @mercery/sdk build
-      - run: pnpm --filter @mercery/protocol publish --access public --provenance --no-git-checks
-      - run: pnpm --filter @mercery/sdk publish --access public --provenance --no-git-checks
+      # npm 11 on Node 24 is used for trusted publishing. Pack first so the
+      # SDK's workspace dependency is rewritten to the released protocol version.
+      - name: Pack release artifacts
+        run: |
+          mkdir -p "$RUNNER_TEMP/mercery-pack"
+          pnpm --filter @mercery/protocol pack --pack-destination "$RUNNER_TEMP/mercery-pack"
+          pnpm --filter @mercery/sdk pack --pack-destination "$RUNNER_TEMP/mercery-pack"
+          npm pack --dry-run "$RUNNER_TEMP/mercery-pack/mercery-protocol-"*.tgz
+          npm pack --dry-run "$RUNNER_TEMP/mercery-pack/mercery-sdk-"*.tgz
+      - name: Publish protocol with npm trusted publishing
+        run: npm publish "$RUNNER_TEMP/mercery-pack/mercery-protocol-"*.tgz --access public --provenance --ignore-scripts
+      - name: Publish SDK with npm trusted publishing
+        run: npm publish "$RUNNER_TEMP/mercery-pack/mercery-sdk-"*.tgz --access public --provenance --ignore-scripts

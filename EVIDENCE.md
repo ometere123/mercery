@@ -142,7 +142,7 @@ The existing Cloudflare Worker `mercery-api` and D1 database `mercery` are prese
 
 Most recent local verification:
 - Foundry: 44 passed, 0 failed, 0 skipped: 22 kernel regressions, 9 adversarial clearing tests, 8 release-gate regressions, 4 customer-cancellation tests, and one Aevum token fork test. Fuzz and randomized obligation graphs each ran 256 cases.
-- API: 31 passed, 0 failed in the latest full serial Worker/D1 run, including external service registry, provider-delivery, purchase recovery, commercial checkpoint, and remote MCP coverage.
+- API: 33 passed, 0 failed in the latest full serial Worker/D1 run, including external service registry, provider-delivery, purchase recovery, stage-scoped autonomous intent/proof coverage, commercial checkpoint, and remote MCP coverage.
 - Next.js optimized production build: passed.
 - API TypeScript check: passed.
 - Playwright workspace suite: passed at 320, 390, 768, 1024, 1280 and 1440 px. Wallet/provider transaction behavior is mocked in these tests.
@@ -174,6 +174,13 @@ The latest `mercery-api` upload is recorded in `evidence/worker-mcp-deployment-2
 An independent HTTP check negotiated MCP `2025-11-25`, returned the `mercery-remote` server identity, listed 12 tools, and confirmed public transaction/artifact/clearing verification plus authenticated tenant-scoped reads. No transaction signing or unrestricted financial write tool is exposed.
 
 The public package preparation was independently checked with `pnpm pack`: `@mercery/protocol@0.2.0` and `@mercery/sdk@0.2.0` contain only `dist/`, declarations, source maps, README, changelog, license, and package metadata. A clean temporary npm project installed both tarballs without a workspace symlink and imported `Mercery` with chain ID 44005. npm publication is intentionally not represented as completed because the build environment is unauthenticated to the authorized npm account.
+The exact pack inspection, tarball checksums, independent consumer result, and authentication limitation are recorded in `evidence/npm-pack-2026-12-10.json`.
+
+## Autonomous scheduler production evidence
+
+The current `mercery-api` deployment is `83c0e821-052c-48cf-9983-d4c151e85307`, version `97778a85-ffbc-4fe9-afa5-4c85c8467a84`, with 100% traffic and bundle SHA-256 `06fe784458b6611e0e16710d2d761ba9aeafd4cee4d53c2b96a94d81997caa85` (695,057 bytes). The production Cron Trigger is attached with `*/10 * * * *`; its first observed D1 heartbeat was scheduled for `2026-12-10T23:40:48Z`, completed at `2026-12-10T23:40:51Z`, recorded 3,721 ms wall-clock runtime, status `ok`, and zero advanced/reconciled runs. This is genuine scheduler evidence, not evidence of a financial transaction.
+
+The Worker now uses stage-scoped `commercial_commitment_intents_v2` and `commercial_tick_proofs_v2` records, leases commercial runs before ticking, persists signed commitment bytes before broadcasting, and widens deadlines for the ten-minute scheduler interval. It selects one of the existing runtime keys only when its derived address exactly matches the live debtor-side operator grant. The provisioned relayer key did not match any active debtor grant and remains outside Worker secrets; no autonomous payment was fabricated. The exact deployment, D1, trigger, operator-preflight, and heartbeat record is `evidence/worker-autonomous-cron-2026-12-10.json`.
 
 ## Final frontend production alignment
 

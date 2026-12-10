@@ -179,3 +179,36 @@ test("reconciled driver refuses substituted commitments and suppresses delivery 
   await driver.advance(run, intent, "input", { now: 10, reconcileOnly: false });
   assert.equal(sends, 1);
 });
+
+test("stage-scoped intent and proof migrations permit one durable identity per dependency", async () => {
+  const sql = new DatabaseSync(":memory:");
+  sql.exec(readFileSync(new URL("../../../migrations/0014_autonomous_commitments.sql", import.meta.url), "utf8"));
+  sql.exec(readFileSync(new URL("../../../migrations/0013_commercial_checkpoints.sql", import.meta.url), "utf8"));
+  sql.exec(`INSERT INTO commercial_commitment_intents(order_id,purchase_id,business_id,supplier_business_id,service_id,input_hash,amount_units,
+    accept_by,delivery_deadline,acceptance_window,due_date,immediate,quote_signature,operator_address,nonce,tx_hash,signed_transaction,state,created_at,updated_at)
+    VALUES('order','0x${"01".repeat(32)}','1','2','normalize-csv','0x${"02".repeat(32)}','10',100,200,30,300,0,'sig','0x${"03".repeat(20)}',1,'0x${"04".repeat(32)}','0xsigned','confirmed','now','now')`);
+  sql.exec(readFileSync(new URL("../../../migrations/0015_autonomous_stage_intents.sql", import.meta.url), "utf8"));
+  sql.exec(`INSERT INTO commercial_commitment_intents_v2(order_id,stage_index,purchase_id,business_id,supplier_business_id,service_id,input_hash,amount_units,
+    accept_by,delivery_deadline,acceptance_window,due_date,immediate,quote_signature,operator_address,nonce,tx_hash,signed_transaction,state,created_at,updated_at)
+    VALUES('order',1,'0x${"05".repeat(32)}','1','3','operating-report','0x${"06".repeat(32)}','20',100,200,30,300,0,'sig2','0x${"03".repeat(20)}',2,'0x${"07".repeat(32)}','0xsigned2','prepared','now','now')`);
+  const rows = sql.prepare("SELECT order_id,stage_index,purchase_id FROM commercial_commitment_intents_v2 WHERE order_id='order' ORDER BY stage_index").all().map(row => ({ ...row }));
+  assert.deepEqual(rows, [
+    { order_id: "order", stage_index: 0, purchase_id: `0x${"01".repeat(32)}` },
+    { order_id: "order", stage_index: 1, purchase_id: `0x${"05".repeat(32)}` }
+  ]);
+  assert.throws(() => sql.exec(`INSERT INTO commercial_commitment_intents_v2(order_id,stage_index,purchase_id,business_id,supplier_business_id,service_id,input_hash,amount_units,
+    accept_by,delivery_deadline,acceptance_window,due_date,immediate,quote_signature,operator_address,nonce,tx_hash,signed_transaction,state,created_at,updated_at)
+    VALUES('order',1,'0x${"08".repeat(32)}','1','3','operating-report','0x${"09".repeat(32)}','20',100,200,30,300,0,'sig3','0x${"03".repeat(20)}',3,'0x${"0a".repeat(32)}','0xsigned3','prepared','now','now')`));
+  sql.close();
+});
+
+test("proof parser accepts bounded stage indexes and rejects an out-of-range stage", async () => {
+  const compiled = buildSync({
+    entryPoints: [new URL("../src/commercial-driver.ts", import.meta.url).pathname],
+    bundle: true, platform: "node", format: "esm", write: false
+  }).outputFiles[0].text;
+  const { parseTickProof } = await import("data:text/javascript;base64," + Buffer.from(compiled).toString("base64"));
+  const base = { purchaseId: "0x" + "11".repeat(32), commitment: { txHash: "0x" + "12".repeat(32), logIndex: 0 } };
+  assert.equal(parseTickProof({ ...base, stageIndex: 2 }).stageIndex, 2);
+  assert.throws(() => parseTickProof({ ...base, stageIndex: 3 }), /invalid_commercial_purchase_proof/);
+});

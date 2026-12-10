@@ -1,0 +1,66 @@
+{
+  "checkedAt": "2026-12-10T23:50:20Z",
+  "worker": {
+    "name": "mercery-api",
+    "accountId": "ee6e81060aab737063fa178982e86d4f",
+    "deploymentId": "83c0e821-052c-48cf-9983-d4c151e85307",
+    "versionId": "97778a85-ffbc-4fe9-afa5-4c85c8467a84",
+    "trafficPercentage": 100,
+    "scriptTag": "0c9dcae300ef441c96157bd5be9b3463",
+    "bundleBytes": 695057,
+    "bundleSha256": "06fe784458b6611e0e16710d2d761ba9aeafd4cee4d53c2b96a94d81997caa85",
+    "healthUrl": "https://mercery-api.delealufejoel.workers.dev/v1/health",
+    "healthStatus": 200,
+    "mcpUrl": "https://mercery-api.delealufejoel.workers.dev/mcp",
+    "mcpGetStatus": 405,
+    "mcpGetExpected": "streamable_http_post_required"
+  },
+  "network": {
+    "chainId": 44005,
+    "rpcUrl": "https://rpc-test.qday.info",
+    "tokenAddress": "0x456569838f1d43009A91ebA4263147Afd7233483",
+    "kernelAddress": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+    "tokenDecimals": 6,
+    "d1": {
+      "name": "mercery",
+      "id": "5375e789-0ce8-49b3-8c04-1adbe15bef06",
+      "migrations": ["0015_autonomous_stage_intents.sql", "0016_scheduler_heartbeats.sql"]
+    }
+  },
+  "cron": {
+    "expression": "*/10 * * * *",
+    "productionAttached": true,
+    "configuredAt": "2026-12-10T23:20:21.625166Z",
+    "firstObservedHeartbeat": {
+      "id": "fa67ce55-e803-4f32-af6f-b3a5cb983dc6",
+      "scheduledAt": "2026-12-10T23:40:48Z",
+      "startedAt": "2026-12-10T23:40:48Z",
+      "finishedAt": "2026-12-10T23:40:51Z",
+      "runtimeMs": 3721,
+      "status": "ok",
+      "advancedCount": 0,
+      "reconciledCount": 0,
+      "errorCode": null
+    },
+    "evidenceSource": "D1 scheduler_heartbeats read through the Cloudflare D1 API",
+    "cpuTelemetry": "not_claimed; account-level Worker logs and traces are disabled",
+    "runtimeTelemetry": "wall_clock_runtime_ms_recorded_by_the_scheduled_handler"
+  },
+  "operatorPreflight": {
+    "authorityCheck": "live on-chain business operator slots were inspected; businessOfOwner alone was not used as the authority test",
+    "activeGrants": [
+      { "businessId": 1, "operator": "0x5fD42e4AD10D9A4D684C7460378FEB03f8E6C7bB", "perPurchaseUnits": "200000", "perExposureUnits": "200000", "epoch": 2, "active": true },
+      { "businessId": 2, "operator": "0x04AcC1dfa7c76A46B752b9c8DFd2903D3c8F9b6C", "perPurchaseUnits": "200000", "perExposureUnits": "200000", "epoch": 2, "active": true },
+      { "businessId": 3, "operator": "0x4A23964Fa6A6164fe97Dd2002a694bf43A9204c1", "perPurchaseUnits": "200000", "perExposureUnits": "200000", "epoch": 2, "active": true }
+    ],
+    "runtimeSelection": "RELAYER_PRIVATE_KEY is tried first, then existing service operator secrets; a key is usable only when its derived address exactly equals the live debtor operator grant",
+    "relayerRuntimeSecret": "not_configured; the provisioned relayer address does not match an active debtor operator grant",
+    "fundingAction": "no transfer performed; existing operator wallets have native gas and autonomous procurement spends from the authorized enterprise vault, not from a Worker-custodied token balance"
+  },
+  "autonomousFinancialExecution": {
+    "transactionClaim": false,
+    "reason": "no owner-authorized production commercial run was queued during the observed heartbeat; no transaction was fabricated",
+    "stageIdentity": "commercial_commitment_intents_v2 is keyed by order_id and stage_index; commercial_tick_proofs_v2 preserves one proof per dependency stage",
+    "recovery": "signed transaction bytes and submission intent are persisted before broadcast; recovery reuses the same purchase identity and bytes"
+  }
+}

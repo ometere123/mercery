@@ -1,0 +1,24 @@
+{
+  "checkedAt": "2026-12-10T23:52:00Z",
+  "registryPublication": false,
+  "registryPublicationReason": "npm whoami returned ENEEDAUTH because the selected build environment exposes no NPM_TOKEN or npm login",
+  "packages": [
+    {
+      "name": "@mercery/protocol",
+      "version": "0.2.0",
+      "tarball": "mercery-protocol-0.2.0.tgz",
+      "sha256": "db7008b049019f81d60d6ed3d32c94944c6b6c6c6cca2c123e83b3aed3b054a0",
+      "bytes": 9844
+    },
+    {
+      "name": "@mercery/sdk",
+      "version": "0.2.0",
+      "tarball": "mercery-sdk-0.2.0.tgz",
+      "sha256": "922c6181594baa751d1c0d622e56076267e9b6eecfe55c99f03ca39a9d289d95",
+      "bytes": 13038
+    }
+  ],
+  "contents": "dist JavaScript, TypeScript declarations and maps, README, CHANGELOG, LICENSE, and package metadata only",
+  "consumerVerification": "Both tarballs installed in a temporary project without a workspace symlink; Mercery and the Aevum chain export loaded successfully with chain id 44005",
+  "workflow": "The GitHub release workflow uses Node 24/npm trusted publishing, packs protocol before SDK, runs npm pack dry-runs, and publishes with provenance when authorized"
+}
