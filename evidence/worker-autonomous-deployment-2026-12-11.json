@@ -1,0 +1,59 @@
+{
+  "checkedAt": "2026-12-11T00:27:25Z",
+  "worker": {
+    "name": "mercery-api",
+    "accountId": "ee6e81060aab737063fa178982e86d4f",
+    "deploymentId": "f4b6e360-36e2-49ec-89ec-9ba4c343b424",
+    "versionId": "30d431f0-f0e0-4920-bea0-1edf1f7bdcc0",
+    "scriptTag": "0c9dcae300ef441c96157bd5be9b3463",
+    "trafficPercentage": 100,
+    "sourceCommit": "f01dab7e064a944e5d2761720ff5828aff7641ec",
+    "bundleBytes": 698207,
+    "bundleSha256": "7376a7106106182fd775a6ed495386202f7a4ad814ba543444be2bd8a18763f7",
+    "healthUrl": "https://mercery-api.delealufejoel.workers.dev/v1/health",
+    "healthStatus": 200,
+    "mcpUrl": "https://mercery-api.delealufejoel.workers.dev/mcp",
+    "mcpGetStatus": 405,
+    "mcpGetExpected": "streamable_http_post_required"
+  },
+  "network": {
+    "chainId": 44005,
+    "rpcUrl": "https://rpc-test.qday.info",
+    "tokenAddress": "0x456569838f1d43009A91ebA4263147Afd7233483",
+    "kernelAddress": "0xABA1d5Dd4D2753e1F91172d8F0551e9eA987CBA2",
+    "tokenDecimals": 6,
+    "d1": {
+      "name": "mercery",
+      "id": "5375e789-0ce8-49b3-8c04-1adbe15bef06",
+      "migration": "0017_operator_nonce_reservations.sql",
+      "migrationApplied": true
+    }
+  },
+  "cron": {
+    "expression": "*/10 * * * *",
+    "productionAttached": true,
+    "recentHeartbeats": [
+      { "scheduledAt": "2026-12-11T00:20:48Z", "finishedAt": "2026-12-11T00:20:53Z", "runtimeMs": 4820, "status": "ok", "advancedCount": 0, "reconciledCount": 0 },
+      { "scheduledAt": "2026-12-11T00:10:48Z", "finishedAt": "2026-12-11T00:10:53Z", "runtimeMs": 5638, "status": "ok", "advancedCount": 0, "reconciledCount": 0 },
+      { "scheduledAt": "2026-12-11T00:00:48Z", "finishedAt": "2026-12-11T00:00:53Z", "runtimeMs": 5487, "status": "ok", "advancedCount": 0, "reconciledCount": 0 }
+    ],
+    "evidenceSource": "Cloudflare D1 scheduler_heartbeats read through the D1 API",
+    "cpuTelemetry": "not_claimed; account-level Worker logs and traces are disabled",
+    "runtimeTelemetry": "wall_clock_runtime_ms_recorded_by_the_scheduled_handler"
+  },
+  "autonomousStateAtCheck": {
+    "schedulerHeartbeatCount": 5,
+    "commercialRunCount": 0,
+    "commitmentIntentCount": 0,
+    "stageProofCount": 0,
+    "nonceReservationCount": 0,
+    "transactionClaim": false,
+    "reason": "The deployed handoff and nonce fixes are verified, but no owner-authorized production commercial run was seeded. No transaction or commercial activity is claimed."
+  },
+  "changes": [
+    "confirmed commitment proofs can force bounded reconciliation before next_run backoff",
+    "all Worker transaction-producing paths reserve an operator-scoped nonce before signing",
+    "treasury, reserve, expenditure, liability, and cumulative-policy values fail closed when unverified",
+    "the flagship plan treats operating-report as internal work and limits external normalization plus assurance commitments to 70000 tUSD8 base units against 120000 tUSD8 revenue"
+  ]
+}
