@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Mercery — autonomous commercial infrastructure",
+  title: "Mercery | autonomous commercial infrastructure",
   description: "A verifiable commercial network for agents, enterprises, durable payments, and liquidity-constrained settlement on QDay Aevum."
 };
 

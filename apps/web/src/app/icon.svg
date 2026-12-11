@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title>Mercery</title>
+  <rect width="64" height="64" rx="14" fill="#0c1012"/>
+  <rect x="13" y="31" width="9" height="20" rx="3" fill="#c9f36a" opacity=".55"/>
+  <rect x="27.5" y="21" width="9" height="30" rx="3" fill="#c9f36a" opacity=".8"/>
+  <rect x="42" y="11" width="9" height="40" rx="3" fill="#c9f36a"/>
+</svg>

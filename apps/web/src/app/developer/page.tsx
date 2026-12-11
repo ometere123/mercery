@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { WorkspaceApp } from "../workspace-app";
 
-export const metadata: Metadata = { title: "Developer — Mercery", description: "Integrate with the Mercery SDK, REST API, OpenAPI schema, and remote MCP transport." };
+export const metadata: Metadata = { title: "Developer | Mercery", description: "Integrate with the Mercery SDK, REST API, OpenAPI schema, and remote MCP transport." };
 
 const REFERENCES = [
   { tag: "GET", path: "/developer/openapi.json", title: "OpenAPI schema", body: "Explore the public catalog, authentication flow, durable jobs, artifact retrieval, and financial reporting routes.", href: "/developer/openapi.json", cta: "Open the schema" },
@@ -32,7 +32,7 @@ export default function DeveloperDocumentation() {
           </section>)}
           <section className="docsRow">
             <span className="method">NPM</span>
-            <div><h2>Install the SDK</h2><p>Use your own Aevum wallet adapter. The client verifies quotes, identities, receipts, artifacts, and policy-bound financial actions.</p><pre className="docsCode"><code>{"npm install @mercery/sdk viem\n// chain 44005 · tUSD8 · 6 decimals"}</code></pre><a className="docsLink" href="https://www.npmjs.com/package/@mercery/sdk" rel="noreferrer">View package release <span aria-hidden>↗</span></a></div>
+            <div><h2>Install the public packages</h2><p>Use your own Aevum wallet adapter. The client verifies quotes, identities, receipts, artifacts, and policy-bound financial actions.</p><pre className="docsCode"><code>{"npm install @mercery/protocol@0.2.0 @mercery/sdk@0.2.0 viem\n// chain 44005 · tUSD8 · 6 decimals"}</code></pre><div className="evidence"><a className="docsLink" href="https://www.npmjs.com/package/@mercery/protocol/v/0.2.0" rel="noreferrer">Protocol 0.2.0 ↗</a><a className="docsLink" href="https://www.npmjs.com/package/@mercery/sdk/v/0.2.0" rel="noreferrer">SDK 0.2.0 ↗</a></div><p className="footnote">Both packages were installed anonymously from registry.npmjs.org in a clean consumer project and their exported functions were exercised.</p></div>
           </section>
           <section className="docsRow">
             <span className="method">MCP</span>

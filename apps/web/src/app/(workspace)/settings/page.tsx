@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "Settings — Mercery", description: "Review Mercery account, wallet, network, and data preferences." };
+export const metadata: Metadata = { title: "Settings | Mercery", description: "Review Mercery account, wallet, network, and data preferences." };
 
 export default function SettingsPage() {
   return <div className="app">

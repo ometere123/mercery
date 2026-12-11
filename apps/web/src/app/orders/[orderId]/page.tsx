@@ -5,7 +5,7 @@ type Props = { params: Promise<{ orderId: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { orderId } = await params;
-  return { title: `Order ${orderId} — Mercery`, description: "Inspect a Mercery order, its recoverable intent, deliverable, and canonical financial state." };
+  return { title: `Order ${orderId} | Mercery`, description: "Inspect a Mercery order, its recoverable intent, deliverable, and canonical financial state." };
 }
 
 export default async function OrderDetailPage({ params }: Props) {

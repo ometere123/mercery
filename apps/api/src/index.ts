@@ -1790,21 +1790,21 @@ async function submitSupplierDelivery(db: D1Database, env: Env, jobId: string, p
   if (!attempt) {
     const kernel = env.KERNEL_ADDRESS!.toLowerCase() as `0x${string}`;
     const data = encodeFunctionData({ abi: serviceKernelAbi, functionName: "deliverPurchase", args: [purchase.purchaseId as `0x${string}`, deliveryHash] });
-    let nonceHex: string; let gasPriceHex: string; let gasHex: string;
-    try { [nonceHex, gasPriceHex, gasHex] = await Promise.all([rpc<string>(env, "eth_getTransactionCount", [account.address, "pending"]),
+    let nonce: number; let gasPriceHex: string; let gasHex: string;
+    try { [nonce, gasPriceHex, gasHex] = await Promise.all([reserveOperatorNonce(env, db, account.address),
       rpc<string>(env, "eth_gasPrice", []), rpc<string>(env, "eth_estimateGas", [{ from: account.address, to: kernel, data, value: "0x0" }])]); }
     catch { return { status: "operator_gas_or_rpc_unavailable" as const };
     }
-    const nonce = BigInt(nonceHex); const gasPrice = BigInt(gasPriceHex); const estimated = BigInt(gasHex); const gas = estimated + estimated / 5n + 10_000n;
-    const signed = await account.signTransaction({ chainId: Number(env.CHAIN_ID), nonce: Number(nonce), gas, gasPrice, to: kernel, value: 0n, data, type: "legacy" });
+    const gasPrice = BigInt(gasPriceHex); const estimated = BigInt(gasHex); const gas = estimated + estimated / 5n + 10_000n;
+    const signed = await account.signTransaction({ chainId: Number(env.CHAIN_ID), nonce, gas, gasPrice, to: kernel, value: 0n, data, type: "legacy" });
     const txHash = keccak256(signed).toLowerCase();
     const max = await db.prepare("SELECT COALESCE(MAX(attempt_number),0) AS n FROM supplier_delivery_attempts WHERE job_id=?").bind(jobId).first<{ n: number }>();
     const attemptNumber = Number(max?.n ?? 0) + 1; const attemptId = id(); const timestamp = now();
     await db.prepare(`INSERT INTO supplier_delivery_attempts(attempt_id,job_id,attempt_number,purchase_id,operator_address,delivery_hash,tx_hash,signed_transaction,nonce,status,created_at,updated_at)
       VALUES(?,?,?,?,?,?,?,?,?,'prepared',?,?)`).bind(attemptId, jobId, attemptNumber, purchase.purchaseId, account.address.toLowerCase(), deliveryHash.toLowerCase(),
-      txHash, signed, Number(nonce), timestamp, timestamp).run();
+      txHash, signed, nonce, timestamp, timestamp).run();
     attempt = { attempt_id: attemptId, attempt_number: attemptNumber, purchase_id: purchase.purchaseId, operator_address: account.address.toLowerCase(),
-      delivery_hash: deliveryHash.toLowerCase(), tx_hash: txHash, signed_transaction: signed, nonce: Number(nonce), status: "prepared" };
+      delivery_hash: deliveryHash.toLowerCase(), tx_hash: txHash, signed_transaction: signed, nonce, status: "prepared" };
   }
   try { const sent = await rpc<string>(env, "eth_sendRawTransaction", [attempt.signed_transaction]);
     if (sent.toLowerCase() !== attempt.tx_hash.toLowerCase()) return { status: "broadcast_hash_mismatch" as const };
@@ -2188,6 +2188,22 @@ function operatorAccountFor(keyText: string | undefined) {
   return privateKeyToAccount(key);
 }
 
+async function reserveOperatorNonce(env: Env, db: D1Database, operatorAddress: string): Promise<number> {
+  const pendingHex = await rpc<string>(env, "eth_getTransactionCount", [operatorAddress, "pending"]);
+  let candidate = BigInt(pendingHex);
+  for (let attempt = 0; attempt < 32; attempt++) {
+    const timestamp = now();
+    const reservationId = crypto.randomUUID();
+    const result = await db.prepare(`INSERT OR IGNORE INTO operator_nonce_reservations
+      (chain_id,operator_address,nonce,reservation_id,state,created_at,updated_at)
+      VALUES(?,?,?,?, 'reserved',?,?)`)
+      .bind(Number(env.CHAIN_ID), operatorAddress.toLowerCase(), Number(candidate), reservationId, timestamp, timestamp).run();
+    if (Number(result.meta.changes ?? 0) === 1) return Number(candidate);
+    candidate += 1n;
+  }
+  throw new ApiError(503, "operator_nonce_capacity_exhausted");
+}
+
 /**
  * Resolve a narrowly scoped autonomous signer from the live on-chain grant.
  * The relayer secret is preferred, but existing service operator secrets may
@@ -2327,17 +2343,21 @@ async function prepareAutonomousCommitment(env: Env, db: D1Database, run: Autono
   const enrollment = await db.prepare("SELECT terms_json FROM commercial_enrollments WHERE order_id=?").bind(run.order_id).first<{ terms_json: string }>();
   if (!enrollment) return null;
   const parsedTerms = terms;
+  if (typeof parsedTerms.maximumCumulativeUnits !== "string" || !/^[1-9][0-9]{0,17}$/.test(parsedTerms.maximumCumulativeUnits)) {
+    await recordAutonomousException(db, run.order_id, "commercial_policy_cumulative_limit_unverified");
+    return null;
+  }
   const treasury = await commercialChain(env, db).treasury(run.business_id);
   const money = (atomicUnits: bigint) => ({ asset: "tUSD8", decimals: 6, atomicUnits });
   const policy = { id: keccak256(stringToHex(enrollment.terms_json)), version: 1, asset: "tUSD8", decimals: 6,
     expiresAt: parsedTerms.expiresAt, minimumMarginBps: parsedTerms.minimumMarginBps, maximumPerOrder: money(BigInt(parsedTerms.maximumUnits)),
-    maximumCumulativeSpend: money(BigInt(parsedTerms.maximumCumulativeUnits ?? parsedTerms.maximumUnits)), approvedSuppliers: parsedTerms.suppliers,
+    maximumCumulativeSpend: money(BigInt(parsedTerms.maximumCumulativeUnits)), approvedSuppliers: parsedTerms.suppliers,
     approvedServices: autonomousStages as readonly string[] };
   const decision = evaluateEnterprisePolicy(policy, {
     enterpriseId: run.business_id, evaluatedAt: nowSeconds, orderId: run.order_id, supplierId: String(service.businessId), serviceId: service.id,
-    paymentMode: "deferred", estimatedRevenue: money(order.revenue), estimatedCost: money(amount), orderSpendToDate: money(treasury.orderSpendToDate ?? 0n),
-    requestedImmediateReservation: money(0n), cash: money(treasury.cash), reserves: money(treasury.reserves ?? 0n),
-    immediateReservations: money(treasury.pending), payables: money(treasury.payable), cumulativeSpend: money(treasury.cumulativeSpend ?? 0n)
+    paymentMode: "deferred", estimatedRevenue: money(order.revenue), estimatedCost: money(amount), orderSpendToDate: money(treasury.orderSpendToDate),
+    requestedImmediateReservation: money(0n), cash: money(treasury.cash), reserves: money(treasury.reserves),
+    immediateReservations: money(treasury.pending), payables: money(treasury.payable), cumulativeSpend: money(treasury.cumulativeSpend)
   });
   if (decision.status !== "allow") {
     await recordAutonomousException(db, run.order_id, decision.status === "deny" ? "autonomous_policy_denied" : "owner_approval_required",
@@ -2351,20 +2371,20 @@ async function prepareAutonomousCommitment(env: Env, db: D1Database, run: Autono
     keccak256(stringToHex(`${purchaseId}:quote`)), providerKey!);
   const data = encodeFunctionData({ abi: serviceKernelAbi, functionName: "commitPurchaseV2", args: [purchaseId, BigInt(debtorId), BigInt(service.businessId), amount,
     acceptBy, deliveryDeadline, acceptanceWindow, dueDate, quote.terms.serviceId, inputHash, false] });
-  let nonceHex: string; let gasPriceHex: string; let gasHex: string;
-  try { [nonceHex, gasPriceHex, gasHex] = await Promise.all([
-    rpc<string>(env, "eth_getTransactionCount", [operator.address, "pending"]), rpc<string>(env, "eth_gasPrice", []),
+  let nonce: number; let gasPriceHex: string; let gasHex: string;
+  try { [nonce, gasPriceHex, gasHex] = await Promise.all([
+    reserveOperatorNonce(env, db, operator.address), rpc<string>(env, "eth_gasPrice", []),
     rpc<string>(env, "eth_estimateGas", [{ from: operator.address, to: env.KERNEL_ADDRESS, data, value: "0x0" }])
   ]); } catch { await recordAutonomousException(db, run.order_id, "autonomous_commitment_rpc_unavailable"); return null; }
-  const nonce = BigInt(nonceHex); const estimated = BigInt(gasHex);
-  const signed = await operator.signTransaction({ chainId: Number(env.CHAIN_ID), nonce: Number(nonce), gas: estimated + estimated / 5n + 10_000n,
+  const estimated = BigInt(gasHex);
+  const signed = await operator.signTransaction({ chainId: Number(env.CHAIN_ID), nonce, gas: estimated + estimated / 5n + 10_000n,
     gasPrice: BigInt(gasPriceHex), to: env.KERNEL_ADDRESS as `0x${string}`, value: 0n, data, type: "legacy" });
   const txHash = keccak256(signed).toLowerCase(); const timestamp = now();
   await db.prepare(`INSERT INTO commercial_commitment_intents_v2(order_id,stage_index,purchase_id,business_id,supplier_business_id,service_id,input_hash,amount_units,
     accept_by,delivery_deadline,acceptance_window,due_date,immediate,quote_signature,operator_address,nonce,tx_hash,signed_transaction,state,created_at,updated_at)
     VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'prepared',?,?)`)
     .bind(run.order_id, stageIndex, purchaseId, run.business_id, String(service.businessId), service.id, inputHash, amount.toString(), Number(acceptBy), Number(deliveryDeadline), Number(acceptanceWindow), Number(dueDate), 0,
-      quote.signature, operator.address.toLowerCase(), Number(nonce), txHash, signed, timestamp, timestamp).run();
+      quote.signature, operator.address.toLowerCase(), nonce, txHash, signed, timestamp, timestamp).run();
   try { await rpc<string>(env, "eth_sendRawTransaction", [signed]); } catch { /* the persisted bytes are the recovery source */ }
   const persisted = await db.prepare("SELECT * FROM commercial_commitment_intents_v2 WHERE order_id=? AND stage_index=?")
     .bind(run.order_id, stageIndex).first<AutonomousIntentRow>();
@@ -2397,14 +2417,34 @@ async function advanceAutonomousCommercialRuns(env: Env) {
       .bind(lease, timestamp + 120, candidate.order_id, timestamp, timestamp).first<AutonomousRunRow>();
     if (!run) { outcomes.push({ orderId: candidate.order_id, status: "busy" }); continue; }
     try {
-      const state = JSON.parse(run.state_json) as { input: string; results: { artifact: string; settledCost: string }[]; blocked?: string };
+      const state = JSON.parse(run.state_json) as { input: string; results: { artifact: string; settledCost: string; nextInput?: string }[]; blocked?: string };
       if (state.blocked || state.results.length >= autonomousStages.length) { outcomes.push({ orderId: run.order_id, status: "idle" }); continue; }
       const enrollment = await db.prepare("SELECT terms_json FROM commercial_enrollments WHERE order_id=?").bind(run.order_id).first<{ terms_json: string }>();
       if (!enrollment) continue;
       const terms = JSON.parse(enrollment.terms_json) as { expiresAt: number; maximumUnits: string; maximumCumulativeUnits?: string; minimumMarginBps: number; suppliers: string[] };
-      const input = state.results.at(-1)?.artifact ?? state.input;
+      const input = state.results.at(-1)?.nextInput ?? state.results.at(-1)?.artifact ?? state.input;
       const service = services.find(item => item.id === autonomousStages[state.results.length]);
       if (!service) continue;
+      // The funded flagship order already pays for the analytics service. It is
+      // performed by the buyer enterprise as bounded internal work, while
+      // normalization and assurance remain genuine external procurements. This
+      // avoids a prohibited self-purchase and keeps the dependency plan below
+      // the 0.120000 tUSD8 customer revenue.
+      if (service.id === "operating-report") {
+        const order = await commercialChain(env, db).order(run.order_id);
+        if (!order?.assuranceInput) {
+          await recordAutonomousException(db, run.order_id, "commercial_assurance_input_unverified");
+          continue;
+        }
+        const inputType: "csv" | "json" = (() => { try { JSON.parse(input); return "json"; } catch { return "csv"; } })();
+        const report = await runOperatingReport(input, inputType);
+        const updatedState = { input: state.input, results: [...state.results, { artifact: report.html, settledCost: "0", nextInput: order.assuranceInput }] };
+        const saved = await db.prepare(`UPDATE commercial_runs SET state_json=?,revision=revision+1,next_run=?
+          WHERE order_id=? AND revision=? AND lease_token=?`)
+          .bind(JSON.stringify(updatedState), timestamp, run.order_id, run.revision, lease).run();
+        outcomes.push({ orderId: run.order_id, status: saved.meta.changes === 1 ? "internal_stage_completed" : "busy" });
+        continue;
+      }
       const result = await prepareAutonomousCommitment(env, db, run, input, service, state.results.length, terms);
       outcomes.push({ orderId: run.order_id, status: result ? "prepared_or_reconciled" : "escalated_or_waiting" });
     } catch (error) {
@@ -2442,8 +2482,8 @@ async function reconcileScheduledCommercialRuns(env: Env) {
       p.acceptance_tx_hash,p.acceptance_log_index,e.owner_address
     FROM commercial_runs r JOIN commercial_tick_proofs_v2 p ON p.order_id=r.order_id
       JOIN commercial_enrollments e ON e.order_id=r.order_id
-    WHERE r.next_run<=? AND r.lease_until<=? AND p.chain_id=? AND p.kernel=?
-    ORDER BY r.next_run,r.order_id LIMIT 10`).bind(Math.floor(Date.now() / 1000), Math.floor(Date.now() / 1000), Number(env.CHAIN_ID), kernel).all<{
+    WHERE r.lease_until<=? AND p.chain_id=? AND p.kernel=?
+    ORDER BY r.next_run,r.order_id LIMIT 10`).bind(Math.floor(Date.now() / 1000), Number(env.CHAIN_ID), kernel).all<{
       order_id: string; business_id: string; stage_index: number; purchase_id: string; commitment_tx_hash: string; commitment_log_index: number;
       acceptance_tx_hash: string | null; acceptance_log_index: number | null; owner_address: string;
     }>();
@@ -2454,7 +2494,10 @@ async function reconcileScheduledCommercialRuns(env: Env) {
     try {
       const driver = commercialDriverFor(env, db, Number(row.business_id), row.owner_address, proof, { allowBroadcast: true, internal: true });
       const ports = commercialPorts(db, commercialChain(env, db), driver, "tUSD8");
-      const saved = await checkpointCommercialRun(db, row.order_id, ports, Math.floor(Date.now() / 1000));
+      // A confirmed commitment is a durable handoff. Reconcile it immediately,
+      // even when the advancement pass has moved next_run into its backoff
+      // window. The proof and lease still bound the work to this stage.
+      const saved = await checkpointCommercialRun(db, row.order_id, ports, Math.floor(Date.now() / 1000), true);
       outcomes.push({ orderId: row.order_id, status: saved ? "reconciled" : "busy" });
     } catch (error) {
       outcomes.push({ orderId: row.order_id, status: error instanceof Error ? error.message.slice(0, 80) : "retry" });
@@ -2474,10 +2517,20 @@ function commercialChain(env: Env, db: D1Database): CommercialChain {
         orderId: id, fundingTxHash: saved.funding_tx_hash, serviceId: saved.service_id, input: saved.input_text
       });
       const business = await readKernelTuple(env, "businesses", [funded.providerBusinessId]);
+      // The assurance adapter uses an integer amount field. Preserve the
+      // canonical tUSD8 base units here rather than rounding a 6-decimal value
+      // into fiat cents.
+      const assuranceCents = Number(funded.amount);
+      const assuranceInput = JSON.stringify({
+        transactions: [{ id: saved.funding_tx_hash.toLowerCase(), amountCents: assuranceCents, receiptStatus: "0x1", canonical: true, txHash: saved.funding_tx_hash.toLowerCase() }],
+        transferEvents: [{ transactionId: saved.funding_tx_hash.toLowerCase(), from: saved.payer_address.toLowerCase(), to: env.KERNEL_ADDRESS!.toLowerCase(), amountCents: assuranceCents, canonical: true }],
+        journals: [{ transactionId: saved.funding_tx_hash.toLowerCase(), debitCents: assuranceCents, creditCents: assuranceCents }],
+        balanceEffects: []
+      });
       return { owner: String(business[0]), businessId: String(funded.providerBusinessId), input: saved.input_text,
         revenue: funded.amount - (funded.milestoneRecipient.toLowerCase() === String(business[1]).toLowerCase()
           ? 0n : funded.milestoneAmount), active: Boolean(business[11]) && [1, 3].includes(funded.orderStatus) &&
-          funded.deliveryDeadline > BigInt(Math.floor(Date.now() / 1000)) };
+          funded.deliveryDeadline > BigInt(Math.floor(Date.now() / 1000)), assuranceInput };
     },
     async treasury(id) {
       const business = await readKernelTuple(env, "businesses", [BigInt(id)]);
@@ -2487,17 +2540,15 @@ function commercialChain(env: Env, db: D1Database): CommercialChain {
           data: encodeFunctionData({ abi: commercialReserveAbi, functionName: "reservedImmediate", args: [BigInt(id)] }) }, "latest"])
         ,rpc<`0x${string}`>(env, "eth_call", [{ to: String(business[1]),
           data: encodeFunctionData({ abi: vaultReserveAbi, functionName: "reserveFloor" }) }, "latest"])
-          .catch(() => `0x${"0".repeat(64)}` as `0x${string}`)
       ]);
       const pending = decodeFunctionResult({ abi: commercialReserveAbi, functionName: "reservedImmediate", data: reserved });
       const reserves = decodeFunctionResult({ abi: vaultReserveAbi, functionName: "reserveFloor", data: reserveFloor });
       let cumulativeSpend = 0n;
-      try {
-        const rows = await db.prepare(`SELECT amount_units FROM journal_entries
+      const rows = await db.prepare(`SELECT amount_units FROM journal_entries
           WHERE business_id=? AND category='supplier_service_expense' AND direction='debit' ORDER BY created_at DESC LIMIT 10000`)
           .bind(Number(id)).all<{ amount_units: string }>();
-        for (const row of rows.results) if (/^[0-9]+$/.test(row.amount_units)) cumulativeSpend += BigInt(row.amount_units);
-      } catch { /* older local fixtures may not include financial columns */ }
+      if (rows.results.some(row => !/^[0-9]+$/.test(row.amount_units))) throw new ApiError(503, "commercial_expenditure_unverified");
+      for (const row of rows.results) cumulativeSpend += BigInt(row.amount_units);
       const openExposure = BigInt(business[4] as bigint);
       const payable = BigInt(business[4] as bigint);
       // A journal is authoritative when present. Until an event-derived supplier
@@ -2505,14 +2556,15 @@ function commercialChain(env: Env, db: D1Database): CommercialChain {
       // instead of silently presenting zero cumulative expenditure to the controller.
       if (cumulativeSpend < openExposure) cumulativeSpend = openExposure;
       let orderSpendToDate = 0n;
-      try {
-        const run = await db.prepare("SELECT state_json FROM commercial_runs WHERE order_id IN (SELECT order_id FROM service_job_orders WHERE payer_address IN (SELECT owner_address FROM businesses WHERE id=?)) ORDER BY next_run DESC LIMIT 1")
+      const run = await db.prepare("SELECT state_json FROM commercial_runs WHERE order_id IN (SELECT order_id FROM service_job_orders WHERE payer_address IN (SELECT owner_address FROM businesses WHERE id=?)) ORDER BY next_run DESC LIMIT 1")
           .bind(Number(id)).first<{ state_json: string }>();
-        if (run) {
-          const state = JSON.parse(run.state_json) as { results?: { settledCost?: string }[] };
-          for (const result of state.results ?? []) if (/^[0-9]+$/.test(String(result.settledCost))) orderSpendToDate += BigInt(String(result.settledCost));
+      if (run) {
+        const state = JSON.parse(run.state_json) as { results?: { settledCost?: string }[] };
+        for (const result of state.results ?? []) {
+          if (!/^[0-9]+$/.test(String(result.settledCost))) throw new ApiError(503, "commercial_order_spend_unverified");
+          orderSpendToDate += BigInt(String(result.settledCost));
         }
-      } catch { /* no run yet */ }
+      }
       return { cash, pending: BigInt(pending), payable, reserves: BigInt(reserves), cumulativeSpend, orderSpendToDate };
     }
   };
@@ -2775,23 +2827,22 @@ async function finishServiceDelivery(
   }
   if (!attempt) {
     const calldata = encodeFunctionData({ abi: serviceKernelAbi, functionName: "submitDelivery", args: [funding.orderId, deliveryHash] });
-    let nonceHex: string;
+    let nonce: number;
     let gasPriceHex: string;
     let gasHex: string;
     try {
-      [nonceHex, gasPriceHex, gasHex] = await Promise.all([
-        rpc<string>(env, "eth_getTransactionCount", [operatorAccount.address, "pending"]),
+      [nonce, gasPriceHex, gasHex] = await Promise.all([
+        reserveOperatorNonce(env, db, operatorAccount.address),
         rpc<string>(env, "eth_gasPrice", []),
         rpc<string>(env, "eth_estimateGas", [{ from: operatorAccount.address, to: kernel, data: calldata, value: "0x0" }])
       ]);
     } catch { return pause("operator_gas_or_rpc_unavailable"); }
-    const nonce = BigInt(nonceHex);
     const gasPrice = BigInt(gasPriceHex);
     const estimated = BigInt(gasHex);
     const gas = estimated + estimated / 5n + 10_000n;
     let signedTransaction: `0x${string}`;
     try {
-      signedTransaction = await operatorAccount.signTransaction({ chainId: Number(env.CHAIN_ID), nonce: Number(nonce), gas, gasPrice, to: kernel, value: 0n, data: calldata, type: "legacy" });
+      signedTransaction = await operatorAccount.signTransaction({ chainId: Number(env.CHAIN_ID), nonce, gas, gasPrice, to: kernel, value: 0n, data: calldata, type: "legacy" });
     } catch { return pause("operator_transaction_signing_failed"); }
     const txHash = keccak256(signedTransaction);
     const maxAttempt = await db.prepare("SELECT COALESCE(MAX(attempt_number),0) AS n FROM service_job_delivery_attempts WHERE job_id=?")
@@ -2801,9 +2852,9 @@ async function finishServiceDelivery(
     const attemptNumber = Number(maxAttempt?.n ?? 0) + 1;
     await db.prepare(`INSERT INTO service_job_delivery_attempts(attempt_id,job_id,attempt_number,order_id,operator_address,delivery_hash,tx_hash,signed_transaction,nonce,status,created_at,updated_at)
       VALUES(?,?,?,?,?,?,?,?,?,'prepared',?,?)`)
-      .bind(attemptId, job.id, attemptNumber, funding.orderId, operatorAccount.address.toLowerCase(), deliveryHash.toLowerCase(), txHash.toLowerCase(), signedTransaction, Number(nonce), timestamp, timestamp).run();
+      .bind(attemptId, job.id, attemptNumber, funding.orderId, operatorAccount.address.toLowerCase(), deliveryHash.toLowerCase(), txHash.toLowerCase(), signedTransaction, nonce, timestamp, timestamp).run();
     attempt = { attempt_id: attemptId, attempt_number: attemptNumber, order_id: funding.orderId, operator_address: operatorAccount.address.toLowerCase(),
-      delivery_hash: deliveryHash.toLowerCase(), tx_hash: txHash.toLowerCase(), signed_transaction: signedTransaction, nonce: Number(nonce), status: "prepared", receipt_json: null };
+      delivery_hash: deliveryHash.toLowerCase(), tx_hash: txHash.toLowerCase(), signed_transaction: signedTransaction, nonce, status: "prepared", receipt_json: null };
   }
 
   try {

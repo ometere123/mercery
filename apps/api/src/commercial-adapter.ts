@@ -2,10 +2,10 @@ import { enqueueCommercialRun, type CommercialPorts, type Stage } from "./commer
 import { keccak256, stringToHex } from "viem";
 
 type Terms = { expiresAt: number; maximumUnits: string; maximumCumulativeUnits?: string; minimumMarginBps: number; suppliers: string[] };
-type Order = { owner: string; businessId: string; input: string; active: boolean; revenue: bigint };
+type Order = { owner: string; businessId: string; input: string; active: boolean; revenue: bigint; assuranceInput?: string };
 export type CommercialChain = {
   order(id: string): Promise<Order | null>;
-  treasury(id: string): Promise<{ cash: bigint; pending: bigint; payable: bigint; reserves?: bigint; cumulativeSpend?: bigint; orderSpendToDate?: bigint }>;
+  treasury(id: string): Promise<{ cash: bigint; pending: bigint; payable: bigint; reserves: bigint; cumulativeSpend: bigint; orderSpendToDate: bigint }>;
 };
 type AdapterErrorCode = "invalid_terms" | "order_unavailable" | "owner_required" | "terms_conflict";
 export class CommercialEnrollmentError extends Error {
@@ -77,14 +77,19 @@ export function commercialPorts(db: D1Database, chain: CommercialChain, driver: 
       ]);
       if (!row) throw new Error("commercial_enrollment_missing");
       const terms = JSON.parse(row.terms_json) as Terms;
+      if (typeof terms.maximumCumulativeUnits !== "string" || !/^[1-9][0-9]{0,17}$/.test(terms.maximumCumulativeUnits)) {
+        throw new Error("commercial_policy_cumulative_limit_unverified");
+      }
+      if (![treasury.cash, treasury.pending, treasury.payable, treasury.reserves, treasury.orderSpendToDate, treasury.cumulativeSpend]
+        .every(value => typeof value === "bigint" && value >= 0n)) throw new Error("commercial_treasury_facts_unverified");
       const money = (atomicUnits: bigint) => ({ asset: token, decimals: 6, atomicUnits });
       const maximum = money(BigInt(terms.maximumUnits));
       return {
         policy: { id: keccak256(stringToHex(row.terms_json)), version: 1, asset: token, decimals: 6,
           expiresAt: terms.expiresAt, minimumMarginBps: terms.minimumMarginBps, maximumPerOrder: maximum,
-          maximumCumulativeSpend: money(BigInt(terms.maximumCumulativeUnits ?? terms.maximumUnits)), approvedSuppliers: terms.suppliers, approvedServices: Object.values(services) },
-        facts: { cash: money(treasury.cash), reserves: money(treasury.reserves ?? 0n), immediateReservations: money(treasury.pending),
-          payables: money(treasury.payable), orderSpendToDate: money(treasury.orderSpendToDate ?? 0n), cumulativeSpend: money(treasury.cumulativeSpend ?? 0n) }
+          maximumCumulativeSpend: money(BigInt(terms.maximumCumulativeUnits)), approvedSuppliers: terms.suppliers, approvedServices: Object.values(services) },
+        facts: { cash: money(treasury.cash), reserves: money(treasury.reserves), immediateReservations: money(treasury.pending),
+          payables: money(treasury.payable), orderSpendToDate: money(treasury.orderSpendToDate), cumulativeSpend: money(treasury.cumulativeSpend) }
       };
     },
     advance: driver.advance,

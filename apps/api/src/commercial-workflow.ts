@@ -19,7 +19,7 @@ type Intent = {
   amount: string;
   mode: Quote["mode"];
 };
-type Result = { artifact: string; settledCost: string };
+type Result = { artifact: string; settledCost: string; nextInput?: string };
 export type Checkpoint = {
   input: string;
   results: Result[];
@@ -52,7 +52,7 @@ export async function stepCommercialRun(run: Run, state: Checkpoint, ports: Comm
   await ports.monitor(run);
   if (state.blocked || state.results.length === stages.length) return state;
   const funding = await ports.funding(run, now);
-  const input = state.results.at(-1)?.artifact ?? state.input;
+  const input = state.results.at(-1)?.nextInput ?? state.results.at(-1)?.artifact ?? state.input;
   const block = async (reason: string) => {
     await ports.escalate(run, reason);
     return { ...state, blocked: reason };
@@ -92,12 +92,12 @@ export async function stepCommercialRun(run: Run, state: Checkpoint, ports: Comm
 }
 
 export async function checkpointCommercialRun(
-  db: D1Database, orderId: string, ports: CommercialPorts, now: number
+  db: D1Database, orderId: string, ports: CommercialPorts, now: number, force = false
 ): Promise<boolean> {
   const lease = crypto.randomUUID();
   const run = await db.prepare(`UPDATE commercial_runs SET lease_token=?, lease_until=?
-    WHERE order_id=? AND next_run<=? AND lease_until<=? RETURNING order_id,business_id,state_json,revision`)
-    .bind(lease, now + 120, orderId, now, now).first<Run>();
+    WHERE order_id=? AND (next_run<=? OR ?=1) AND lease_until<=? RETURNING order_id,business_id,state_json,revision`)
+    .bind(lease, now + 120, orderId, now, force ? 1 : 0, now).first<Run>();
   if (!run) return false;
   // Failed attempts leave the checkpoint intact and become eligible when the lease expires.
   const state = await stepCommercialRun(run, JSON.parse(run.state_json) as Checkpoint, ports, now);

@@ -70,6 +70,17 @@ For external provider manifests and prepared wallet calldata, see [EXTERNAL-SERV
 
 ## TypeScript SDK and external services
 
+The public packages are available without workspace access:
+
+```bash
+npm install @mercery/protocol@0.2.0 @mercery/sdk@0.2.0 viem
+```
+
+- [@mercery/protocol 0.2.0](https://www.npmjs.com/package/@mercery/protocol/v/0.2.0)
+- [@mercery/sdk 0.2.0](https://www.npmjs.com/package/@mercery/sdk/v/0.2.0)
+
+Anonymous registry metadata, tarball resolution, clean installation, and exported-function checks passed from an isolated consumer project on 2026-12-11. The packages do not require monorepo paths or workspace symlinks.
+
 `packages/sdk` is the reusable programmatic integration layer. It requires a caller-supplied Aevum wallet adapter and public RPC client; it does not choose an AI provider or hold keys. `Mercery.authenticate()` signs the exact Worker challenge, while `verifyNetwork()` checks chain 44005, six-decimal tUSD8, the active kernel, and Worker health. `requestQuote()` verifies payer, input, price, deadline, EIP-712 digest, signer authority, service permission, and recipient permission before a caller can fund. `fund()` persists a caller-owned order identity before approval/broadcast and returns recovery instead of creating a second commitment when the order already exists.
 
 The SDK also exposes treasury deposits/withdrawals, policy approvals, durable service/purchase jobs, artifact byte verification, clearing proposal/approval/execution, immutable external service manifests, provider calldata preparation, delivery confirmation, and participant-scoped artifact retrieval. See `packages/sdk/examples/agents.ts` for two independently configured wallet processes. The public evidence run is `evidence/v4-external-agents-2026-12-10.json`.

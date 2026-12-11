@@ -5,7 +5,7 @@ type Props = { params: Promise<{ serviceId: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { serviceId } = await params;
-  return { title: `${serviceId} — Mercery Exchange`, description: "Inspect a versioned Mercery service before requesting a wallet-bound quote." };
+  return { title: `${serviceId} | Mercery Exchange`, description: "Inspect a versioned Mercery service before requesting a wallet-bound quote." };
 }
 
 export default async function ServiceDetailPage({ params }: Props) {

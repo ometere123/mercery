@@ -110,6 +110,29 @@ test("SQL checkpoint rejects unfunded order and serializes concurrent ticks", as
   sql.close();
 });
 
+test("forced reconciliation advances a confirmed handoff before its backoff window", async () => {
+  const sql = new DatabaseSync(":memory:");
+  sql.exec("CREATE TABLE service_job_funding(order_id TEXT)");
+  sql.exec(readFileSync(new URL("../../../migrations/0006_commercial_runs.sql", import.meta.url), "utf8"));
+  sql.exec("INSERT INTO service_job_funding VALUES ('order')");
+  const db = {
+    prepare(query) {
+      const statement = sql.prepare(query);
+      return { bind: (...args) => ({ first: async () => statement.get(...args), run: async () => ({ meta: statement.run(...args) }) }) };
+    }
+  };
+  const fixtureState = fixture();
+  assert.equal(await enqueueCommercialRun(db, "order", "buyer", "input", 10), true);
+  assert.equal(await checkpointCommercialRun(db, "order", fixtureState.ports, 10), true);
+  assert.equal(sql.prepare("SELECT next_run,revision FROM commercial_runs").get().next_run, 70);
+  fixtureState.ports.advance = async () => ({ status: "complete", artifact: "normalized", cost: 10n });
+  assert.equal(await checkpointCommercialRun(db, "order", fixtureState.ports, 10, true), true);
+  const row = sql.prepare("SELECT next_run,revision,state_json FROM commercial_runs").get();
+  assert.equal(row.revision, 2);
+  assert.equal(JSON.parse(row.state_json).results[0].artifact, "normalized");
+  sql.close();
+});
+
 test("owner enrollment, monitoring and policy checks use persisted terms and treasury facts", async () => {
   const compiled = buildSync({
     entryPoints: [new URL("../src/commercial-adapter.ts", import.meta.url).pathname],
@@ -131,7 +154,7 @@ test("owner enrollment, monitoring and policy checks use persisted terms and tre
   };
   const chain = {
     order: async () => ({ owner: "owner", businessId: "1", active: true, revenue: 100n, input: "input" }),
-    treasury: async () => ({ cash: 20n, pending: 15n, payable: 5n })
+    treasury: async () => ({ cash: 20n, pending: 15n, payable: 5n, reserves: 3n, cumulativeSpend: 5n, orderSpendToDate: 0n })
   };
   const terms = { expiresAt: 20, maximumUnits: "40", minimumMarginBps: 1000, suppliers: ["2"] };
   await assert.rejects(enrollOwnerRun(db, chain, "order", "operator", terms, 10), /owner_required/);
