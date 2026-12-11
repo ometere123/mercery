@@ -184,4 +184,4 @@ The Worker now uses stage-scoped `commercial_commitment_intents_v2` and `commerc
 
 ## Final frontend production alignment
 
-Vercel deployment `dpl_8RPo43oqj8bd51j29FXTUNFYG63e` reached READY for `main` commit `4c00be7b618135d71a8c17cad0f3610ef734ee1a`, assigns `mercery.vercel.app`, and live HTTP checks returned 200 for `/`, `/exchange`, `/orders`, `/enterprise`, `/treasury`, `/clearing`, `/records`, `/developer`, `/settings`, and `/developer/openapi.json`. The exact metadata and route checks are recorded in `evidence/vercel-final-production-2026-12-10.json`; subsequent main changes are evidence-only and do not change application code.
+Vercel deployment `dpl_2wSDFrGc3eFjRymNoc6Bsc7cWEE7` reached READY for `main` commit `68d6bbb116bd5a0d7f8228ea9e7ca82c16d2ff36`, assigns `mercery.vercel.app`, and live HTTP checks returned 200 for all native App Router workspaces plus `/icon.svg`. The exact metadata and route checks are recorded in `evidence/vercel-production-deployment-2026-12-11.json`.

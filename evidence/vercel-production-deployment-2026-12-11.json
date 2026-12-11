@@ -1,0 +1,28 @@
+{
+  "checkedAt": "2026-12-11T00:32:00Z",
+  "project": "mercery",
+  "projectId": "prj_0RvJpVweZkvhJ4CFh6HzuSrqe3g1",
+  "deploymentId": "dpl_2wSDFrGc3eFjRymNoc6Bsc7cWEE7",
+  "deploymentUrl": "https://mercery-77yix81ck-delealufejoel-4184s-projects.vercel.app",
+  "target": "production",
+  "state": "READY",
+  "sourceCommit": "68d6bbb116bd5a0d7f8228ea9e7ca82c16d2ff36",
+  "aliases": [
+    "https://mercery.vercel.app",
+    "https://mercery-delealufejoel-4184s-projects.vercel.app",
+    "https://mercery-git-main-delealufejoel-4184s-projects.vercel.app"
+  ],
+  "routeChecks": {
+    "/": 200,
+    "/exchange": 200,
+    "/orders": 200,
+    "/enterprise": 200,
+    "/treasury": 200,
+    "/clearing": 200,
+    "/records": 200,
+    "/developer": 200,
+    "/settings": 200,
+    "/icon.svg": 200
+  },
+  "notes": "Native App Router routes, direct deep links, and the Mercery logo favicon are served by the exact release commit."
+}
