@@ -182,6 +182,10 @@ The current `mercery-api` deployment is `f4b6e360-36e2-49ec-89ec-9ba4c343b424`, 
 
 The Worker now uses stage-scoped `commercial_commitment_intents_v2` and `commercial_tick_proofs_v2` records, leases commercial runs before ticking, persists signed commitment bytes before broadcasting, reserves operator-scoped nonces across every transaction-producing path, and widens deadlines for the ten-minute scheduler interval. Confirmed handoffs force bounded reconciliation before backoff starvation. Treasury and policy facts fail closed when reserve, expenditure, liability, or cumulative limits cannot be verified. The current D1 check found five heartbeats, zero commercial runs, zero commitment intents, zero stage proofs, and zero nonce reservations, so no autonomous payment is claimed. The exact deployment and scheduler record is `evidence/worker-autonomous-deployment-2026-12-11.json`.
 
+## Final verification run
+
+The 2026-12-11 verification run passed 43 local Foundry contract tests, the 9-test commercial workflow suite, the 18-test service workflow suite, the 5-test SDK suite, API typechecking, and the production web build. The dedicated live Aevum fork test timed out twice while loading the configured tUSD8 token account from `https://rpc-test.qday.info`; a direct `eth_chainId` request still returned chain 44005. The live fork gate therefore remains open and is not represented as passed. Full measured results are in `evidence/verification-2026-12-11.json`.
+
 ## Final frontend production alignment
 
 Vercel deployment `dpl_6iBWj6Znt2o1yNGrwHR3QduV5tQN` reached READY for `main` commit `ef5b34064694370e903da6a14b341df1844a3452`, assigns `mercery.vercel.app`, and live HTTP checks returned 200 for all native App Router workspaces plus `/icon.svg`. The exact metadata and route checks are recorded in `evidence/vercel-production-deployment-2026-12-11.json`.

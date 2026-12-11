@@ -1,0 +1,16 @@
+{
+  "checkedAt": "2026-12-11T00:37:00Z",
+  "sourceCommit": "2cbf91f",
+  "results": {
+    "foundryLocal": { "status": "passed", "tests": 43, "command": "pnpm contracts:test", "scope": "kernel, clearing, cancellation, release-gate, adversarial, and fuzz suites" },
+    "foundryLiveAevumFork": { "status": "blocked_by_rpc_timeout", "attempts": 2, "command": "AEVUM_RPC_URL=https://rpc-test.qday.info forge test --match-test testRealAevumTokenFundsAndSettlesAnOrder -vvv", "error": "RPC timed out while loading the configured tUSD8 token account for the fork" },
+    "apiTypecheck": { "status": "passed", "command": "pnpm --filter @mercery/api typecheck" },
+    "sdkTests": { "status": "passed", "tests": 5, "command": "pnpm --filter @mercery/sdk test" },
+    "commercialWorkflowTests": { "status": "passed", "tests": 9, "command": "pnpm --filter @mercery/api exec node --test test/commercial-workflow.test.mjs" },
+    "serviceWorkflowTests": { "status": "passed", "tests": 18, "command": "pnpm --filter @mercery/api exec node --test test/service-workflow.test.mjs" },
+    "webBuild": { "status": "passed", "command": "pnpm --filter @mercery/web typecheck && pnpm --filter @mercery/web build" },
+    "anonymousNpmConsumer": { "status": "passed", "packages": ["@mercery/protocol@0.2.0", "@mercery/sdk@0.2.0"], "registry": "https://registry.npmjs.org" },
+    "rpcLiveness": { "status": "passed", "method": "eth_chainId", "chainId": 44005 }
+  },
+  "releaseInterpretation": "The live fork gate is not marked passed because the public RPC timed out twice. Local contract and application tests remain independently reproducible."
+}
